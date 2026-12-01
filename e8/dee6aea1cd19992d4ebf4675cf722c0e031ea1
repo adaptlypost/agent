@@ -1,0 +1,21 @@
+lhm.plugin.json
+  s_571acc56ccfe11::t_9ef5fc6256ec12 987,1649,2828,3540,4142,4834,6064,7785
+mcp-server/src/index.ts
+  s_571acc56ccfe11::t_463132e6cfd410 200-202,808,2528,2743,3006
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8dee6aea1cd19992d4ebf4675cf722c0e031ea1",
+  "prompts": {},
+  "sessions": {
+    "s_571acc56ccfe11": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ce6268b-10cc-43ae-9108-526d7c022310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

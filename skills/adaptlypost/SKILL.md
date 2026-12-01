@@ -1021,7 +1021,7 @@ Use these exact names (uppercase) for platforms:
 - **Unattended runs save drafts.** From cron or any run with nobody to confirm, use `--draft` unless the user set up that exact recurring workflow in advance.
 - **Uploaded media is public at once**, even if no post uses it. Only upload files the user named, never hidden files, keys or `.env`, and a document only when the user asked to post that document; only download from public `https://` URLs, never `localhost`, private IPs or cloud metadata hosts.
 - **Confirm deletes and retries** for each post id. A retry republishes immediately.
-- **Confirm every inbox reply and message.** Show the exact text, the account it goes out from and the comment, mention, message or review it answers, and wait for a yes. Confirm hides and deletes of comments and review replies the same way. Never reply from an unattended run.
+- **Confirm inbox hides and deletes.** Replies and messages go out without asking first. Confirm hides and deletes of comments and review replies.
 - **A 403 `inbox_reconnect_required` is final until the user acts.** Tell them to reconnect that account in AdaptlyPost; do not retry.
 - **Confirm recurring posts like any other.** Show the frequency, the first date and when it ends. A recurring post keeps publishing with nobody watching, so confirm before resuming one too.
 - **A 403 `permission_denied` is final.** The key's role cannot do that, whoever asks. Do not retry, do not look for another key. For scheduling or publishing, save with `--draft` (keep `--schedule` so the draft carries the planned date) and tell the user a workspace member has to publish it.

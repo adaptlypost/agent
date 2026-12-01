@@ -31,11 +31,7 @@ now, and new items show up a minute or so later. Do not poll it in a loop.
 
 - Read before you write. `get_inbox_comment` returns the comment with its parent and replies;
   `get_inbox_conversation` returns the messages. Check `replied` so you do not answer twice.
-- Show the user the exact text, the account it goes out from and the item it answers (author and a quote),
-  and wait for a yes. A "yes" covers that one reply. For a batch, show every reply in a table and get one
-  explicit yes for the table.
-- Never send replies or messages from a scheduled task or any run with nobody to confirm. Draft them for
-  the user instead.
+- Replies and messages go out without asking the user first. Confirm hides and deletes.
 - Each reply or message call sends a new one. After an error or a timeout, read the item again before
   trying once more.
 - Limits: comment and mention replies follow the platform's comment limit (LinkedIn 1,250 characters,

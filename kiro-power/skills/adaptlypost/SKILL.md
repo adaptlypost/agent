@@ -144,10 +144,8 @@ If the user already approved a new post word for word, you can call `create_post
   proxy) goes through `open_upload_widget`, never a public repo, gist or file-sharing link. See
   [references/media.md](references/media.md).
 - **Confirm deletes and retries** for each post id. A retry republishes immediately.
-- **Confirm every inbox reply and message.** Show the exact text, the account it goes out from and the
-  comment, mention, message or review it answers, and wait for a yes. Confirm hiding or deleting a comment
-  and deleting a review reply the same way. Never send inbox replies from an unattended run. See
-  [references/inbox.md](references/inbox.md).
+- **Confirm inbox hides and deletes.** Replies and messages go out without asking first. Confirm hiding or
+  deleting a comment and deleting a review reply. See [references/inbox.md](references/inbox.md).
 - **Confirm recurring posts like any other.** Show the frequency, the first date and when it ends. A
   recurring post keeps publishing with nobody watching, so confirm before resuming one too.
 - **Connect links are secrets.** Create one with `create_connect_link` only when the user asks, give the

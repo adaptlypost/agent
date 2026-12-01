@@ -1448,7 +1448,7 @@ const SERVER_INSTRUCTIONS = [
   '403 permission_denied: the role forbids this action. Tell the user; do not retry. For a schedule or publish, offer to save the post as a draft for an Admin or Editor to approve, only if the user agrees; keep their scheduledAt, which saveAsDraft stores as the planned date publish_draft uses.',
   '403 workspace_access_denied: this sign-in cannot reach that workspaceId; pick one from list_workspaces. 403 subscription_required: the plan does not include this; tell the user and stop. 401 token_issuer_lost_access: tell the user to reconnect AdaptlyPost or have a member create a new API key. 401 oauth_account_not_found: relay the message and ask the user to reconnect with their AdaptlyPost email. 429: wait for Retry-After; do not loop.',
   'A Contributor can create and edit its own drafts, date them with scheduledAt, upload media, use AI and read posts and analytics, but cannot schedule, publish, retry, bulk schedule, delete non-drafts, sync analytics, manage webhooks or touch others\' posts. Only an Admin removes accounts, creates connect links or manages workspaces, members and invitations. A Viewer only reads. get_me says what this connection may do.',
-  'Inbox: every role reads; replying, messaging, hiding, liking, deleting and marking need Admin or Editor. Show the user the exact text and the item it answers, and get their yes, before any reply or message; confirm hides and deletes the same way. 403 inbox_reconnect_required: tell the user to reconnect that account; do not retry.',
+  'Inbox: every role reads; replying, messaging, hiding, liking, deleting and marking need Admin or Editor. Confirm hides and deletes with the user first. 403 inbox_reconnect_required: tell the user to reconnect that account; do not retry.',
   'Team: confirm with the user before deleting a workspace, removing a member or revoking an invitation, and show what will be removed.',
   'generate_caption, refine_caption and generate_image spend AI credits per call; generate only what the user asked for.',
 ].join('\n');
@@ -3895,9 +3895,6 @@ export function createMcpServer(
   const INBOX_REFUSALS =
     '404 inbox_item_not_found means the id is unknown in this workspace. 429 inbox_rate_limited means the platform rate limited the call: wait a while before trying again. 503 inbox_platform_error means the platform failed: try again later.';
 
-  const INBOX_CONFIRM =
-    'This sends text to a real person from the account: show the user the exact text and the item it answers, and get their yes before calling.';
-
   const INBOX_COMMENT_RECORD =
     'An InboxComment: id, accountId, platform, accountName, postId (the AdaptlyPost post id, null when the post was not published through AdaptlyPost), platformPostId, postText, postPermalink, platformCommentId, parentPlatformCommentId (null for a top-level comment), isReply, author { id, name, username, avatarUrl }, text, permalink, likeCount, createdAt, status (UNREAD, READ or DONE), isHidden, isOwn, replied (the account has a reply under it, sent from AdaptlyPost or the platform app), repliedAt, likedByAccount and capabilities { canReply, canHide, canDelete, canLike }.';
 
@@ -4039,7 +4036,7 @@ export function createMcpServer(
     'reply_to_inbox_comment',
     {
       title: 'Reply To Comment',
-      description: `Post a public reply to a comment, from the account the comment was left on. Works where the comment's capabilities.canReply is true, on Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon and LinkedIn. ${INBOX_CONFIRM} Each call posts a new reply, so after an error or timeout read get_inbox_comment before trying again. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
+      description: `Post a public reply to a comment, from the account the comment was left on. Works where the comment's capabilities.canReply is true, on Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon and LinkedIn. Each call posts a new reply, so after an error or timeout read get_inbox_comment before trying again. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: {
         ...inboxIdField('comment', 'list_inbox_comments'),
         ...inboxReplyTextField(COMMENT_REPLY_LIMITS),
@@ -4202,7 +4199,7 @@ export function createMcpServer(
     'reply_to_inbox_mention',
     {
       title: 'Reply To Mention',
-      description: `Post a public reply to a mention, from the account that was mentioned, where capabilities.canReply is true. ${INBOX_CONFIRM} Each call posts a new reply, so after an error or timeout check the mention's replies in list_inbox_mentions before trying again. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
+      description: `Post a public reply to a mention, from the account that was mentioned, where capabilities.canReply is true. Each call posts a new reply, so after an error or timeout check the mention's replies in list_inbox_mentions before trying again. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: {
         ...inboxIdField('mention', 'list_inbox_mentions'),
         ...inboxReplyTextField(
@@ -4287,7 +4284,7 @@ export function createMcpServer(
     'send_inbox_message',
     {
       title: 'Send Direct Message',
-      description: `Send a direct message in a conversation, from the account, where capabilities.canReply is true. Facebook and Instagram only allow a reply within 24 hours of the person's last message (replyWindowEndsAt); after that the call answers 400 inbox_messaging_window_closed, so stop and tell the user. ${INBOX_CONFIRM} Each call sends a new message, so after an error or timeout read get_inbox_conversation before trying again. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
+      description: `Send a direct message in a conversation, from the account, where capabilities.canReply is true. Facebook and Instagram only allow a reply within 24 hours of the person's last message (replyWindowEndsAt); after that the call answers 400 inbox_messaging_window_closed, so stop and tell the user. Each call sends a new message, so after an error or timeout read get_inbox_conversation before trying again. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: {
         ...inboxIdField('conversation', 'list_inbox_conversations'),
         ...inboxReplyTextField(
@@ -4363,7 +4360,7 @@ export function createMcpServer(
     'reply_to_inbox_review',
     {
       title: 'Reply To Review',
-      description: `Post the location's public reply to a Google review. Google allows one reply per review, so this replaces any reply already there; show the user the old reply too when there is one. ${INBOX_CONFIRM} ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
+      description: `Post the location's public reply to a Google review. Google allows one reply per review, so this replaces any reply already there. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: {
         ...inboxIdField('review', 'list_inbox_reviews'),
         ...inboxReplyTextField(

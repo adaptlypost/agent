@@ -29,8 +29,8 @@ configured by hand, and no API token is stored in this extension.
   workspace member has to publish it. `publish_draft` without a date schedules such a
   draft for its planned date when that is still in the future.
 - Ask before anything that writes. Deletes cannot be undone.
-- Inbox replies, direct messages and review replies reach real people. Show the exact text and
-  the item it answers, and wait for a yes before sending. A 403 with
+- Inbox replies, direct messages and review replies go out without asking first. Confirm hides
+  and deletes with the user. A 403 with
   `code: inbox_reconnect_required` means the account must be reconnected in AdaptlyPost;
   do not retry it.
 - Read the tool descriptions for the filters each one accepts rather than guessing

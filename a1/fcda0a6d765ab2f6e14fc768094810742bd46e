@@ -1,0 +1,37 @@
+README.md
+  s_b82ac8e31dfab5::t_e0dab8fd256334 325
+gemini-extension.json
+  s_b82ac8e31dfab5::t_4004dbc99497e1 3
+kiro-power/plugin.json
+  s_b82ac8e31dfab5::t_4491a3389e40a3 4
+kiro-power/skills/adaptlypost/SKILL.md
+  s_b82ac8e31dfab5::t_da06df1079ed2b 15,402-406
+lhm.plugin.json
+  s_b82ac8e31dfab5::t_e22dfa30fee4c4 4,10561,10579,10590,10641,10652
+mcp-server/package.json
+  s_b82ac8e31dfab5::t_42a939eeb1e5f3 3
+mcp-server/src/api-schemas.ts
+  s_b82ac8e31dfab5::t_f315a1bc69b21c 40
+mcp-server/src/index.ts
+  s_b82ac8e31dfab5::t_eed2b85fe647b4 239,4449,4513
+package.json
+  s_b82ac8e31dfab5::t_5ff9c516c78a4f 3
+skills/adaptlypost/SKILL.md
+  s_b82ac8e31dfab5::t_6160ef872c4200 11,791
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a1fcda0a6d765ab2f6e14fc768094810742bd46e",
+  "prompts": {},
+  "sessions": {
+    "s_b82ac8e31dfab5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36793720-2e3f-424b-8b85-cd3d39350824",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

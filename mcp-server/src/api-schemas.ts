@@ -37,7 +37,7 @@ const ContentType = z.string().describe("One of: TEXT, IMAGE, VIDEO, CAROUSEL, D
 
 const CreatePostResponse = z.object({ "postId": z.string().nullish(), "queuedPlatforms": z.array(PlatformType).nullish(), "skippedPlatforms": z.array(z.object({ "platform": PlatformType.nullish(), "reason": z.string().nullish() }).passthrough()).nullish(), "isScheduled": z.boolean().nullish(), "scheduledAt": z.string().nullish(), "recurringPostId": z.string().nullish().describe("Set when the request carried `recurrence`") }).passthrough();
 
-const WebhookEventName = z.string().describe("One of: post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed, image.failed, comment.created, comment.replied, mention.created, message.received, review.created");
+const WebhookEventName = z.string().describe("One of: post.published, post.partially_failed, post.failed, post.scheduled, post.manual_due, account.unauthorized, image.completed, image.failed, comment.created, comment.replied, mention.created, message.received, review.created");
 
 const CreateWebhookResponse = z.object({ "id": z.string().nullish(), "url": z.string().nullish(), "active": z.boolean().nullish(), "events": z.array(WebhookEventName).nullish().describe("The events chosen at creation or update; empty means the default events"), "createdAt": z.string().nullish(), "updatedAt": z.string().nullish(), "lastSuccessAt": z.string().nullish(), "lastFailureAt": z.string().nullish(), "disabledAt": z.string().nullish(), "secret": z.string().nullish().describe("HMAC-SHA256 signing secret (whsec_...) for the x-adaptly-signature header. Returned ONLY at creation, store it securely; if lost, delete and re-create the webhook") }).passthrough();
 

@@ -12,7 +12,7 @@ description: >
   invite or remove a teammate. Trigger it for short asks too: "post this", "schedule it for Tuesday 9am",
   "reply to that review", "invite sam".
 metadata:
-  last-updated: "2026-11-27"
+  last-updated: "2026-12-01"
 ---
 
 # AdaptlyPost
@@ -399,7 +399,11 @@ paused feed's `pauseReason` says why; fix that before `resume_rss_feed`.
 `image.failed`), signed with a secret the user collects once from the `secretRevealUrl` the response returns. Pass `events` to choose: the inbox
 events `comment.created`, `comment.replied`, `mention.created`, `message.received` and `review.created`
 reach only a webhook that lists them, and a non-empty list means only those events, so list the post
-events too when the user still wants them. `update_webhook` changes `events`; `[]` goes back to the
+events too when the user still wants them. `post.manual_due` is opt-in too. It fires when a
+post's channels published by hand are due, and `data.post` carries the post with its text and media URLs.
+Use it to forward a post to a channel AdaptlyPost can't publish to, such as WhatsApp, Telegram groups,
+Slack or email, through n8n, Zapier or Make. A retried delivery keeps its `id`, so the receiver can dedupe
+on it. `update_webhook` changes `events`; `[]` goes back to the
 default set. Inbox events arrive within about 10 minutes. `test_webhook` sends a signed test event. An endpoint is turned off
 after 3 days of failed deliveries with no success (at once on a 410 Gone), and its creator gets an email
 warning after 3 hours of failures; `update_webhook` with `active: true` turns it back on.

@@ -885,7 +885,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 }
 ```
 
-**MCP Tools available** (90 tools):
+**MCP Tools available** (91 tools):
 
 | Tool | Description |
 |------|-------------|

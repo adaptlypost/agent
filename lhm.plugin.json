@@ -1,7 +1,7 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.27.5",
+  "version": "1.28.0",
   "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
@@ -1861,6 +1861,13 @@
                 "aiGenerated": {
                   "type": "boolean",
                   "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                },
+                "topicTag": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "pattern": "^[^.&]+$",
+                  "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                 }
               },
               "required": [
@@ -1868,7 +1875,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Threads per-account options: aiGenerated adds the AI info label. connectionId must match an entry in threadsConnectionIds"
+            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds"
           },
           "pinterestConfigs": {
             "type": "array",
@@ -3040,6 +3047,13 @@
                 "aiGenerated": {
                   "type": "boolean",
                   "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                },
+                "topicTag": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "pattern": "^[^.&]+$",
+                  "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                 }
               },
               "required": [
@@ -3047,7 +3061,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Threads per-account options: aiGenerated adds the AI info label. connectionId must match an entry in threadsConnectionIds"
+            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds"
           },
           "pinterestConfigs": {
             "type": "array",
@@ -3473,7 +3487,7 @@
     {
       "name": "list_labels",
       "title": "List Labels",
-      "description": "List the labels of the workspace (the current one unless workspaceId names another), sorted by name. Returns { labels } with id, name and color (a hex such as #3B82F6). Labels organise posts inside AdaptlyPost, for example one label per brand, and are never sent to a social platform. Labels are created in the AdaptlyPost app; no tool creates one. Pass label ids as labelIds in create_post, validate_post or update_post (bulk_schedule_posts takes none), to set_post_labels to change the labels of a post in any status, or as the labelIds filter of list_posts. Needs the posts.read permission. Takes only the optional workspaceId.",
+      "description": "List the labels of the workspace (the current one unless workspaceId names another), sorted by name. Returns { labels } with id, name and color (a hex such as #3B82F6). Labels organise posts inside AdaptlyPost, for example one label per brand, and are never sent to a social platform. create_label adds one; renaming and deleting labels happen in the AdaptlyPost app. Pass label ids as labelIds in create_post, validate_post or update_post (bulk_schedule_posts takes none), to set_post_labels to change the labels of a post in any status, or as the labelIds filter of list_posts. Needs the posts.read permission. Takes only the optional workspaceId.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3488,6 +3502,45 @@
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "create_label",
+      "title": "Create Label",
+      "description": "Create a label in the workspace (the current one unless workspaceId names another). Pass its id in labelIds when you create or update a post. Needs posts.draft, so Contributor keys can create labels. Names are unique per workspace (409 if taken); up to 100 labels. On 409, reuse the label with that name from list_labels instead of creating another. Fails with 400 for an invalid name or color, or when the workspace already has 100 labels. Renaming and deleting labels happen in the AdaptlyPost app. Returns the label { id, name, color }.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Label name, 1-40 characters, trimmed. Unique within the workspace (exact match)"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Hex color #RRGGBB, any case, such as #3B82F6. Stored upper-case"
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
+          }
+        },
+        "required": [
+          "name",
+          "color"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
         "openWorldHint": false
       },
       "execution": {
@@ -4354,6 +4407,13 @@
                 "aiGenerated": {
                   "type": "boolean",
                   "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                },
+                "topicTag": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "pattern": "^[^.&]+$",
+                  "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                 }
               },
               "required": [
@@ -4361,7 +4421,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Threads per-account options: aiGenerated adds the AI info label. connectionId must match an entry in threadsConnectionIds"
+            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds"
           },
           "pinterestConfigs": {
             "type": "array",
@@ -5536,6 +5596,13 @@
                       "aiGenerated": {
                         "type": "boolean",
                         "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                      },
+                      "topicTag": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50,
+                        "pattern": "^[^.&]+$",
+                        "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                       }
                     },
                     "required": [
@@ -5543,7 +5610,7 @@
                     ],
                     "additionalProperties": false
                   },
-                  "description": "Threads config for this item only, such as its own AI info label; replaces the batch-level threadsConfigs"
+                  "description": "Threads config for this item only, such as its own AI info label or topicTag; replaces the batch-level threadsConfigs"
                 },
                 "pinterestConfigs": {
                   "type": "array",
@@ -6276,6 +6343,13 @@
                 "aiGenerated": {
                   "type": "boolean",
                   "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                },
+                "topicTag": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "pattern": "^[^.&]+$",
+                  "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                 }
               },
               "required": [
@@ -6283,7 +6357,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Threads per-account options: aiGenerated adds the AI info label. connectionId must match an entry in threadsConnectionIds"
+            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds"
           },
           "pinterestConfigs": {
             "type": "array",
@@ -7257,6 +7331,13 @@
                       "aiGenerated": {
                         "type": "boolean",
                         "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                      },
+                      "topicTag": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50,
+                        "pattern": "^[^.&]+$",
+                        "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                       }
                     },
                     "required": [
@@ -7264,7 +7345,7 @@
                     ],
                     "additionalProperties": false
                   },
-                  "description": "Threads config for this item only, such as its own AI info label; replaces the batch-level threadsConfigs"
+                  "description": "Threads config for this item only, such as its own AI info label or topicTag; replaces the batch-level threadsConfigs"
                 },
                 "pinterestConfigs": {
                   "type": "array",
@@ -7997,6 +8078,13 @@
                 "aiGenerated": {
                   "type": "boolean",
                   "description": "Disclose that the post contains AI-generated content. Threads shows its \"AI info\" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label"
+                },
+                "topicTag": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "pattern": "^[^.&]+$",
+                  "description": "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
                 }
               },
               "required": [
@@ -8004,7 +8092,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Threads per-account options: aiGenerated adds the AI info label. connectionId must match an entry in threadsConnectionIds"
+            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds"
           },
           "pinterestConfigs": {
             "type": "array",

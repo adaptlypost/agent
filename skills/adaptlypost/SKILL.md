@@ -8,7 +8,7 @@ description: >
   draft/publish workflows, analytics (views, likes, comments, followers, engagement, top posts), and the inbox:
   reading and answering comments, mentions, direct messages and Google Business Profile reviews,
   plus workspace and team setup: workspaces, members and invitations.
-last-updated: 2026-12-01
+last-updated: 2026-12-04
 allowed-tools: Bash(./scripts/adaptlypost.js:*)
 ---
 
@@ -103,7 +103,8 @@ Call `GET /api/v1/me` to read the key's role, its exact `permissions` and `can {
 | `./scripts/adaptlypost.js pinterest:boards --id <pinterest_account_id>` | List the boards a Pinterest account can pin to, secret boards included, with `id`, `name` and `privacy`. A board belongs to one Pinterest account, so run it for each Pinterest account you post to. Ask the user which board to use and pass its `id` to `post --pinterest-board`, or its name to `--pinterest-board-name` |
 | `./scripts/adaptlypost.js youtube:playlists --id <youtube_account_id>` | List the playlists of a YouTube channel, private and unlisted ones included, with `id`, `title`, `privacyStatus` and `itemCount`. A playlist belongs to one channel, so run it for each YouTube account you post to. Ask the user which playlist to use and pass its `id` to `post --youtube-playlist` |
 | `./scripts/adaptlypost.js wordpress:categories --id <wordpress_account_id>` | List the categories of a WordPress site with `id`, `name` and `parentId`, sorted by name. Categories belong to one site, so run it for each WordPress site you post to. Pass the ids of the categories the user named to `post --wordpress-category` |
-| `./scripts/adaptlypost.js labels` | List the workspace's labels with `id`, `name` and `color`, sorted by name. Labels organise posts inside AdaptlyPost, for example one per brand, and never reach a platform. They are created in the AdaptlyPost app. Pass the ids of the labels the user named to `post --label`, `posts:update --label` or `posts --label` |
+| `./scripts/adaptlypost.js labels` | List the workspace's labels with `id`, `name` and `color`, sorted by name. Labels organise posts inside AdaptlyPost, for example one per brand, and never reach a platform. Pass the ids of the labels the user named to `post --label`, `posts:update --label` or `posts --label` |
+| `./scripts/adaptlypost.js labels:create --name "Brand A" --color "#3B82F6"` | Create a label. The name is 1-40 characters and unique in the workspace; the color is a hex `#RRGGBB`. A name already taken fails with 409, so reuse that label's id from `labels`. Up to 100 labels per workspace. Renaming and deleting labels happen in the AdaptlyPost app |
 | `./scripts/adaptlypost.js linkedin:organization --query <url\|vanity>` | Look up a LinkedIn company page by its URL or vanity name (the part after `linkedin.com/company/`) and get the `mention` to paste into a LinkedIn post. LinkedIn matches the exact vanity name only, so ask the user for the page URL when you don't know it |
 | `./scripts/adaptlypost.js accounts:check --id <id>` | Ask the platform now whether an account's token still works and return its fresh `status`. Facebook pages only. Run it after the user says they reconnected a page |
 | `./scripts/adaptlypost.js accounts:remove --id <id>` | Disconnect an account from the workspace, `unauthorized` ones included. Irreversible: confirm with the user first, naming the account. Pending and recurring posts stop publishing to it, and the user has to connect it again to bring it back |
@@ -185,6 +186,7 @@ Call `GET /api/v1/me` to read the key's role, its exact `permissions` and `can {
 | `--pinterest-board <boardId>` or `--pinterest-board-name <name>` | `pinterestConfigs[].boardId` or `boardName`. Find the id with `pinterest:boards`. The script refuses both together. Without either the pin goes to a public board named "AdaptlyPost" |
 | `--pinterest-section <sectionId>` or `--pinterest-section-name <name>` | `pinterestConfigs[].boardSectionId` or `boardSectionName`, a section of the chosen board. Needs a board flag. The script refuses both together. No command lists sections, so ask the user for the name |
 | `--pinterest-ai-generated`, `--pinterest-ai-generated-person`, `--twitter-ai-generated`, `--threads-ai-generated` | `pinterestConfigs[].aiGenerated`, `aiGeneratedPerson`, `twitterConfigs[].aiGenerated`, `threadsConfigs[].aiGenerated` |
+| `--threads-topic <topic>` | `threadsConfigs[].topicTag`, the topic of the Threads post (1-50 characters, no `.` or `&`). Unlike a hashtag, it stays out of the post text |
 | `--youtube-ai-generated`, `--youtube-audio-language <tag>`, `--youtube-schedule-on-youtube`, `--youtube-playlist <playlistId>` | `youtubeConfigs[].aiGenerated`, `defaultAudioLanguage` (a BCP-47 tag such as `en`, `pt-BR` or `es-419`), `scheduleOnYouTube` (see `youtubeConfigs` below), `playlistId` (find the id with `youtube:playlists`) |
 | `--tumblr-tag <tag>` (repeatable, up to 30, no commas), `--tumblr-title <title>`, `--tumblr-source-url <url>` | `tumblrConfigs[].tags`, `title`, `sourceUrl` |
 | `--wordpress-title <title>`, `--wordpress-excerpt <text>`, `--wordpress-category <id>` (repeatable), `--wordpress-tag <tag>` (repeatable), `--wordpress-status PUBLISH\|DRAFT\|PENDING` | `wordpressConfigs[].title`, `excerpt`, `categoryIds`, `tags`, `status`. Find category ids with `wordpress:categories` |
@@ -271,7 +273,7 @@ Per-platform configs, each an array with one entry per connection:
 | `youtubeConfigs` | `connectionId`, `postType` (`VIDEO` or `SHORTS`), `videoTitle` (max 100), `tags` (max 20), `privacyStatus` (`public`, `private`, `unlisted`), `license` (`youtube`, `creativeCommon`), `notifySubscribers`, `allowEmbedding`, `madeForKids`, `aiGenerated`, `scheduleOnYouTube` (see below), `defaultAudioLanguage` (the language spoken in the original audio as a BCP-47 tag such as `en`, `pt-BR` or `es-419`, max 35; `null` clears a saved value; it does not turn off YouTube's automatic dubbing), `categoryId`, `playlistId` (an `id` from [YouTube playlists](#youtube-playlists); the uploaded video is added to that playlist) |
 | `pinterestConfigs` | `connectionId`, `boardId` (optional, an `id` from [Pinterest boards](#pinterest-boards)), `boardName` (optional, max 180, the board's name instead of `boardId`, never both; 400 when no board or several boards have it), `boardSectionId` (optional, a section of the chosen board; needs a board), `boardSectionName` (optional, max 180, the section's name instead of `boardSectionId`, never both; 400 when no section or several sections have it, or no board is given), `title` (max 100), `link` (a URL), `aiGenerated`, `aiGeneratedPerson` |
 | `twitterConfigs` | `connectionId`, `quoteOf` (an X post link or numeric id of this account's own post to quote), `aiGenerated` |
-| `threadsConfigs` | `connectionId`, `aiGenerated` |
+| `threadsConfigs` | `connectionId`, `aiGenerated`, `topicTag` (1-50 characters after trimming, no `.` or `&`) |
 | `linkedinConfigs` | `connectionId`, `documentTitle` (max 100, `DOCUMENT` posts only) |
 | `tumblrConfigs` | `connectionId`, `tags` (up to 30, each up to 140 characters, no commas), `title` (max 4096), `sourceUrl` (max 2048) |
 | `wordpressConfigs` | `connectionId`, `title` (max 300; defaults to the first line of the text, cut to 100 characters), `excerpt` (max 1000), `categoryIds` (up to 50 ids from [WordPress categories](#wordpress-categories); omitted, the site's default category), `tags` (up to 50 names, max 100 characters each), `status` (`PUBLISH`, the default, publishes the post live; `DRAFT` leaves a WordPress draft; `PENDING` submits it for review) |
@@ -295,6 +297,8 @@ Facebook `aiGenerated: true` discloses that the post was made or edited with AI.
 X `aiGenerated: true` discloses that the post contains AI-generated media. It sets `made_with_ai` on the X post, and X labels it. Omit it or send `false` for no label. The post reads it back as `twitterAiGenerated`.
 
 Threads `aiGenerated: true` discloses AI-generated content. Threads shows its "AI info" label on the post. It works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send `false` for no label. The post reads it back as `threadsAiGenerated`.
+
+Threads `topicTag` is the topic of the Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. It takes 1-50 characters, with no periods (`.`) or ampersands (`&`); anything else returns 400. Threads allows one topic per post, and thread replies don't carry it. Other platforms ignore it. The post reads it back as `threadsTopicTag`.
 
 Pinterest `aiGenerated: true` discloses that the Pin was made or modified with AI. It sends Pinterest the `AI_MODIFIED` disclosure, which shows an "AI modified" label on the Pin. It works on image, video and carousel Pins. Omit it or send `false` for no label. The post reads it back as `pinterestAiGenerated`.
 
@@ -489,7 +493,7 @@ Returns `{ posts, total, hasMore }` for every post in the workspace; page with `
 GET /api/v1/social-posts/<id>
 ```
 
-Returns the full post record with top-level `mediaUrls`, `labels` (`[{ id, name, color }]`, sorted by name, `[]` when the post has none) and a `platforms` array carrying each target's status, `errorMessage` and, once published, `platformPostId` and a clickable `postUrl` (every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page). Each platform entry also has `mediaUrls` and `previewUrls`. `previewUrls` holds one permanent preview image per media item (WebP, up to 720px, a still frame for videos), filled in shortly after publishing starts; an empty string means that item could not be rendered. After publishing, `mediaUrls` may be replaced by the platform's own CDN links, which expire within days, and the uploaded source files are removed, so display `previewUrls`. Platform entries also echo what was set: `firstComment`, `firstCommentStatus` (`PENDING`, `PUBLISHED` or `FAILED`, absent when none), `firstCommentId`, `firstCommentError`, `firstCommentPublishedAt`, `firstCommentDelayMinutes` (absent when the comment posts right away), `firstCommentDueAt` (set once the platform publishes; a `PENDING` comment goes out within about a minute of that time); `threadReplies`, `threadReplyMediaUrls`, `threadStatus`, `threadReplyIds`, `threadError`, `threadPublishedAt`; `thumbnailUrl` and `thumbnailTimestampMs` overrides; `mediaOverrideUrls` and `mediaOverrideAltTexts` (the platform's own media from `platformMedia`, empty when it uses the post media; the entry's `mediaUrls` is what that platform publishes); `mediaAspectRatio` and `mediaAspectRatioFit`; `instagramCollaborators`, `instagramUserTags`, `instagramUsername` (the handle it published from), `instagramAudioId`, `instagramAudioTitle`, `instagramAudioArtist`, `instagramAudioVolume`, `instagramVideoVolume`; `facebookTextFormatPresetId`, `facebookImageLayout`, `facebookCarouselCards`, `facebookAiGenerated`; `twitterKeepLinks`, `twitterAiGenerated`; `threadsAiGenerated`; `pinterestAiGenerated`; `youtubeDefaultAudioLanguage`, `youtubeScheduleOnYouTube`, `youtubeScheduledVideoId`; `tumblrTags`, `tumblrTitle`, `tumblrSourceUrl`; `wordpressTitle`, `wordpressExcerpt`, `wordpressCategoryIds`, `wordpressTags`, `wordpressStatus`; and the `googleBusiness*` fields. Ids outside the workspace return 404 `Post not found or access denied`. Use Post Results instead when you only need outcomes and `platformId`s for a retry.
+Returns the full post record with top-level `mediaUrls`, `labels` (`[{ id, name, color }]`, sorted by name, `[]` when the post has none) and a `platforms` array carrying each target's status, `errorMessage` and, once published, `platformPostId` and a clickable `postUrl` (every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page). Each platform entry also has `mediaUrls` and `previewUrls`. `previewUrls` holds one permanent preview image per media item (WebP, up to 720px, a still frame for videos), filled in shortly after publishing starts; an empty string means that item could not be rendered. After publishing, `mediaUrls` may be replaced by the platform's own CDN links, which expire within days, and the uploaded source files are removed, so display `previewUrls`. Platform entries also echo what was set: `firstComment`, `firstCommentStatus` (`PENDING`, `PUBLISHED` or `FAILED`, absent when none), `firstCommentId`, `firstCommentError`, `firstCommentPublishedAt`, `firstCommentDelayMinutes` (absent when the comment posts right away), `firstCommentDueAt` (set once the platform publishes; a `PENDING` comment goes out within about a minute of that time); `threadReplies`, `threadReplyMediaUrls`, `threadStatus`, `threadReplyIds`, `threadError`, `threadPublishedAt`; `thumbnailUrl` and `thumbnailTimestampMs` overrides; `mediaOverrideUrls` and `mediaOverrideAltTexts` (the platform's own media from `platformMedia`, empty when it uses the post media; the entry's `mediaUrls` is what that platform publishes); `mediaAspectRatio` and `mediaAspectRatioFit`; `instagramCollaborators`, `instagramUserTags`, `instagramUsername` (the handle it published from), `instagramAudioId`, `instagramAudioTitle`, `instagramAudioArtist`, `instagramAudioVolume`, `instagramVideoVolume`; `facebookTextFormatPresetId`, `facebookImageLayout`, `facebookCarouselCards`, `facebookAiGenerated`; `twitterKeepLinks`, `twitterAiGenerated`; `threadsAiGenerated`, `threadsTopicTag`; `pinterestAiGenerated`; `youtubeDefaultAudioLanguage`, `youtubeScheduleOnYouTube`, `youtubeScheduledVideoId`; `tumblrTags`, `tumblrTitle`, `tumblrSourceUrl`; `wordpressTitle`, `wordpressExcerpt`, `wordpressCategoryIds`, `wordpressTags`, `wordpressStatus`; and the `googleBusiness*` fields. Ids outside the workspace return 404 `Post not found or access denied`. Use Post Results instead when you only need outcomes and `platformId`s for a retry.
 
 ### Update Post
 
@@ -625,7 +629,16 @@ GET /api/v1/social-accounts/<id>/wordpress-categories
 GET /api/v1/labels
 ```
 
-Returns `{ labels: [{ id, name, color }] }` with every label of the workspace, sorted by name. `color` is a hex such as `#3B82F6`. Needs `posts.read`. Labels are created in the AdaptlyPost app; the API cannot create, rename or delete one. Pass the ids as `labelIds` on Create Post, Check a Post Before Creating It, Update Post or Set Post Labels, or as the `labelIds` filter of List Posts. Every post carries `labels`, webhook payloads included.
+Returns `{ labels: [{ id, name, color }] }` with every label of the workspace, sorted by name. `color` is a hex such as `#3B82F6`. Needs `posts.read`. Pass the ids as `labelIds` on Create Post, Check a Post Before Creating It, Update Post or Set Post Labels, or as the `labelIds` filter of List Posts. Every post carries `labels`, webhook payloads included.
+
+### Create Label
+
+```
+POST /api/v1/labels
+Body: { "name": "Brand A", "color": "#3B82F6" }
+```
+
+Creates a label in the workspace. Pass its `id` in `labelIds` when you create or update a post. `name` is 1-40 characters, trimmed before it is saved, and unique within the workspace (exact match). `color` is a hex `#RRGGBB` in any case, stored upper-case. Needs `posts.draft`, so Contributor keys can create labels. Returns 201 with the label `{ id, name, color }`. Fails with 409 when a label with that name already exists (reuse it from [Labels](#labels)), and 400 for an invalid name or color or when the workspace already has 100 labels. Renaming and deleting labels happen in the AdaptlyPost app only.
 
 ### LinkedIn company pages
 
@@ -885,7 +898,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 }
 ```
 
-**MCP Tools available** (91 tools):
+**MCP Tools available** (92 tools):
 
 | Tool | Description |
 |------|-------------|
@@ -915,6 +928,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 | `validate_post` | Dry-run `create_post` with the same input: every problem, per account, without creating anything |
 | `list_posts` | List posts in the workspace with filters and pagination; find ids and see what is queued |
 | `list_labels` | List the workspace's labels; pass the chosen ids as `labelIds` on a post or as the `list_posts` filter |
+| `create_label` | Create a label with a name and a hex color; 409 when the name is taken |
 | `set_post_labels` | Replace every label of one post in any status, published posts included |
 | `get_post` | One post's full record with per-platform status; 404 outside the workspace |
 | `update_post` | Partial update of a DRAFT or SCHEDULED post, or of a post that FAILED everywhere, which becomes a draft; sending `platforms` rebuilds all targets |
@@ -1043,7 +1057,8 @@ Use these exact names (uppercase) for platforms:
 - To mention a company in a LinkedIn post, run `linkedin:organization` with the page URL the user gave and paste the returned `mention` into the LinkedIn text
 - For a Pinterest post, run `pinterest:boards` for that account, ask the user which board to use and pass its `id` with `--pinterest-board`, or its name with `--pinterest-board-name` (not both). Leave both flags out only when the user is happy with the default "AdaptlyPost" board
 - For a YouTube video the user wants in a playlist, run `youtube:playlists` for that channel, ask the user which playlist to use unless they named it, and pass its `id` with `--youtube-playlist`
-- When the user names a label (a brand, a client, a campaign), run `labels`, match the name to its `id` and pass it with `--label`; `posts --label` lists the posts carrying it. To relabel a published post, or any post `posts:update` refuses, use `posts:labels`. Labels stay inside AdaptlyPost
+- When the user names a label (a brand, a client, a campaign), run `labels`, match the name to its `id` and pass it with `--label`; `posts --label` lists the posts carrying it. To relabel a published post, or any post `posts:update` refuses, use `posts:labels`. When no label has that name, create it with `labels:create` and use the returned `id`. Labels stay inside AdaptlyPost
+- When the user gives a Threads post a topic, pass it with `--threads-topic` rather than adding a hashtag to the text
 - For a WordPress post, run `wordpress:categories` for that site when the user names categories and pass their ids with `--wordpress-category`. When the user wants to finish the post in WordPress, pass `--wordpress-status DRAFT`, or `PENDING` to submit it for review
 - The CLI does not set Pinterest titles and links, trial reels or YouTube settings other than `--youtube-ai-generated`, `--youtube-audio-language`, `--youtube-schedule-on-youtube` and `--youtube-playlist`; use the API body directly for those
 - The MCP server covers the whole REST API: posts (Telegram, Tumblr and WordPress included), dry runs, recurring posts, RSS feeds, connect links, account checks and removal, workspaces, members and invitations, webhooks, analytics, the inbox, and AI captions and images

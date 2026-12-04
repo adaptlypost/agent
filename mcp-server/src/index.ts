@@ -590,6 +590,16 @@ const ThreadsConfigSchema = z.object({
     .describe(
       'Disclose that the post contains AI-generated content. Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label',
     ),
+  topicTag: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .regex(/^[^.&]+$/)
+    .optional()
+    .describe(
+      "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it",
+    ),
 });
 
 const TumblrConfigSchema = z.object({
@@ -824,7 +834,7 @@ const platformConfigFields = {
     .array(ThreadsConfigSchema)
     .optional()
     .describe(
-      'Threads per-account options: aiGenerated adds the AI info label. connectionId must match an entry in threadsConnectionIds',
+      'Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds',
     ),
   pinterestConfigs: z
     .array(PinterestConfigSchema)
@@ -1121,7 +1131,7 @@ const bulkPostsShape = {
         threadsConfigs: z
           .array(ThreadsConfigSchema)
           .optional()
-          .describe('Threads config for this item only, such as its own AI info label; replaces the batch-level threadsConfigs'),
+          .describe('Threads config for this item only, such as its own AI info label or topicTag; replaces the batch-level threadsConfigs'),
         pinterestConfigs: z
           .array(PinterestConfigSchema)
           .optional()
@@ -2590,7 +2600,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.getPost,
-        'The full post record: id, status, contentType, text, scheduledAt, timezone, mediaUrls, createdAt, updatedAt, recurringPostId and occurrenceAt (set when the post is an occurrence of a recurring post; occurrenceAt is its slot in the series and stays the same when the post is rescheduled), labels (each { id, name, color }, sorted by name), and platforms (one entry per target with id, platform, connectionId or pageId, status, errorMessage, platformPostId, postUrl once published, mediaUrls, previewUrls, and the per-platform settings: firstComment with firstCommentStatus PENDING, PUBLISHED or FAILED, firstCommentId, firstCommentError, firstCommentPublishedAt, firstCommentDelayMinutes (absent when the comment posts right away) and firstCommentDueAt (set once the platform publishes; a PENDING comment goes out within about a minute of that time); threadReplies with threadReplyMediaUrls (the image URLs of each reply), threadStatus, threadReplyIds, threadError and threadPublishedAt; thumbnailUrl and thumbnailTimestampMs overrides; mediaOverrideUrls and mediaOverrideAltTexts (the platform\'s own media from platformMedia, empty when it uses the post media; mediaUrls is what that platform publishes); mediaAspectRatio and mediaAspectRatioFit; instagramCollaborators, instagramUserTags, instagramUntaggedUsernames (tags Instagram refused), instagramAiGenerated, instagramUsername and instagramAudioId, instagramAudioTitle, instagramAudioArtist, instagramAudioVolume, instagramVideoVolume; facebookTextFormatPresetId, facebookImageLayout, facebookCarouselCards and facebookAiGenerated; youtubeAiGenerated, youtubeDefaultAudioLanguage, youtubeScheduleOnYouTube and youtubeScheduledVideoId (the YouTube video id once a scheduleOnYouTube video is uploaded early); linkedinDocumentTitle and linkedinReshareOf; twitterKeepLinks, twitterQuoteOf and twitterAiGenerated; threadsAiGenerated; pinterestAiGenerated; tumblrTags, tumblrTitle and tumblrSourceUrl; wordpressTitle, wordpressExcerpt, wordpressCategoryIds and wordpressTags; googleBusinessTopicType, googleBusinessCallToActionType, googleBusinessCallToActionUrl, googleBusinessEventTitle, googleBusinessEventStart, googleBusinessEventEnd and googleBusinessOffer fields). postUrl links to the published post on every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page. A shareToStory story is its own entry with postType STORY. previewUrls holds one permanent preview image per media item, a still frame for videos; after publishing, mediaUrls may become platform CDN links that expire within days, so show previewUrls instead.',
+        'The full post record: id, status, contentType, text, scheduledAt, timezone, mediaUrls, createdAt, updatedAt, recurringPostId and occurrenceAt (set when the post is an occurrence of a recurring post; occurrenceAt is its slot in the series and stays the same when the post is rescheduled), labels (each { id, name, color }, sorted by name), and platforms (one entry per target with id, platform, connectionId or pageId, status, errorMessage, platformPostId, postUrl once published, mediaUrls, previewUrls, and the per-platform settings: firstComment with firstCommentStatus PENDING, PUBLISHED or FAILED, firstCommentId, firstCommentError, firstCommentPublishedAt, firstCommentDelayMinutes (absent when the comment posts right away) and firstCommentDueAt (set once the platform publishes; a PENDING comment goes out within about a minute of that time); threadReplies with threadReplyMediaUrls (the image URLs of each reply), threadStatus, threadReplyIds, threadError and threadPublishedAt; thumbnailUrl and thumbnailTimestampMs overrides; mediaOverrideUrls and mediaOverrideAltTexts (the platform\'s own media from platformMedia, empty when it uses the post media; mediaUrls is what that platform publishes); mediaAspectRatio and mediaAspectRatioFit; instagramCollaborators, instagramUserTags, instagramUntaggedUsernames (tags Instagram refused), instagramAiGenerated, instagramUsername and instagramAudioId, instagramAudioTitle, instagramAudioArtist, instagramAudioVolume, instagramVideoVolume; facebookTextFormatPresetId, facebookImageLayout, facebookCarouselCards and facebookAiGenerated; youtubeAiGenerated, youtubeDefaultAudioLanguage, youtubeScheduleOnYouTube and youtubeScheduledVideoId (the YouTube video id once a scheduleOnYouTube video is uploaded early); linkedinDocumentTitle and linkedinReshareOf; twitterKeepLinks, twitterQuoteOf and twitterAiGenerated; threadsAiGenerated and threadsTopicTag; pinterestAiGenerated; tumblrTags, tumblrTitle and tumblrSourceUrl; wordpressTitle, wordpressExcerpt, wordpressCategoryIds and wordpressTags; googleBusinessTopicType, googleBusinessCallToActionType, googleBusinessCallToActionUrl, googleBusinessEventTitle, googleBusinessEventStart, googleBusinessEventEnd and googleBusinessOffer fields). postUrl links to the published post on every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page. A shareToStory story is its own entry with postType STORY. previewUrls holds one permanent preview image per media item, a still frame for videos; after publishing, mediaUrls may become platform CDN links that expire within days, so show previewUrls instead.',
       ),
       annotations: {
         readOnlyHint: true,
@@ -2679,7 +2689,7 @@ export function createMcpServer(
     {
       title: 'List Labels',
       description:
-        'List the labels of the workspace (the current one unless workspaceId names another), sorted by name. Returns { labels } with id, name and color (a hex such as #3B82F6). Labels organise posts inside AdaptlyPost, for example one label per brand, and are never sent to a social platform. Labels are created in the AdaptlyPost app; no tool creates one. Pass label ids as labelIds in create_post, validate_post or update_post (bulk_schedule_posts takes none), to set_post_labels to change the labels of a post in any status, or as the labelIds filter of list_posts. Needs the posts.read permission. Takes only the optional workspaceId.',
+        'List the labels of the workspace (the current one unless workspaceId names another), sorted by name. Returns { labels } with id, name and color (a hex such as #3B82F6). Labels organise posts inside AdaptlyPost, for example one label per brand, and are never sent to a social platform. create_label adds one; renaming and deleting labels happen in the AdaptlyPost app. Pass label ids as labelIds in create_post, validate_post or update_post (bulk_schedule_posts takes none), to set_post_labels to change the labels of a post in any status, or as the labelIds filter of list_posts. Needs the posts.read permission. Takes only the optional workspaceId.',
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listLabels,
@@ -2695,6 +2705,45 @@ export function createMcpServer(
     async (_args, client) => {
       try {
         const data = await client.get('/labels');
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
+    'create_label',
+    {
+      title: 'Create Label',
+      description:
+        'Create a label in the workspace (the current one unless workspaceId names another). Pass its id in labelIds when you create or update a post. Needs posts.draft, so Contributor keys can create labels. Names are unique per workspace (409 if taken); up to 100 labels. On 409, reuse the label with that name from list_labels instead of creating another. Fails with 400 for an invalid name or color, or when the workspace already has 100 labels. Renaming and deleting labels happen in the AdaptlyPost app. Returns the label { id, name, color }.',
+      inputSchema: {
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(40)
+          .describe('Label name, 1-40 characters, trimmed. Unique within the workspace (exact match)'),
+        color: z
+          .string()
+          .regex(/^#[0-9A-Fa-f]{6}$/)
+          .describe('Hex color #RRGGBB, any case, such as #3B82F6. Stored upper-case'),
+      },
+      outputSchema: resultSchema(
+        apiResponses.createLabel,
+        'The new label: { id, name, color }. Pass id in labelIds of create_post, update_post, set_post_labels or list_posts.',
+      ),
+      annotations: {
+        readOnlyHint: false,
+        openWorldHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
+    },
+    async (input, client) => {
+      try {
+        const data = await client.post('/labels', input);
         return toolResult(data);
       } catch (error) {
         return toolError(error);

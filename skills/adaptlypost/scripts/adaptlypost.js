@@ -453,8 +453,13 @@ function buildTwitterConfig(parsed) {
 }
 
 function buildThreadsConfig(parsed) {
+  if (parsed["threads-topic"] === true) {
+    error('--threads-topic needs a topic such as "Book club"');
+    process.exit(1);
+  }
   return withoutEmpty({
     aiGenerated: parsed["threads-ai-generated"] ? true : undefined,
+    topicTag: parsed["threads-topic"] && String(parsed["threads-topic"]),
   });
 }
 
@@ -753,6 +758,17 @@ const COMMANDS = {
   labels: async () => {
     const data = await request("GET", "/api/v1/labels");
     output(data);
+  },
+
+  "labels:create": async (args) => {
+    const parsed = parseArgs(args);
+    if (!parsed.name || parsed.name === true || !parsed.color || parsed.color === true) {
+      error('Usage: ./scripts/adaptlypost.js labels:create --name "Brand A" --color "#3B82F6"');
+      process.exit(1);
+    }
+    output(
+      await request("POST", "/api/v1/labels", { name: String(parsed.name), color: String(parsed.color) }),
+    );
   },
 
   "wordpress:categories": async (args) => {

@@ -47,7 +47,7 @@ that **Check for updates** in Kiro's Powers panel refreshes it.
 | Inbox | `get_inbox_summary`, `refresh_inbox`; comments: `list_inbox_comments`, `get_inbox_comment`, `reply_to_inbox_comment`, `hide_inbox_comment`, `unhide_inbox_comment`, `like_inbox_comment`, `unlike_inbox_comment`, `delete_inbox_comment`, `update_inbox_comments_status`; mentions: `list_inbox_mentions`, `reply_to_inbox_mention`, `update_inbox_mentions_status`; messages: `list_inbox_conversations`, `get_inbox_conversation`, `send_inbox_message`, `update_inbox_conversations_status`; reviews: `list_inbox_reviews`, `reply_to_inbox_review`, `delete_inbox_review_reply`, `update_inbox_reviews_status` |
 | Webhooks | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `test_webhook`, `delete_webhook` |
 | Team | `create_workspace`, `delete_workspace`, `list_members`, `remove_member`, `remove_organization_member`, `list_invitations`, `send_invitation`, `revoke_invitation` |
-| AI captions and images | `generate_caption`, `refine_caption`, `generate_image`, `get_image_job` |
+| AI captions and images | `generate_caption`, `refine_caption`, `generate_image`, `get_image_job`, `list_studio_images` |
 
 ## Sign-in
 
@@ -449,13 +449,17 @@ giving text. For a caption the user already wrote, just use their text.
   and stop after a couple of minutes. A completed job's `imageUrl` is public and goes straight into
   `mediaUrls`; no `upload_media` needed. Pick `aspectRatio` for the target network (9:16 for stories and
   reels, 4:5 for the Instagram feed). Reuse `sessionId` to keep related images together.
+- **Studio images.** When the user wants to post images they already made in the AdaptlyPost image
+  studio, call `list_studio_images`. Show the sessions and their images, let the user pick, then pass the
+  chosen `imageUrl` values in `mediaUrls`: one image per post for single posts, several URLs in one post
+  for a carousel. Listing costs no credits.
 - **Credits.** Each caption costs 2 of the member's AI credits, a standard image 2 and a premium image 4,
   refunded when generation fails. A member who connected their own AI provider key in the app pays no
   credits. With no credits left a caption call fails and an image job ends `failed` with the reason in
   `error`: tell the user to top up or upgrade, or, for a team member, to ask the organization owner or an
   admin for a larger AI credit allowance. Do not retry.
 - Generate only what the user asked for. Offer one or two variations, not a loop of them.
-- All four need the `ai.generate` permission: Admin, Editor and Contributor have it, Viewer does not.
+- All five need the `ai.generate` permission: Admin, Editor and Contributor have it, Viewer does not.
 
 ## Inbox
 

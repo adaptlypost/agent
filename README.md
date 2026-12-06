@@ -1,6 +1,6 @@
 # AdaptlyPost agent
 
-Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit, all 15 platforms AdaptlyPost supports, and read how those posts performed. 97 MCP tools cover posting, scheduling, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
+Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit, all 15 platforms AdaptlyPost supports, and read how those posts performed. 98 MCP tools cover posting, scheduling, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
 
 ## Connect in 30 seconds
 
@@ -190,7 +190,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 ## Tools
 
-97 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress and Reddit have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
+98 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress and Reddit have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
 
 ### Workspaces and accounts
 
@@ -346,6 +346,7 @@ The inbox holds comments on the account's posts (Facebook, Instagram, Threads, Y
 | `refine_caption` | Rewrite an existing caption from an instruction, or continue a partial one; 2 AI credits | Yes |
 | `generate_image` | Start an image generation and get a `jobId`; 2 credits standard, 4 premium | Yes |
 | `get_image_job` | Poll an image job until `completed` (with a public `imageUrl`) or `failed` | No |
+| `list_studio_images` | List the image studio sessions the member already made, each with its public image URLs, to post them | No |
 
 ## Roles, permissions and safety
 

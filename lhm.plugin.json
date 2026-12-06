@@ -1,7 +1,7 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
@@ -11762,6 +11762,43 @@
         "required": [
           "jobId"
         ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_studio_images",
+      "title": "List Studio Images",
+      "description": "List the images the member already made in their AdaptlyPost AI image studio, in the app or with generate_image, so they can be posted. Returns { sessions, total, hasMore }: sessions run from the most recently used, and each has id, name (null when untitled), createdAt, updatedAt and images, newest first, each with id, imageUrl, prompt and createdAt. A session can hold one image or several. Show the user the sessions with their images and prompts and let them pick; do not choose for them. Pass the chosen imageUrl values in mediaUrls of create_post or bulk_schedule_posts: one image per post when they want single-image posts, or several URLs in one post for a carousel. Page with offset while hasMore is true. Only the member's own studio images are visible. Needs the ai.generate permission, which Admin, Editor and Contributor hold and Viewer does not (403 permission_denied). Listing spends no credits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20,
+            "description": "Sessions per page"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Sessions to skip; increase by limit while hasMore is true"
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
+          }
+        },
         "additionalProperties": false
       },
       "annotations": {

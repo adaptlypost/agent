@@ -96,3 +96,4 @@ generate_caption
 refine_caption
 generate_image
 get_image_job
+list_studio_images

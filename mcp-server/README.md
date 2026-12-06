@@ -1,6 +1,6 @@
 # @adaptlypost/mcp-server
 
-MCP (Model Context Protocol) server for AdaptlyPost. It lets AI agents manage social media posts, schedule content, check publishing results, read post analytics, generate captions and images, answer comments, mentions, direct messages and Google reviews from the inbox, and manage RSS feeds, connect links, webhooks, workspaces, members and invitations across 15 platforms. The server exposes 97 tools.
+MCP (Model Context Protocol) server for AdaptlyPost. It lets AI agents manage social media posts, schedule content, check publishing results, read post analytics, generate captions and images, answer comments, mentions, direct messages and Google reviews from the inbox, and manage RSS feeds, connect links, webhooks, workspaces, members and invitations across 15 platforms. The server exposes 98 tools.
 
 ## Supported Platforms
 
@@ -89,9 +89,11 @@ The full tool list, grouped by area and marked read-only or not, is in the [repo
 
 ## AI captions and images
 
-The four AI tools need the `ai.generate` permission, which Admin, Editor and Contributor hold and Viewer does not. Each generation spends the member's AI credits unless they connected their own AI provider key in AdaptlyPost, and credits are refunded when generation fails. With no credits left a caption call fails and an image job ends as `failed` with the reason in `error`.
+The five AI tools need the `ai.generate` permission, which Admin, Editor and Contributor hold and Viewer does not. Each generation spends the member's AI credits unless they connected their own AI provider key in AdaptlyPost, and credits are refunded when generation fails. With no credits left a caption call fails and an image job ends as `failed` with the reason in `error`.
 
 Captions come back in the response. Images do not: `generate_image` queues the work and returns a `jobId` at once. Poll `get_image_job` every few seconds until `status` is `completed` or `failed`, usually 10 to 40 seconds, or subscribe to the `image.completed` and `image.failed` webhooks. A completed job's `imageUrl` is public and goes straight into `mediaUrls` on `create_post`.
+
+`list_studio_images` lists the image studio sessions the member already made, in the app or with `generate_image`, newest first. A session holds one image or several, and each image has a public `imageUrl` for `mediaUrls`: one per post, or several in one post for a carousel. Listing spends no credits.
 
 ## Links
 

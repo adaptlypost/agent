@@ -1600,7 +1600,7 @@ const MCP_PATH = '/mcp';
 const CLAUDE_PLUGIN_MCP_PATH = '/mcp/claude-plugin';
 
 // The Claude plugin directory refuses tools that return AI-generated media as a file or link of their own.
-const TOOLS_OUTSIDE_CLAUDE_PLUGIN = new Set(['generate_image', 'get_image_job']);
+const TOOLS_OUTSIDE_CLAUDE_PLUGIN = new Set(['generate_image', 'get_image_job', 'list_studio_images']);
 
 const toolProfileOf = (path: string): ToolProfile | null => {
   if (path === MCP_PATH) return 'full';
@@ -5129,6 +5129,43 @@ export function createMcpServer(
     async ({ jobId }, client) => {
       try {
         const data = await client.get(`/ai/images/${encodeURIComponent(jobId)}`);
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
+    'list_studio_images',
+    {
+      title: 'List Studio Images',
+      description:
+        `List the images the member already made in their AdaptlyPost AI image studio, in the app or with generate_image, so they can be posted. Returns { sessions, total, hasMore }: sessions run from the most recently used, and each has id, name (null when untitled), createdAt, updatedAt and images, newest first, each with id, imageUrl, prompt and createdAt. A session can hold one image or several. Show the user the sessions with their images and prompts and let them pick; do not choose for them. Pass the chosen imageUrl values in mediaUrls of create_post or bulk_schedule_posts: one image per post when they want single-image posts, or several URLs in one post for a carousel. Page with offset while hasMore is true. Only the member's own studio images are visible. ${AI_PERMISSION_RULE} Listing spends no credits.`,
+      inputSchema: {
+        limit: z.number().int().min(1).max(50).optional().default(20).describe('Sessions per page'),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .default(0)
+          .describe('Sessions to skip; increase by limit while hasMore is true'),
+      },
+      outputSchema: resultSchema(
+        apiResponses.listImageSessions,
+        'An object with sessions (each with id, name, createdAt, updatedAt, and images, each with id, imageUrl, prompt and createdAt), total (count of all sessions) and hasMore.',
+      ),
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (input, client) => {
+      try {
+        const data = await client.get('/ai/images', input);
         return toolResult(data);
       } catch (error) {
         return toolError(error);

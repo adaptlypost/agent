@@ -941,7 +941,10 @@ POST /api/v1/ai/captions          Body: { "prompt": "...", "platform": "LINKEDIN
 POST /api/v1/ai/captions/refine   Body: { "prompt": "make it shorter", "originalText": "...", "partialText": "..." }
 POST /api/v1/ai/images            Body: { "prompt": "...", "aspectRatio": "1:1", "model": "standard", "quality": "MEDIUM" }
 GET  /api/v1/ai/images/<jobId>
+GET  /api/v1/ai/images?limit=20&offset=0
 ```
+
+`GET /ai/images` lists the member's own image studio sessions, most recently used first, as `{ sessions, total, hasMore }`. Each session has `id`, `name`, `createdAt`, `updatedAt` and `images` (`id`, `imageUrl`, `prompt`, `createdAt`). Show them to the user, let them pick, then pass the chosen `imageUrl` values in `mediaUrls`: one per post for single-image posts, several in one post for a carousel. Listing spends no credits.
 
 Captions return `{ caption }` right away. `prompt` is up to 2000 characters, `originalText` and `partialText` up to 10000, and `platform` (any postable platform, `GOOGLE_BUSINESS` included) holds the caption to that platform's length. Each caption costs 2 AI credits from the member's balance unless they connected their own provider key; 402 means no credits are left. `POST /ai/images` returns `{ jobId, sessionId, status }` at once. Poll `GET /ai/images/<jobId>` until `status` is `completed` (with `imageUrl` and `imageId`) or `failed` (with `error`), or wait for the `image.completed` or `image.failed` webhook. Images take about 10 to 40 seconds. `aspectRatio` is one of `1:1`, `16:9`, `9:16`, `3:2`, `2:3`, `4:5`, `5:4`, `21:9`, `9:21`; `model` is `standard` or `premium`; `quality` is `LOW`, `MEDIUM` or `HIGH`. Reuse the returned `sessionId` to group related images, and pass public image URLs in `referenceImages` to steer the result. All four need `ai.generate`.
 
@@ -963,7 +966,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 }
 ```
 
-**MCP Tools available** (97 tools):
+**MCP Tools available** (98 tools):
 
 | Tool | Description |
 |------|-------------|
@@ -1064,6 +1067,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 | `refine_caption` | Rewrite `originalText` from an instruction, or continue `partialText`. 2 AI credits |
 | `generate_image` | Queue an image and get `{ jobId, sessionId, status }` at once. 2 credits standard, 4 premium, refunded on failure |
 | `get_image_job` | Poll an image job until `completed` (public `imageUrl`, ready for `mediaUrls`) or `failed` (`error`) |
+| `list_studio_images` | Image studio sessions the member already made, each with its images' public `imageUrl`. Let the user pick, then pass the URLs in `mediaUrls`: one per post, or several in one post for a carousel |
 
 Over MCP with an OAuth sign-in, the user may belong to several workspaces. Call `list_workspaces` when they name a workspace, brand, client or organization, or when accounts or posts they expect are missing, and pass that id as `workspaceId` on every call about it: account, post and upload ids from one workspace do not exist in another, and the role can differ per workspace. A 403 with `code: workspace_access_denied` means the id is not one this sign-in reaches; pick one from `list_workspaces`.
 

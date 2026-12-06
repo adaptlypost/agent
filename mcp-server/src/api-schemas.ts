@@ -53,6 +53,10 @@ const GenerateImageResponse = z.object({ "jobId": z.string().nullish(), "session
 
 const ImageJobResponse = z.object({ "jobId": z.string().nullish(), "sessionId": z.string().nullish(), "status": ImageJobStatus.nullish(), "imageUrl": z.string().nullish(), "imageId": z.string().nullish(), "error": z.string().nullish() }).passthrough();
 
+const ImageSessionImage = z.object({ "id": z.string().nullish(), "imageUrl": z.string().nullish().describe("Public URL to pass in `mediaUrls` of POST /social-posts"), "prompt": z.string().nullish(), "createdAt": z.string().nullish() }).passthrough();
+
+const ImageSession = z.object({ "id": z.string().nullish(), "name": z.string().nullish().describe("The title the member gave the session, if any"), "createdAt": z.string().nullish(), "updatedAt": z.string().nullish(), "images": z.array(ImageSessionImage).nullish() }).passthrough();
+
 const InboxChannelAccess = z.string().describe("One of: AVAILABLE, RECONNECT_REQUIRED, UNSUPPORTED");
 
 const InboxPerson = z.object({ "id": z.string().nullish().describe("The platform user id"), "name": z.string().nullish(), "username": z.string().nullish(), "avatarUrl": z.string().nullish() }).passthrough();
@@ -228,5 +232,6 @@ export const apiResponses = {
   generateCaption: CaptionResponse,
   refineCaption: CaptionResponse,
   generateImage: GenerateImageResponse,
+  listImageSessions: z.object({ "sessions": z.array(ImageSession).nullish(), "total": z.number().nullish(), "hasMore": z.boolean().nullish() }).passthrough(),
   getImageJob: ImageJobResponse,
 };

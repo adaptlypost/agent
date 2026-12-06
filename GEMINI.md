@@ -1,6 +1,6 @@
 # AdaptlyPost
 
-AdaptlyPost schedules and publishes social posts across Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress. This extension connects Gemini CLI to an AdaptlyPost workspace
+AdaptlyPost schedules and publishes social posts across Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit. This extension connects Gemini CLI to an AdaptlyPost workspace
 over MCP.
 
 ## Signing in
@@ -16,6 +16,8 @@ configured by hand, and no API token is stored in this extension.
 - "draft a post for LinkedIn and X about our new release, schedule it for tomorrow 09:00"
 - "how did last month compare to the one before on engagement?"
 - "show the unread comments and messages in my inbox"
+- "post this to r/SideProject with the title 'We shipped dark mode'"
+- "add this post to my Weekday mornings queue"
 
 ## Notes
 
@@ -33,6 +35,8 @@ configured by hand, and no API token is stored in this extension.
   and deletes with the user. A 403 with
   `code: inbox_reconnect_required` means the account must be reconnected in AdaptlyPost;
   do not retry it.
+- Moving an account to another workspace: run `preview_account_move`, name the account and
+  the target workspace, and call `move_account` only after the user confirms.
 - Read the tool descriptions for the filters each one accepts rather than guessing
   parameter names.
 

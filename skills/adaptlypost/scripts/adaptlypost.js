@@ -245,6 +245,15 @@ function buildFirstComments(args) {
     }
     comment.delayMinutes = Number(minutes);
   }
+  for (const value of parseRepeatedRaw(args, "first-comment-media")) {
+    const [platform, url] = splitPlatformPair(value, "first-comment-media");
+    const comment = comments.find((entry) => entry.platform === platform);
+    if (!comment) {
+      error(`--first-comment-media ${value} names a platform with no --first-comment`);
+      process.exit(1);
+    }
+    comment.mediaUrls = [...(comment.mediaUrls || []), url];
+  }
   return comments;
 }
 
@@ -510,6 +519,40 @@ function buildTumblrConfig(args, parsed) {
   });
 }
 
+function buildRedditConfig(parsed) {
+  for (const flag of ["reddit-subreddit", "reddit-title", "reddit-flair", "reddit-link"]) {
+    if (parsed[flag] === true) {
+      error(`--${flag} needs a value`);
+      process.exit(1);
+    }
+  }
+  return withoutEmpty({
+    subreddit: parsed["reddit-subreddit"] && String(parsed["reddit-subreddit"]).replace(/^\/?r\//i, ""),
+    title: parsed["reddit-title"] && String(parsed["reddit-title"]),
+    flairId: parsed["reddit-flair"] && String(parsed["reddit-flair"]),
+    link: parsed["reddit-link"] && String(parsed["reddit-link"]),
+    nsfw: parsed["reddit-nsfw"] ? true : undefined,
+  });
+}
+
+function applyQueue(parsed, body) {
+  if (parsed.queue === true) {
+    error("--queue needs a posting queue id from queues");
+    process.exit(1);
+  }
+  if (parsed["queue-first"] && !parsed.queue) {
+    error("--queue-first needs --queue <queue_id>");
+    process.exit(1);
+  }
+  if (!parsed.queue) return;
+  if (parsed.schedule) {
+    error("--queue picks the time from the posting queue; leave out --schedule");
+    process.exit(1);
+  }
+  body.queueId = String(parsed.queue);
+  if (parsed["queue-first"]) body.queuePosition = "FIRST";
+}
+
 const WORDPRESS_STATUSES = ["PUBLISH", "DRAFT", "PENDING"];
 
 function buildWordPressConfig(args, parsed) {
@@ -596,6 +639,31 @@ const COMMANDS = {
       `/api/v1/social-accounts/${encodeURIComponent(parsed.id)}/check`,
     );
     output(data);
+  },
+
+  "accounts:move-preview": async (args) => {
+    const parsed = parseArgs(args);
+    if (!parsed.id || !parsed.workspace || parsed.workspace === true) {
+      error("Usage: ./scripts/adaptlypost.js accounts:move-preview --id <account_id> --workspace <target_workspace_id>");
+      process.exit(1);
+    }
+    const params = new URLSearchParams({ workspaceId: parsed.workspace });
+    output(
+      await request("GET", `/api/v1/social-accounts/${encodeURIComponent(parsed.id)}/move-preview?${params}`),
+    );
+  },
+
+  "accounts:move": async (args) => {
+    const parsed = parseArgs(args);
+    if (!parsed.id || !parsed.workspace || parsed.workspace === true) {
+      error("Usage: ./scripts/adaptlypost.js accounts:move --id <account_id> --workspace <target_workspace_id>");
+      process.exit(1);
+    }
+    output(
+      await request("POST", `/api/v1/social-accounts/${encodeURIComponent(parsed.id)}/move`, {
+        workspaceId: String(parsed.workspace),
+      }),
+    );
   },
 
   "accounts:remove": async (args) => {
@@ -742,6 +810,27 @@ const COMMANDS = {
     output(data);
   },
 
+  "reddit:subreddits": async (args) => {
+    const parsed = parseArgs(args);
+    if (!parsed.id) {
+      error("Usage: ./scripts/adaptlypost.js reddit:subreddits --id <reddit_account_id>");
+      process.exit(1);
+    }
+    const data = await request(
+      "GET",
+      `/api/v1/social-accounts/${encodeURIComponent(parsed.id)}/reddit-subreddits`,
+    );
+    output(data);
+  },
+
+  queues: async (args) => {
+    const parsed = parseArgs(args);
+    const params = new URLSearchParams();
+    if (parsed.upcoming !== undefined) params.set("upcomingSlotsLimit", String(parsed.upcoming));
+    const qs = params.toString();
+    output(await request("GET", `/api/v1/posting-queues${qs ? `?${qs}` : ""}`));
+  },
+
   "youtube:playlists": async (args) => {
     const parsed = parseArgs(args);
     if (!parsed.id) {
@@ -852,6 +941,13 @@ const COMMANDS = {
       body.saveAsDraft = true;
     }
 
+    applyQueue(parsed, body);
+
+    const manualIds = parseRepeatedRaw(args, "publish-manually").flatMap(splitList);
+    if (manualIds.length > 0) {
+      body.publishManuallyAccountIds = manualIds;
+    }
+
     const recurrence = buildRecurrence(args, parsed);
     if (recurrence) {
       body.recurrence = recurrence;
@@ -895,6 +991,7 @@ const COMMANDS = {
     attachConfigs(body, "googleBusinessConnectionIds", "googleBusinessConfigs", "connectionId", buildGoogleBusinessConfig(parsed));
     attachConfigs(body, "tumblrConnectionIds", "tumblrConfigs", "connectionId", buildTumblrConfig(args, parsed));
     attachConfigs(body, "wordpressConnectionIds", "wordpressConfigs", "connectionId", buildWordPressConfig(args, parsed));
+    attachConfigs(body, "redditConnectionIds", "redditConfigs", "connectionId", buildRedditConfig(parsed));
 
     if (parsed["dry-run"]) {
       const report = await request("POST", "/api/v1/social-posts/validate", body);
@@ -1011,6 +1108,7 @@ const COMMANDS = {
     const body = { timezone: parsed.timezone || "UTC" };
     if (parsed.schedule) body.scheduledAt = parsed.schedule;
     if (parsed.now) body.publishNow = true;
+    applyQueue(parsed, body);
 
     const data = await request(
       "POST",
@@ -1029,6 +1127,22 @@ const COMMANDS = {
     const data = await request(
       "GET",
       `/api/v1/social-posts/${parsed.id}/results`,
+    );
+    output(data);
+  },
+
+  "posts:mark-posted": async (args) => {
+    const parsed = parseArgs(args);
+    if (!parsed.id || !parsed["platform-id"] || parsed["platform-id"] === true || parsed.url === true) {
+      error(
+        "Usage: ./scripts/adaptlypost.js posts:mark-posted --id <post_id> --platform-id <platformId> [--url <live post link>]",
+      );
+      process.exit(1);
+    }
+    const data = await request(
+      "POST",
+      `/api/v1/social-posts/${encodeURIComponent(parsed.id)}/platforms/${encodeURIComponent(parsed["platform-id"])}/mark-posted`,
+      parsed.url ? { postUrl: String(parsed.url) } : {},
     );
     output(data);
   },
@@ -1384,6 +1498,8 @@ const CONNECTION_FIELDS = {
   TELEGRAM: "telegramConnectionIds",
   TUMBLR: "tumblrConnectionIds",
   WORDPRESS: "wordpressConnectionIds",
+  REDDIT: "redditConnectionIds",
+  MANUAL: "manualChannelIds",
   FACEBOOK: "pageIds",
 };
 

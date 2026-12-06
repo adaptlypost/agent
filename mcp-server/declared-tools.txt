@@ -3,10 +3,13 @@ get_me
 list_accounts
 search_instagram_audio
 list_pinterest_boards
+list_reddit_subreddits
 list_youtube_playlists
 list_wordpress_categories
 check_account
 remove_account
+preview_account_move
+move_account
 create_connect_link
 revoke_connect_link
 create_workspace
@@ -31,8 +34,10 @@ set_post_labels
 update_post
 delete_post
 unschedule_post
+list_posting_queues
 publish_draft
 list_post_results
+mark_manual_post_posted
 retry_failed_platforms
 bulk_schedule_posts
 validate_bulk_posts

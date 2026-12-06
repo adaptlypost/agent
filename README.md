@@ -1,6 +1,6 @@
 # AdaptlyPost agent
 
-Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress, all 14 platforms AdaptlyPost supports, and read how those posts performed. 92 MCP tools cover posting, scheduling, bulk and recurring posts, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
+Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit, all 15 platforms AdaptlyPost supports, and read how those posts performed. 97 MCP tools cover posting, scheduling, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
 
 ## Connect in 30 seconds
 
@@ -174,6 +174,9 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 - "Which platforms failed on yesterday's post? Retry only those."
 - "Repeat our weekly tips post every Monday at 10am."
 - "Label this post Acme, then show me every scheduled post with the Acme label."
+- "Post this to r/SideProject on Reddit with the title 'We shipped dark mode' and the Showcase flair."
+- "Add these three posts to my Weekday mornings queue, and put the launch post first."
+- "Plan this for our Substack on Friday; I'll post it myself. Here's the link now that it's live, mark it done."
 - "Create a blue label called Spring launch and put it on my drafts for next week."
 - "Post this on Threads tomorrow at 9am with the topic Book club."
 - "Connect our blog's RSS feed so every new article becomes a LinkedIn draft."
@@ -187,7 +190,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 ## Tools
 
-92 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr and WordPress have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
+97 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress and Reddit have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
 
 ### Workspaces and accounts
 
@@ -195,9 +198,11 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | --- | --- | --- |
 | `list_workspaces` | List the workspaces the sign-in can act in; pass an id as `workspaceId` to any other tool | No |
 | `get_me` | What this connection may do in a workspace: role, permission keys and `can { draft, schedule, publish }` | No |
-| `list_accounts` | List all connected social media accounts with IDs, platforms and `status` (`active` or `unauthorized`) | No |
+| `list_accounts` | List all connected social media accounts and manual channels (places you post to by hand, such as Substack) with IDs, platforms and `status` (`active` or `unauthorized`) | No |
 | `check_account` | Re-check a Facebook page with Facebook and get its fresh `status` | Yes |
 | `remove_account` | Disconnect an account from the workspace; it comes off pending and recurring posts | Yes |
+| `preview_account_move` | Show what moving an account to another workspace of the organization would take along, without moving it | No |
+| `move_account` | Move an account to another workspace with its analytics, inbox, drafts and scheduled posts; organization owners and admins only | Yes |
 | `create_connect_link` | Create a link a client opens to connect their accounts, optionally private, limited to some platforms, capped or never expiring | Yes |
 | `revoke_connect_link` | Revoke a connect link | Yes |
 
@@ -218,7 +223,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
-| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, the YouTube audio language and Google Business Profile events and offers | Yes |
+| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits, titles and flairs, the YouTube audio language, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
 | `validate_post` | Dry-run `create_post` with the same input: every problem, per account, without creating anything | No |
 | `get_post` | Get full details of a single post by ID | No |
 | `list_posts` | List posts with filters by status, platform, label, date range | No |
@@ -228,10 +233,12 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | `update_post` | Update a scheduled or draft post, or a post that failed on every platform, which becomes a draft again | Yes |
 | `delete_post` | Delete a post record; cancels a draft or scheduled post, never removes content already live | Yes |
 | `unschedule_post` | Turn a scheduled post back into an undated draft without deleting it | Yes |
-| `publish_draft` | Publish a draft post immediately or schedule it. Without a date, a draft with a future planned date is scheduled for it and any other draft publishes now; `publishNow: true` publishes now regardless | Yes |
+| `list_posting_queues` | List the workspace's posting queues with their weekly times and next free slots; pass an `id` as `queueId` | No |
+| `publish_draft` | Publish a draft post immediately or schedule it. Without a date, a draft with a future planned date is scheduled for it and any other draft publishes now; `publishNow: true` publishes now regardless, and `queueId` puts it in a posting queue | Yes |
 | `list_post_results` | Check per-platform posting results, success or failure with error details | No |
+| `mark_manual_post_posted` | Mark an entry you posted by hand (a manual channel or a post-it-myself account) as published, with its link | Yes |
 | `retry_failed_platforms` | Retry publishing on platforms that failed | Yes |
-| `bulk_schedule_posts` | Schedule up to 100 posts at once | Yes |
+| `bulk_schedule_posts` | Schedule up to 100 posts at once, at set times or into a posting queue | Yes |
 | `validate_bulk_posts` | Dry-run `bulk_schedule_posts`: one validation report per item | No |
 
 ### Media
@@ -248,6 +255,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | --- | --- | --- |
 | `search_instagram_audio` | Search Instagram music and original sounds to add to a Reel | No |
 | `list_pinterest_boards` | List the boards of a Pinterest account; pass a board `id` as `pinterestConfigs[].boardId`, or its name as `boardName` (not both) | No |
+| `list_reddit_subreddits` | List the subreddits a Reddit account can post to, with the media each allows and its flairs; pass a `name` as `redditConfigs[].subreddit` and a flair `id` as `flairId` | No |
 | `list_youtube_playlists` | List the playlists of a YouTube channel, private and unlisted ones included; pass a playlist `id` as `youtubeConfigs[].playlistId` | No |
 | `list_wordpress_categories` | List the categories of a WordPress site; pass their `id`s as `wordpressConfigs[].categoryIds` | No |
 | `resolve_linkedin_organization` | Look up a LinkedIn company page by its URL or vanity name and get the `mention` to paste into a LinkedIn post. Only on a server you run yourself for now, see [Run the server yourself](#run-the-server-yourself) | No |
@@ -347,6 +355,7 @@ The inbox holds comments on the account's posts (Facebook, Instagram, Threads, Y
 - Read-only tools carry `readOnlyHint`, so clients that ask before a write (Claude, ChatGPT, Hermes) ask before creating, scheduling, publishing or deleting anything.
 - `generate_caption`, `refine_caption` and `generate_image` spend AdaptlyPost AI credits on every call: 2 credits per caption, 2 or 4 per image.
 - Creating and deleting workspaces, removing members and managing invitations need Admin, and creating or deleting a workspace or removing someone from the organization also needs an organization owner or admin. The agent confirms before it deletes a workspace, removes a member or revokes an invitation, and shows what will go.
+- Moving an account to another workspace needs Admin and an organization owner or admin. The agent previews the move with `preview_account_move`, names the account and the target workspace, and moves it only after you confirm.
 - Every role can read the inbox. Replying, messaging, hiding, liking, deleting and marking inbox items need Admin or Editor. Replies and messages reach real people, so the agent shows the text and what it answers before it sends.
 - Without an API-capable plan every call answers 403 with `code: subscription_required`. A 429 carries `Retry-After`.
 
@@ -379,9 +388,11 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 
 ### What the agent can do
 
-- Post to any of the 14 platforms in one call, with per-platform captions, first comments, threads of replies with images, thumbnails, image shapes and media
+- Post to any of the 15 platforms in one call, with per-platform captions, first comments, threads of replies with images, thumbnails, image shapes and media
 - Check a post before creating it, and get every problem back at once
-- Schedule for any future time, or bulk schedule up to 100 posts
+- Schedule for any future time, put posts in a posting queue's next free slot, or bulk schedule up to 100 posts
+- Post to a subreddit with a title and flair, after listing the subreddits the Reddit account can post in
+- Plan posts the user publishes by hand, on a manual channel such as Substack or on a connected account, and mark them posted with their link
 - See per-platform results with error details, and retry only the platforms that failed
 - Save drafts and publish them later
 - Create workspace labels and put them on posts, for example one per brand, relabel any post, published ones included, and list posts by label
@@ -391,6 +402,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 - Read and answer comments, mentions, direct messages and Google reviews from the inbox, and hide, like or delete comments
 - Manage webhooks, including which events each one receives, and client connect links
 - Create and delete workspaces, list and remove members, and send, list and revoke invitations
+- Move an account to another workspace of the organization, after previewing what moves
 - Write captions and generate images with AdaptlyPost AI, paid from your AI credits
 
 ```
@@ -432,7 +444,7 @@ No. Point your client at `https://mcp.adaptlypost.com/mcp` and sign in with the 
 Every tool that creates, schedules, publishes or deletes is marked as a write, so clients that confirm writes ask first. For a hard limit, use a Contributor role: it can only save drafts.
 
 **Which platforms can I post to?**
-Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress.
+Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit.
 
 **Can it answer comments and messages?**
 Yes. The inbox tools read and answer comments on Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon and LinkedIn, mentions on Facebook, Instagram, Threads, Bluesky and Mastodon, direct messages on Facebook, Instagram, Bluesky and Mastodon, and Google Business Profile reviews. They can also hide, like and delete comments where the platform allows it. Webhooks can send `comment.created`, `comment.replied`, `mention.created`, `message.received` and `review.created` when you list them in `events`.
@@ -448,6 +460,15 @@ Yes. `create_label` makes a label with a name and a color (you can also create t
 
 **What if my video is too long for TikTok, or X takes only 4 images?**
 Give that platform its own media with `platformMedia`, such as a shorter cut for TikTok or four of the images for X. The other platforms keep the post's media. AdaptlyPost checks each override against its own platform's limits only.
+
+**How do I post to Reddit?**
+Connect the Reddit account in AdaptlyPost, then ask for the post. `list_reddit_subreddits` lists the subreddits the account can post in, the media each one allows and its flairs. Every Reddit post needs a subreddit and a title, and a subreddit that requires a flair needs one. Reddit has no first comments, threads or analytics.
+
+**Can it plan posts for places AdaptlyPost can't post to, such as Substack?**
+Yes. Add a manual channel in the AdaptlyPost app and it shows up in `list_accounts`. A post planned for it, or for a connected account you mark as "post it myself", waits as `AWAITING_MANUAL` at its time and AdaptlyPost reminds you. Once you post it, `mark_manual_post_posted` marks it published with its link.
+
+**Can it use my posting queues?**
+Yes. `list_posting_queues` lists the queues you set up in the app with their next free times. Pass a queue's `id` as `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts` and the post takes the queue's next free slot, or the first one with `queuePosition: FIRST`. Queues are created and edited in the app.
 
 **What's the difference between this repo and adaptlypost/claude-plugin or adaptlypost/hermes-plugin?**
 Those are the Claude Code and Hermes Agent plugins: OAuth only, each with a skill that drives these MCP tools. This repo has the server's source, the API-key skill for `npx skills add` and the Gemini extension.

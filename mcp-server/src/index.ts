@@ -112,9 +112,10 @@ const CaptionPlatform = z.enum([
   'GOOGLE_BUSINESS',
   'TUMBLR',
   'WORDPRESS',
+  'REDDIT',
 ]);
 
-const PlatformType = z.enum([...CaptionPlatform.options, 'TELEGRAM']);
+const PlatformType = z.enum([...CaptionPlatform.options, 'TELEGRAM', 'MANUAL']);
 
 const FirstCommentPlatform = z.enum([
   'LINKEDIN',
@@ -183,7 +184,7 @@ const DOCUMENT_POST_RULE =
   'DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs';
 
 const CAROUSEL_RULE =
-  'CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS and TELEGRAM, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE has no carousel. Give a platform with a lower limit its own items through platformMedia';
+  'CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE has no carousel. Give a platform with a lower limit its own items through platformMedia';
 
 const GOOGLE_BUSINESS_RULE =
   'GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters';
@@ -207,6 +208,7 @@ const LABEL_IDS_RULE =
   'Label IDs from list_labels to put on the post, for example one label per brand. Max 10. An ID that is not a label of the workspace returns 400. Labels organise posts inside AdaptlyPost and are never sent to a platform';
 
 const PostStatus = z.enum([
+  'AWAITING_MANUAL',
   'COMPLETED',
   'DRAFT',
   'FAILED',
@@ -543,7 +545,7 @@ const FacebookConfigSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every contentType VIDEO post, whatever its postType: Facebook publishes every video as a reel, and a video story carries the label too. Photos, carousels and text posts are rejected with a 400. Omit it or send false for no label',
+      'Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every contentType VIDEO post, whatever its postType (Facebook publishes every video as a reel, and a video story carries the label too), and on IMAGE and CAROUSEL posts that are not stories, which get the label from an edit sent right after they publish. Text posts and photo stories are rejected with a 400. Omit it or send false for no label',
     ),
 });
 
@@ -694,6 +696,40 @@ const PinterestConfigSchema = z.object({
     ),
 });
 
+const RedditConfigSchema = z.object({
+  connectionId: z.string().describe('Reddit account id from list_accounts'),
+  subreddit: z
+    .string()
+    .regex(/^[A-Za-z0-9_]{2,21}$/)
+    .optional()
+    .describe(
+      'Subreddit name without r/, from list_reddit_subreddits for this account. Needed unless the post is a draft; missing on a post that is not a draft fails with 400 REDDIT_SUBREDDIT_REQUIRED',
+    ),
+  title: z
+    .string()
+    .max(300)
+    .optional()
+    .describe(
+      'Title of the Reddit post, up to 300 characters; the post text becomes its body. Needed unless the post is a draft; missing on a post that is not a draft fails with 400 REDDIT_TITLE_REQUIRED',
+    ),
+  flairId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'A flair id of the chosen subreddit from list_reddit_subreddits. Send one when the subreddit has isFlairRequired: true, or Reddit refuses the post',
+    ),
+  link: z
+    .string()
+    .url()
+    .max(2048)
+    .optional()
+    .describe(
+      'A public http or https link sent with the post. A link to a private or internal address fails with 400 REDDIT_LINK_NOT_PUBLIC',
+    ),
+  nsfw: z.boolean().optional().describe('Mark the post NSFW (default false)'),
+});
+
 const GoogleBusinessEventDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/);
@@ -803,6 +839,24 @@ const connectionIdFields = {
     .describe(
       'Facebook page account ids from list_accounts (the account id; its pageId value is also accepted). Facebook has no connection-id array',
     ),
+  redditConnectionIds: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Reddit accounts to post to, by the account id from list_accounts. Each one needs a redditConfigs entry with a subreddit and a title, or a post that is not a draft fails with 400 REDDIT_SUBREDDIT_REQUIRED or REDDIT_TITLE_REQUIRED. REDDIT takes TEXT, IMAGE, VIDEO or CAROUSEL (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. Reddit has no first comments, threads or analytics',
+    ),
+  manualChannelIds: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Manual channels ("Post it myself"), the MANUAL accounts from list_accounts such as a Substack, to plan the post for; send MANUAL in platforms too, or pass the ids in accountIds. AdaptlyPost posts nothing for them: at the post time the entry turns AWAITING_MANUAL, the post.manual_due webhook fires and the members get a reminder. Once the user posted it, call mark_manual_post_posted. Manual channels are created in the AdaptlyPost app. On update_post the list is read only when platforms is sent',
+    ),
+  publishManuallyAccountIds: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Connected accounts of this post that the user posts to by hand instead of AdaptlyPost publishing, by the same id used in the connection-id arrays (for Facebook, the account id in pageIds). Their entries get publishManually: true and turn AWAITING_MANUAL at the post time like a manual channel; call mark_manual_post_posted once posted. An id the post does not go to is ignored. On update_post the list is read only when platforms is sent, and replaces the stored flags',
+    ),
 };
 
 const platformConfigFields = {
@@ -858,6 +912,27 @@ const platformConfigFields = {
     .describe(
       'WordPress per-site config: title, excerpt, categories, tags and status (publish, leave a draft or submit for review). connectionId must match an entry in wordpressConnectionIds',
     ),
+  redditConfigs: z
+    .array(RedditConfigSchema)
+    .optional()
+    .describe(
+      'Reddit per-account config: the subreddit, a title, a flair, a link and the NSFW mark. connectionId must match an entry in redditConnectionIds, and every Reddit account of a post that is not a draft needs an entry with subreddit and title. Call list_reddit_subreddits for that account, ask the user which subreddit to post in unless they named one, and send a flairId when the subreddit requires a flair',
+    ),
+};
+
+const postingQueueFields = {
+  queueId: z
+    .string()
+    .optional()
+    .describe(
+      'A posting queue id from list_posting_queues. The post takes the next free time of that queue for its accounts instead of scheduledAt, so send no scheduledAt, and carries queueId from then on. Fails with 404 posting_queue_not_found (use a queue from list_posting_queues), 400 posting_queue_has_no_slots (the user adds posting times in the app), 400 posting_queue_full (free a time or use another queue) or 409 posting_queue_busy (retry)',
+    ),
+  queuePosition: z
+    .enum(['NEXT_FREE', 'FIRST'])
+    .optional()
+    .describe(
+      'Where the post goes in the queue named by queueId. NEXT_FREE (the default) takes the first time no other post of the same accounts holds. FIRST takes the first time of the queue and moves every post already queued one time later. Ignored without queueId',
+    ),
 };
 
 const postThumbnailFields = {
@@ -903,11 +978,18 @@ const postExtrasFields = {
           .describe(
             'How many minutes after the platform publishes to post the comment, up to 10080 (7 days). Omit it or send 0 for no delay. The comment goes out within about a minute of that time; without a delay, within about a minute of the post (about two minutes on YouTube). Once the post is published the delay cannot be changed; deleting the post cancels a comment that has not gone out yet',
           ),
+        mediaUrls: z
+          .array(z.string())
+          .max(4)
+          .optional()
+          .describe(
+            'Images to attach to the comment, as public https publicUrl values from upload_media or get_upload_urls. Up to 4 on TWITTER, THREADS, BLUESKY and MASTODON, 1 on FACEBOOK and LINKEDIN; INSTAGRAM and YOUTUBE comments take text only and refuse images with 400',
+          ),
       }),
     )
     .optional()
     .describe(
-      'A comment posted from the same account shortly after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). A platform the post does not go to, an empty or too long comment, a second entry for one platform, a platform that also has threadReplies, a private or made for kids YouTube video and Facebook or Instagram stories are refused with 400. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of delayMinutes after it when the entry sets one, and is retried up to 3 times; on X it is not retried, and a lifetime-deal account pays for it like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and firstCommentError says to reconnect. A comment that fails never fails the post: read firstCommentStatus and firstCommentError on the platform in get_post. On an update, sending the array replaces every first comment and omitting it keeps the stored ones',
+      'A comment posted from the same account shortly after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). A platform the post does not go to, an empty or too long comment, a second entry for one platform, a platform that also has threadReplies, a private or made for kids YouTube video and Facebook or Instagram stories are refused with 400. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of delayMinutes after it when the entry sets one, and is retried up to 3 times; on X it is not retried and is billed like any X post. A comment may carry images through mediaUrls. A Facebook Page or Instagram account connected before first comments came to them, or a Threads account connected before 2026-11-28, must be reconnected once; until then its comment fails and firstCommentError says to reconnect. A comment that fails never fails the post: read firstCommentStatus and firstCommentError on the platform in get_post. On an update, sending the array replaces every first comment and omitting it keeps the stored ones',
     ),
   threadReplies: z
     .array(
@@ -928,7 +1010,7 @@ const postExtrasFields = {
     )
     .optional()
     .describe(
-      "Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through mediaUrls, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. A platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are refused with 400. An entry with an empty texts array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried, and a lifetime-deal account pays for each reply like any X post. A thread that fails never fails the post: read threadStatus, threadReplyIds and threadError on the platform in get_post. On an update, sending the array replaces every thread and omitting it keeps the stored ones",
+      "Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through mediaUrls, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. A platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are refused with 400. An entry with an empty texts array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A Threads account connected before 2026-11-28 must be reconnected once before its replies go out. A thread that fails never fails the post: read threadStatus, threadReplyIds and threadError on the platform in get_post. On an update, sending the array replaces every thread and omitting it keeps the stored ones",
     ),
   platformThumbnails: z
     .array(
@@ -995,7 +1077,7 @@ const twitterKeepLinksField = {
     .boolean()
     .optional()
     .describe(
-      'Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default every link in X text is broken (example.com becomes example. com). Only AppSumo lifetime deals can turn this on, and a kept link costs 20 credits instead of 2. true on any other plan is refused with 400; it is ignored when the X text has no link',
+      'Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default every link in X text is broken (example.com becomes example. com). Any plan can turn this on, and each X post or reply that keeps a link costs 20 credits. An X post without a kept link is free, except on AppSumo lifetime deals, where it costs 2 credits. Ignored when the X text has no link',
     ),
 };
 
@@ -1043,7 +1125,7 @@ const createPostShape = {
     .string()
     .optional()
     .describe(
-      'Absolute ISO 8601 instant to schedule (e.g. "2026-03-15T10:00:00Z"). Omit to post immediately; a past time also posts immediately. With saveAsDraft it is the draft\'s planned date instead: nothing is scheduled, and publish_draft without a date later schedules the draft for it',
+      'Absolute ISO 8601 instant to schedule (e.g. "2026-03-15T10:00:00Z"). Omit to post immediately; a past time also posts immediately. With saveAsDraft it is the draft\'s planned date instead: nothing is scheduled, and publish_draft without a date later schedules the draft for it. Ignored when queueId schedules the post',
     ),
   timezone: z
     .string()
@@ -1071,6 +1153,7 @@ const createPostShape = {
     .optional()
     .describe(ALT_TEXT_RULE),
   labelIds: z.array(z.string()).max(10).optional().describe(LABEL_IDS_RULE),
+  ...postingQueueFields,
   ...postThumbnailFields,
   platformTexts: platformTextsField.describe('Per-platform caption overrides'),
   ...postExtrasFields,
@@ -1100,7 +1183,10 @@ const bulkPostsShape = {
         ),
         scheduledAt: z
           .string()
-          .describe('Absolute ISO 8601 instant; a past time publishes immediately'),
+          .optional()
+          .describe(
+            'Absolute ISO 8601 instant; a past time publishes immediately. Required unless the batch has queueId, which hands out the time and ignores this field; an item without it in a batch without queueId fails with 400',
+          ),
         mediaUrls: z
           .array(z.string())
           .optional()
@@ -1152,11 +1238,19 @@ const bulkPostsShape = {
           .array(TwitterConfigSchema)
           .optional()
           .describe('X config for this item only, such as its own quoteOf or AI label; replaces the batch-level twitterConfigs'),
+        redditConfigs: z
+          .array(RedditConfigSchema)
+          .optional()
+          .describe('Reddit config for this item only, such as its own subreddit or title; replaces the batch-level redditConfigs'),
       }),
     )
     .min(1)
     .max(100)
     .describe('The posts to schedule; each is created independently'),
+  queueId: postingQueueFields.queueId.describe(
+    'A posting queue id from list_posting_queues. Each post takes the next free time of the queue for its accounts, in input order, and posts[].scheduledAt may be left out. Fails with 404 posting_queue_not_found, 400 posting_queue_has_no_slots, 400 posting_queue_full or 409 posting_queue_busy (retry)',
+  ),
+  queuePosition: postingQueueFields.queuePosition,
   ...connectionIdFields,
   ...platformConfigFields,
   ...twitterConfigsField,
@@ -1179,7 +1273,7 @@ const analyticsRangeFields = {
     .array(PlatformType)
     .optional()
     .describe(
-      'Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers',
+      'Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS and REDDIT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers',
     ),
   connectionIds: z
     .array(z.string())
@@ -1188,7 +1282,7 @@ const analyticsRangeFields = {
 };
 
 const ANALYTICS_COVERAGE =
-  'Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile (location impressions only, no per-post numbers); Mastodon, Telegram, Tumblr and WordPress have none. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while the account stays connected, so any date range in that history can be queried.';
+  'Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile (location impressions only, no per-post numbers); Mastodon, Telegram, Tumblr, WordPress and Reddit have none. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while the account stays connected, so any date range in that history can be queried.';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1438,7 +1532,7 @@ function requireInlineBudget(files: { data: string; fileName: string }[]): void 
 // ---------------------------------------------------------------------------
 
 const SERVER_DESCRIPTION =
-  'Schedule, publish and manage social media posts on Facebook, Instagram, Threads, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, WordPress and Google Business Profile from the user\'s connected accounts. Upload media, draft, validate, schedule and bulk-schedule posts, run recurring posts and RSS feeds, read and answer comments, mentions, direct messages and Google reviews, read post and account analytics, write captions and images with AI, manage webhooks, and set up workspaces, members and invitations.';
+  'Schedule, publish and manage social media posts on Facebook, Instagram, Threads, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, WordPress, Reddit and Google Business Profile from the user\'s connected accounts, and plan posts the user publishes by hand. Upload media, draft, validate, schedule and bulk-schedule posts, fill posting queues, run recurring posts and RSS feeds, read and answer comments, mentions, direct messages and Google reviews, read post and account analytics, write captions and images with AI, manage webhooks, and set up workspaces, members and invitations.';
 
 const SETUP_PAGE: SetupPageConfig = {
   key: 'adaptlypost',
@@ -1460,6 +1554,7 @@ const SERVER_INSTRUCTIONS = [
   'A Contributor can create and edit its own drafts, date them with scheduledAt, upload media, use AI and read posts and analytics, but cannot schedule, publish, retry, bulk schedule, delete non-drafts, sync analytics, manage webhooks or touch others\' posts. Only an Admin removes accounts, creates connect links or manages workspaces, members and invitations. A Viewer only reads. get_me says what this connection may do.',
   'Inbox: every role reads; replying, messaging, hiding, liking, deleting and marking need Admin or Editor. Confirm hides and deletes with the user first. 403 inbox_reconnect_required: tell the user to reconnect that account; do not retry.',
   'Team: confirm with the user before deleting a workspace, removing a member or revoking an invitation, and show what will be removed.',
+  'Moving an account to another workspace: run preview_account_move, show the user the account, the target workspace and what moves, and call move_account only after they confirm.',
   'generate_caption, refine_caption and generate_image spend AI credits per call; generate only what the user asked for.',
 ].join('\n');
 
@@ -1632,11 +1727,11 @@ export function createMcpServer(
     {
       title: 'List Connected Accounts',
       description:
-        'List the social accounts connected to the workspace (the current one unless workspaceId names another) across all fourteen platforms. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, and supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio). For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform\'s message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, and remove_account disconnects an account. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.',
+        'List the social accounts connected to the workspace (the current one unless workspaceId names another) across all fifteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in; for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform\'s message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.',
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listSocialAccounts,
-        'An object with accounts: one { id, platform, displayName, username, avatarUrl, status } per connected account, plus unauthorizedReason when status is unauthorized, pageId for Facebook pages and supportsInstagramAudio for Instagram. Use id as the connection id (or in pageIds for Facebook).',
+        'An object with accounts: one { id, platform, displayName, username, avatarUrl, status } per connected account or manual channel, plus unauthorizedReason when status is unauthorized, pageId for Facebook pages, supportsInstagramAudio for Instagram and postingUrl for a MANUAL channel. Use id as the connection id (or in pageIds for Facebook, manualChannelIds for MANUAL).',
       ),
       annotations: {
         readOnlyHint: true,
@@ -1724,6 +1819,40 @@ export function createMcpServer(
       try {
         const data = await client.get(
           `/social-accounts/${encodeURIComponent(accountId)}/pinterest-boards`,
+        );
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
+    'list_reddit_subreddits',
+    {
+      title: 'List Reddit Subreddits',
+      description:
+        "List the subreddits a connected Reddit account can post to. Returns { subreddits } with name, allowImages, allowVideos, allowGalleries (whether a CAROUSEL post is allowed), isFlairRequired and flairs ({ id, text }, moderator-only flairs left out); allowImages, allowVideos and allowGalleries are null when Reddit does not say, and isFlairRequired is null when Reddit did not answer for that subreddit. Call it before posting to Reddit, ask the user which subreddit to post in unless they already named one, and pass its name as redditConfigs[].subreddit in create_post, update_post or bulk_schedule_posts, with a title. When isFlairRequired is true, ask which flair to use and pass its id as redditConfigs[].flairId, or Reddit refuses the post. Pick a subreddit whose allow flags fit the post's media. A subreddit list belongs to one Reddit account, so call it once per Reddit account. An empty list means Reddit could not be read for the account right now. Fails with 404 when accountId is not a Reddit account in the workspace. Nothing is posted.",
+      inputSchema: {
+        accountId: z
+          .string()
+          .describe('The Reddit account id from list_accounts'),
+      },
+      outputSchema: resultSchema(
+        apiResponses.getRedditSubreddits,
+        'An object with subreddits: one { name, allowImages, allowVideos, allowGalleries, isFlairRequired, flairs: [{ id, text }] } per subreddit. Pass name as redditConfigs[].subreddit and a flair id as redditConfigs[].flairId.',
+      ),
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ accountId }, client) => {
+      try {
+        const data = await client.get(
+          `/social-accounts/${encodeURIComponent(accountId)}/reddit-subreddits`,
         );
         return toolResult(data);
       } catch (error) {
@@ -1887,6 +2016,80 @@ export function createMcpServer(
     async ({ accountId }, client) => {
       try {
         const data = await client.delete(`/social-accounts/${encodeURIComponent(accountId)}`);
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
+    'preview_account_move',
+    {
+      title: 'Preview Account Move',
+      description:
+        "Check whether a connected account can move to another workspace of the same organization, without moving anything, and count what would go with it. Returns { id, platform, displayName, pageId (Facebook), workspaceId, movingPostCount, splittingPostCount }: movingPostCount is the draft and scheduled posts that go to this account only, which move whole and leave their labels, posting queue and recurring series behind; splittingPostCount is the draft and scheduled posts that also go to other accounts, whose part for this account becomes its own post in the target workspace. Show the user the account, the target workspace (by name, from list_workspaces) and these counts before calling move_account. It does not check the target workspace's connection limit; only move_account does. Needs the accounts.manage permission, and the member behind the key or sign-in must be an organization owner or admin, or it fails with 403 permission_denied (an organization admin has to do it). Fails with 404 when the account is not in this workspace or the target workspace is not in the organization, and with 400 without workspaceId. Nothing changes.",
+      inputSchema: {
+        accountId: z.string().describe('The account id from list_accounts, or the Facebook pageId'),
+        targetWorkspaceId: z
+          .string()
+          .describe(
+            'The workspace to move the account to, an id from list_workspaces in the same organization. Not the workspaceId field, which picks the workspace the account is in now',
+          ),
+      },
+      outputSchema: resultSchema(
+        apiResponses.previewSocialAccountMove,
+        'An object with id, platform, displayName, pageId for Facebook, workspaceId (the target), movingPostCount and splittingPostCount.',
+      ),
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ accountId, targetWorkspaceId }, client) => {
+      try {
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/move-preview`, {
+          workspaceId: targetWorkspaceId,
+        });
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
+    'move_account',
+    {
+      title: 'Move Account',
+      description:
+        "Move a connected account, with its stored login, to another workspace of the same organization, the way the Connectors page does. It takes its analytics, inbox, drafts and scheduled posts along: posts for this account only move whole, and a post shared with accounts that stay is split so the part for this account moves, within a few seconds. Recurring posts and RSS feeds keep running without it. Moving an account to the workspace it is already in changes nothing. Always call preview_account_move first, then confirm with the user, naming the account and the target workspace and saying how many posts move or split; never move on your own judgment. Needs the accounts.manage permission, and the member behind the key or sign-in must be an organization owner or admin, or it fails with 403 permission_denied (an organization admin has to do it). Fails with 404 when the account is not in this workspace or the target workspace is not in the organization, with 409 workspace_connection_limit_reached when the target workspace has used its connection limit (the user frees a connection there first), and with 400 without workspaceId. Returns { id, platform, displayName, pageId, workspaceId, moved: true }; the account keeps its id, so pass the target workspace as workspaceId to reach it afterwards.",
+      inputSchema: {
+        accountId: z.string().describe('The account id from list_accounts, or the Facebook pageId'),
+        targetWorkspaceId: z
+          .string()
+          .describe(
+            'The workspace to move the account to, an id from list_workspaces in the same organization. Not the workspaceId field, which picks the workspace the account is in now',
+          ),
+      },
+      outputSchema: resultSchema(
+        apiResponses.moveSocialAccount,
+        'An object with id (unchanged), platform, displayName, pageId for Facebook, workspaceId (the target) and moved: true.',
+      ),
+      annotations: {
+        readOnlyHint: false,
+        openWorldHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+      },
+    },
+    async ({ accountId, targetWorkspaceId }, client) => {
+      try {
+        const data = await client.post(`/social-accounts/${encodeURIComponent(accountId)}/move`, {
+          workspaceId: targetWorkspaceId,
+        });
         return toolResult(data);
       } catch (error) {
         return toolError(error);
@@ -2536,7 +2739,7 @@ export function createMcpServer(
     {
       title: 'Create Post',
       description:
-        `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. Platform-specific options (TikTok privacy, Pinterest board, LinkedIn document or reshare, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
+        `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit, title and flair from list_reddit_subreddits, LinkedIn document or reshare, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: createPostShape,
       outputSchema: resultSchema(
         apiResponses.createPost,
@@ -2600,7 +2803,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.getPost,
-        'The full post record: id, status, contentType, text, scheduledAt, timezone, mediaUrls, createdAt, updatedAt, recurringPostId and occurrenceAt (set when the post is an occurrence of a recurring post; occurrenceAt is its slot in the series and stays the same when the post is rescheduled), labels (each { id, name, color }, sorted by name), and platforms (one entry per target with id, platform, connectionId or pageId, status, errorMessage, platformPostId, postUrl once published, mediaUrls, previewUrls, and the per-platform settings: firstComment with firstCommentStatus PENDING, PUBLISHED or FAILED, firstCommentId, firstCommentError, firstCommentPublishedAt, firstCommentDelayMinutes (absent when the comment posts right away) and firstCommentDueAt (set once the platform publishes; a PENDING comment goes out within about a minute of that time); threadReplies with threadReplyMediaUrls (the image URLs of each reply), threadStatus, threadReplyIds, threadError and threadPublishedAt; thumbnailUrl and thumbnailTimestampMs overrides; mediaOverrideUrls and mediaOverrideAltTexts (the platform\'s own media from platformMedia, empty when it uses the post media; mediaUrls is what that platform publishes); mediaAspectRatio and mediaAspectRatioFit; instagramCollaborators, instagramUserTags, instagramUntaggedUsernames (tags Instagram refused), instagramAiGenerated, instagramUsername and instagramAudioId, instagramAudioTitle, instagramAudioArtist, instagramAudioVolume, instagramVideoVolume; facebookTextFormatPresetId, facebookImageLayout, facebookCarouselCards and facebookAiGenerated; youtubeAiGenerated, youtubeDefaultAudioLanguage, youtubeScheduleOnYouTube and youtubeScheduledVideoId (the YouTube video id once a scheduleOnYouTube video is uploaded early); linkedinDocumentTitle and linkedinReshareOf; twitterKeepLinks, twitterQuoteOf and twitterAiGenerated; threadsAiGenerated and threadsTopicTag; pinterestAiGenerated; tumblrTags, tumblrTitle and tumblrSourceUrl; wordpressTitle, wordpressExcerpt, wordpressCategoryIds and wordpressTags; googleBusinessTopicType, googleBusinessCallToActionType, googleBusinessCallToActionUrl, googleBusinessEventTitle, googleBusinessEventStart, googleBusinessEventEnd and googleBusinessOffer fields). postUrl links to the published post on every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page. A shareToStory story is its own entry with postType STORY. previewUrls holds one permanent preview image per media item, a still frame for videos; after publishing, mediaUrls may become platform CDN links that expire within days, so show previewUrls instead.',
+        'The full post record: id, status, contentType, text, scheduledAt, timezone, mediaUrls, createdAt, updatedAt, recurringPostId and occurrenceAt (set when the post is an occurrence of a recurring post; occurrenceAt is its slot in the series and stays the same when the post is rescheduled), labels (each { id, name, color }, sorted by name), and platforms (one entry per target with id, platform, connectionId or pageId, status, errorMessage, platformPostId, postUrl once published, mediaUrls, previewUrls, and the per-platform settings: firstComment with firstCommentStatus PENDING, PUBLISHED or FAILED, firstCommentId, firstCommentError, firstCommentPublishedAt, firstCommentDelayMinutes (absent when the comment posts right away), firstCommentDueAt (set once the platform publishes; a PENDING comment goes out within about a minute of that time) and firstCommentMediaUrls; threadReplies with threadReplyMediaUrls (the image URLs of each reply), threadStatus, threadReplyIds, threadError and threadPublishedAt; thumbnailUrl and thumbnailTimestampMs overrides; mediaOverrideUrls and mediaOverrideAltTexts (the platform\'s own media from platformMedia, empty when it uses the post media; mediaUrls is what that platform publishes); mediaAspectRatio and mediaAspectRatioFit; instagramCollaborators, instagramUserTags, instagramUntaggedUsernames (tags Instagram refused), instagramAiGenerated, instagramUsername and instagramAudioId, instagramAudioTitle, instagramAudioArtist, instagramAudioVolume, instagramVideoVolume; facebookTextFormatPresetId, facebookImageLayout, facebookCarouselCards and facebookAiGenerated; youtubeAiGenerated, youtubeDefaultAudioLanguage, youtubeScheduleOnYouTube and youtubeScheduledVideoId (the YouTube video id once a scheduleOnYouTube video is uploaded early); linkedinDocumentTitle and linkedinReshareOf; twitterKeepLinks, twitterQuoteOf and twitterAiGenerated; threadsAiGenerated and threadsTopicTag; pinterestAiGenerated; tumblrTags, tumblrTitle and tumblrSourceUrl; wordpressTitle, wordpressExcerpt, wordpressCategoryIds and wordpressTags; redditSubreddit, redditTitle, redditFlairId, redditLink and redditNsfw; publishManually (true for an entry the user posts by hand, which turns AWAITING_MANUAL at the post time); googleBusinessTopicType, googleBusinessCallToActionType, googleBusinessCallToActionUrl, googleBusinessEventTitle, googleBusinessEventStart, googleBusinessEventEnd and googleBusinessOffer fields), and queueId when the post was scheduled through a posting queue. postUrl links to the published post on every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page. A shareToStory story is its own entry with postType STORY. previewUrls holds one permanent preview image per media item, a still frame for videos; after publishing, mediaUrls may become platform CDN links that expire within days, so show previewUrls instead.',
       ),
       annotations: {
         readOnlyHint: true,
@@ -2929,11 +3132,47 @@ export function createMcpServer(
   // ── Publishing / Results ───────────────────────────────────────────────
 
   tool(
+    'list_posting_queues',
+    {
+      title: 'List Posting Queues',
+      description:
+        "List the posting queues of the workspace (the current one unless workspaceId names another), oldest first. A posting queue is a set of weekly posting times; a post sent with its id as queueId takes the queue's next free time instead of a scheduledAt. Returns { postingQueues } with id, createdAt, name, timezone (the IANA zone the times are read in), status (ACTIVE, or PAUSED, which holds every queued post until the queue is resumed in the app), slots (each { weekday, minuteOfDay }, minutes after midnight, so 540 is 09:00), queuedPostCount and upcomingSlots (the next times, earliest first, whether or not a post holds them). When the user says to add a post to their queue, or to the next free slot, match the queue by name and pass its id as queueId in create_post, publish_draft or bulk_schedule_posts, with queuePosition FIRST only when they want it at the front. Queues are created and edited in the AdaptlyPost app only; a workspace has at most 20. Needs the posts.read permission.",
+      inputSchema: {
+        upcomingSlotsLimit: z
+          .number()
+          .int()
+          .min(0)
+          .max(200)
+          .optional()
+          .describe('How many upcoming times to list per queue, 0 to 200 (default 14)'),
+      },
+      outputSchema: resultSchema(
+        apiResponses.listPostingQueues,
+        'An object with postingQueues: one { id, createdAt, name, timezone, status, slots: [{ weekday, minuteOfDay }], queuedPostCount, upcomingSlots } per queue. Pass id as queueId.',
+      ),
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (input, client) => {
+      try {
+        const data = await client.get('/posting-queues', input);
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
     'publish_draft',
     {
       title: 'Publish Draft',
       description:
-        'Publish a DRAFT post now or schedule it; SCHEDULED posts are accepted too, to reschedule or push live. Other statuses fail with "Post is not a draft". A future scheduledAt sets SCHEDULED for that time and queues nothing yet; a past one publishes now. Without scheduledAt, a draft whose planned date (the scheduledAt it was saved with) is still in the future is SCHEDULED for that date, and any other post (an undated draft, a planned date already past, a SCHEDULED post) publishes now. publishNow: true publishes now even when the draft has a planned date; sending it with scheduledAt fails with 400. Read the draft with get_post first and tell the user which of these will happen. Publishing now clears the stored scheduledAt, moves the post to PENDING and queues a publishing job per platform: content reaches the networks within moments and cannot be recalled. Fails if an account was disconnected or a TikTok entry lacks privacyLevel; fix with update_post first. A post whose YouTube video already waits on YouTube (scheduleOnYouTube) fails with 409 SCHEDULED_ON_YOUTUBE, since YouTube publishes it at scheduledAt. Not for new content, use create_post. Returns { postId, queuedPlatforms, isScheduled, scheduledAt }: queuedPlatforms lists the platforms whose publishing job was queued and is empty when the post was scheduled for later, so it confirms queueing, not publishing. Check list_post_results afterwards for per-platform outcomes.',
+        'Publish a DRAFT post now or schedule it; SCHEDULED posts are accepted too, to reschedule or push live. Other statuses fail with "Post is not a draft". A future scheduledAt sets SCHEDULED for that time and queues nothing yet; a past one publishes now. Without scheduledAt, a draft whose planned date (the scheduledAt it was saved with) is still in the future is SCHEDULED for that date, and any other post (an undated draft, a planned date already past, a SCHEDULED post) publishes now. publishNow: true publishes now even when the draft has a planned date; sending it with scheduledAt or queueId fails with 400. queueId schedules the draft for the next free time of that posting queue (from list_posting_queues) instead of scheduledAt or its planned date. Read the draft with get_post first and tell the user which of these will happen. Publishing now clears the stored scheduledAt, moves the post to PENDING and queues a publishing job per platform: content reaches the networks within moments and cannot be recalled. Fails if an account was disconnected or a TikTok entry lacks privacyLevel; fix with update_post first. A post whose YouTube video already waits on YouTube (scheduleOnYouTube) fails with 409 SCHEDULED_ON_YOUTUBE, since YouTube publishes it at scheduledAt. Not for new content, use create_post. Returns { postId, queuedPlatforms, isScheduled, scheduledAt }: queuedPlatforms lists the platforms whose publishing job was queued and is empty when the post was scheduled for later, so it confirms queueing, not publishing. Check list_post_results afterwards for per-platform outcomes.',
       inputSchema: {
         id: z.string().describe('Post ID with status DRAFT (or SCHEDULED)'),
         scheduledAt: z
@@ -2946,8 +3185,12 @@ export function createMcpServer(
           .boolean()
           .optional()
           .describe(
-            'Publish now even when the draft has a planned date in the future. Sending it with scheduledAt fails with 400',
+            'Publish now even when the draft has a planned date in the future. Sending it with scheduledAt or queueId fails with 400',
           ),
+        queueId: postingQueueFields.queueId.describe(
+          'A posting queue id from list_posting_queues. The draft is scheduled for the next free time of the queue for its accounts, instead of scheduledAt or its planned date. Fails with 404 posting_queue_not_found, 400 posting_queue_has_no_slots, 400 posting_queue_full or 409 posting_queue_busy (retry)',
+        ),
+        queuePosition: postingQueueFields.queuePosition,
         timezone: z
           .string()
           .default('UTC')
@@ -2981,7 +3224,7 @@ export function createMcpServer(
     {
       title: 'List Post Results',
       description:
-        'Get one post\'s per-platform publishing outcomes: { postId, status, results[] } where each result has platformId, platform, accountName, status (PENDING, PUBLISHING, PUBLISHED, or FAILED), platformPostId, errorMessage, publishedAt, and tiktokDraftFallback (true when TikTok\'s daily cap sent the content to the TikTok inbox as a draft instead of publishing it; tell the user to finish it in the TikTok app). Each platform reports separately, so read every row instead of treating the post as one pass or fail. Call this after create_post, publish_draft, or retry_failed_platforms, since publishing is asynchronous and their responses only confirm queueing; poll until no row is PENDING or PUBLISHING. Take platformId from FAILED rows for retry_failed_platforms. Use get_post when you also need the content and schedule.',
+        'Get one post\'s per-platform publishing outcomes: { postId, status, results[] } where each result has platformId, platform, accountName, status (PENDING, PUBLISHING, AWAITING_MANUAL, PUBLISHED, or FAILED), platformPostId, errorMessage, publishedAt, publishManually (true for a manual channel or an account the user posts to by hand) and tiktokDraftFallback (true when TikTok\'s daily cap sent the content to the TikTok inbox as a draft instead of publishing it; tell the user to finish it in the TikTok app). An AWAITING_MANUAL row waits for the user to post it by hand; once they have, pass its platformId to mark_manual_post_posted. Each platform reports separately, so read every row instead of treating the post as one pass or fail. Call this after create_post, publish_draft, or retry_failed_platforms, since publishing is asynchronous and their responses only confirm queueing; poll until no row is PENDING or PUBLISHING (AWAITING_MANUAL rows wait for the user). Take platformId from FAILED rows for retry_failed_platforms. Use get_post when you also need the content and schedule.',
       inputSchema: {
         id: z
           .string()
@@ -2989,7 +3232,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.getPostResults,
-        'An object with postId, the overall post status, and results: one { platformId, platform, accountName, status, platformPostId, errorMessage, tiktokDraftFallback, publishedAt } per targeted platform.',
+        'An object with postId, the overall post status, and results: one { platformId, platform, accountName, status, platformPostId, errorMessage, tiktokDraftFallback, publishManually, publishedAt } per targeted platform.',
       ),
       annotations: {
         readOnlyHint: true,
@@ -3001,6 +3244,48 @@ export function createMcpServer(
     async ({ id }, client) => {
       try {
         const data = await client.get(`/social-posts/${id}/results`);
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  tool(
+    'mark_manual_post_posted',
+    {
+      title: 'Mark Manual Post Posted',
+      description:
+        "Mark one platform entry of a post as posted after the user published it by hand: a manual channel, or an account in publishManuallyAccountIds. The entry must be AWAITING_MANUAL; it becomes PUBLISHED with the optional postUrl as its link, and the post status settles. Call it only when the user says they posted it, and ask for the live post's link to pass as postUrl. Take platformId from list_post_results (or the entry id in get_post). Needs the posts.publish permission, plus posts.others when the post was created by another member. Fails with 404 manual_post_not_found when the post has no entry with that id (check the ids), 400 manual_post_not_awaiting when the entry is not waiting to be posted by hand (already marked, nothing to do) and 400 manual_post_url_refused when postUrl is not a public web address (ask for a valid link); a post in another workspace answers 404. Returns the post record.",
+      inputSchema: {
+        id: z.string().describe('Post ID from list_posts or get_post'),
+        platformId: z
+          .string()
+          .describe('The platformId of the AWAITING_MANUAL row from list_post_results, or the entry id from platforms in get_post'),
+        postUrl: z
+          .string()
+          .url()
+          .max(2048)
+          .optional()
+          .describe("The public http or https link of the live post, shown as the entry's postUrl. Leave it out when there is none"),
+      },
+      outputSchema: resultSchema(
+        apiResponses.markPostPlatformPosted,
+        'The post record with the entry PUBLISHED: id, status, text, scheduledAt, labels, and platforms with per-target details.',
+      ),
+      annotations: {
+        readOnlyHint: false,
+        openWorldHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ id, platformId, postUrl }, client) => {
+      try {
+        const data = await client.post(
+          `/social-posts/${encodeURIComponent(id)}/platforms/${encodeURIComponent(platformId)}/mark-posted`,
+          postUrl ? { postUrl } : {},
+        );
         return toolResult(data);
       } catch (error) {
         return toolError(error);
@@ -3053,7 +3338,7 @@ export function createMcpServer(
     {
       title: 'Bulk Schedule Posts',
       description:
-        `Schedule a batch of posts in one call to the same platforms and accounts. Each item supplies its own text, contentType, scheduledAt, and optional media; platforms, connection-id arrays, timezone, and platform configs are shared by every item, though an item may carry its own tiktokConfigs, youtubeConfigs, instagramConfigs, facebookConfigs, threadsConfigs, pinterestConfigs, googleBusinessConfigs, tumblrConfigs, wordpressConfigs or twitterConfigs to replace the shared ones, plus its own firstComments, threadReplies, platformThumbnails, platformMedia and platformAspectRatios. twitterKeepLinks and linkedinConfigs are not available in bulk. Call validate_bulk_posts with the same input first to see the problems of every item without creating anything. Items are processed independently: each is validated and created like create_post, so one bad item fails alone while the rest are scheduled. Returns { totalScheduled, totalFailed, results[] } with a postId or errorMessage per item, in input order; read every row. An item with a past scheduledAt publishes immediately rather than being rejected. Call list_accounts first; TikTok needs tiktokConfigs with privacyLevel, and Pinterest takes pinterestConfigs with a boardId from list_pinterest_boards or a boardName, not both; an item whose boardName matches no board or several fails alone. Use create_post for a single post or a draft; this tool has no draft mode. These posts publish publicly to the user's social accounts: show the user every item's text, media and time plus the accounts, and get their confirmation before calling. Each call creates new posts, so calling again after an error or timeout can publish duplicates; check list_posts first. ${YOUTUBE_SCHEDULE_RULE}.`,
+        `Schedule a batch of posts in one call to the same platforms and accounts. Each item supplies its own text, contentType, scheduledAt, and optional media; platforms, connection-id arrays, timezone, and platform configs are shared by every item, though an item may carry its own tiktokConfigs, youtubeConfigs, instagramConfigs, facebookConfigs, threadsConfigs, pinterestConfigs, googleBusinessConfigs, tumblrConfigs, wordpressConfigs, twitterConfigs or redditConfigs to replace the shared ones, plus its own firstComments, threadReplies, platformThumbnails, platformMedia and platformAspectRatios. twitterKeepLinks and linkedinConfigs are not available in bulk. Call validate_bulk_posts with the same input first to see the problems of every item without creating anything. Items are processed independently: each is validated and created like create_post, so one bad item fails alone while the rest are scheduled. Returns { totalScheduled, totalFailed, results[] } with a postId or errorMessage per item, in input order; read every row. An item with a past scheduledAt publishes immediately rather than being rejected. With queueId (from list_posting_queues) each item takes the next free time of that posting queue, in input order, and may leave out scheduledAt. Call list_accounts first; TikTok needs tiktokConfigs with privacyLevel, and Pinterest takes pinterestConfigs with a boardId from list_pinterest_boards or a boardName, not both; an item whose boardName matches no board or several fails alone. Reddit needs redditConfigs with a subreddit from list_reddit_subreddits and a title. Use create_post for a single post or a draft; this tool has no draft mode. These posts publish publicly to the user's social accounts: show the user every item's text, media and time plus the accounts, and get their confirmation before calling. Each call creates new posts, so calling again after an error or timeout can publish duplicates; check list_posts first. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: bulkPostsShape,
       outputSchema: resultSchema(
         BULK_SCHEDULE_RESULT,
@@ -3326,7 +3611,7 @@ export function createMcpServer(
       .boolean()
       .optional()
       .describe(
-        'Keep links in X posts clickable (default false). Lifetime-deal plans only; each X post with a link then costs more credits. Without it, links on X go out as plain text',
+        'Keep links in X posts clickable (default false). Works on every plan; each X post that keeps a link costs 20 credits. Without it, links on X go out as plain text',
       ),
     includeKeywords: z
       .array(z.string())

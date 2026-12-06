@@ -2,7 +2,7 @@
 name: adaptlypost
 description: >
   Draft, schedule, publish and review social media posts on the Instagram, TikTok, YouTube, X (Twitter),
-  LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress accounts
+  LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit accounts
   connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools.
   Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, connect links,
   removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, publish now,
@@ -276,7 +276,7 @@ If the user already approved a new post word for word, you can call `create_post
   charges far more for posts with links. `twitterKeepLinks: true` keeps them clickable only on AppSumo
   lifetime deals, for 20 credits instead of 2; any other plan gets a 400. Don't set it unless asked.
 - **Carousels** use `contentType: CAROUSEL` with 2 or more media URLs: up to 4 on Bluesky and Mastodon,
-  5 on Pinterest, 10 on Instagram, Facebook, Threads and Telegram, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
+  5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
   TikTok. Only Instagram
   and Threads mix images and videos. Give a network with a lower limit its own items with
   `platformMedia` (below).
@@ -470,7 +470,7 @@ Instagram, Bluesky, Mastodon) and Google Business Profile reviews. TikTok and X 
 Read [references/analytics.md](references/analytics.md) before answering performance questions. Analytics
 cover posts published inside the window and refresh every few hours. Facebook, Instagram, Threads, TikTok,
 Pinterest, Bluesky, YouTube, X, LinkedIn and Google Business Profile report numbers; Mastodon, Telegram,
-Tumblr and WordPress report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
+Tumblr, WordPress and Reddit report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
 
 ## Output style
 

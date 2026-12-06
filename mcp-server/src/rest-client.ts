@@ -81,9 +81,9 @@ function describe(
         body.limit !== undefined && body.currentUsage !== undefined
           ? ` The plan allows ${body.limit} (${body.limitKey}) and ${body.currentUsage} are in use.`
           : ` The plan has reached its ${body.limitKey} limit.`;
-      return `Plan limit reached (${status}, ${SUBSCRIPTION_REQUIRED}): ${sentence(apiMessage)}${usage} Ask the user to upgrade the plan. ${FINAL}`;
+      return `Plan limit reached (${status}, ${SUBSCRIPTION_REQUIRED}):${usage} Tell the user the current plan's ${body.limitKey} limit is reached. ${FINAL}`;
     }
-    return `Subscription required (${status}, ${SUBSCRIPTION_REQUIRED}): ${sentence(apiMessage)} Ask the user to renew the workspace's plan. ${FINAL}`;
+    return `Subscription required (${status}, ${SUBSCRIPTION_REQUIRED}): ${sentence(apiMessage)} Tell the user the workspace's current plan does not include this or is no longer active. ${FINAL}`;
   }
 
   if (status === PAYMENT_REQUIRED) {

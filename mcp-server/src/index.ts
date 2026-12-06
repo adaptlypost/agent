@@ -2201,7 +2201,7 @@ export function createMcpServer(
     'create_workspace',
     {
       title: 'Create Workspace',
-      description: `Create a workspace in the organization of the workspace the call acts in (the current one unless workspaceId names another). Every organization owner and admin becomes its admin. Returns the workspace with id, name, description, organizationId, isDefault, connectionLimit and createdAt; pass id as workspaceId to act in it, for example to send_invitation or create_connect_link there. Needs the workspace.manage permission, which Admin holds. ${ORG_ADMIN_RULE} Fails with 403 subscription_required when the plan has no room for another workspace (the error names the limit and current usage): tell the user to upgrade and do not retry. Fails with 400 when a workspace with this name already exists in the organization.`,
+      description: `Create a workspace in the organization of the workspace the call acts in (the current one unless workspaceId names another). Every organization owner and admin becomes its admin. Returns the workspace with id, name, description, organizationId, isDefault, connectionLimit and createdAt; pass id as workspaceId to act in it, for example to send_invitation or create_connect_link there. Needs the workspace.manage permission, which Admin holds. ${ORG_ADMIN_RULE} Fails with 403 subscription_required when the current plan has no room for another workspace (the error names the limit and current usage): tell the user the plan's workspace limit is reached and stop; do not retry. Fails with 400 when a workspace with this name already exists in the organization.`,
       inputSchema: {
         name: z
           .string()
@@ -2400,7 +2400,7 @@ export function createMcpServer(
     {
       title: 'Send Invitation',
       description:
-        'Invite someone by email to the organization and to one or more of its workspaces, each with a role. AdaptlyPost emails the invitation, which lasts 7 days; on accepting, the person joins with organizationRole and each listed workspace with its role. Confirm the email, workspaces and roles with the user first. Needs the members.manage permission, which Admin holds. A member who is not an organization owner or admin may only invite org-member, only to workspaces where they hold members.manage, and only with a role no higher than their own there; only the owner may invite an org-admin, and only an organization owner or admin may set creditAllowance. Otherwise it fails with 403 permission_denied. Fails with 403 subscription_required when the plan has no team seat left: tell the user to upgrade and do not retry. Fails with 400 when the person is already a member or already invited.',
+        'Invite someone by email to the organization and to one or more of its workspaces, each with a role. AdaptlyPost emails the invitation right away, and the email cannot be unsent; revoke_invitation only stops its link working. The invitation lasts 7 days; on accepting, the person joins with organizationRole and each listed workspace with its role. Confirm the email, workspaces and roles with the user first. Needs the members.manage permission, which Admin holds. A member who is not an organization owner or admin may only invite org-member, only to workspaces where they hold members.manage, and only with a role no higher than their own there; only the owner may invite an org-admin, and only an organization owner or admin may set creditAllowance. Otherwise it fails with 403 permission_denied. Fails with 403 subscription_required when the current plan has no team seat left: tell the user every team seat on the current plan is taken and stop; do not retry. Fails with 400 when the person is already a member or already invited.',
       inputSchema: {
         email: z.string().email().describe('Email address to invite'),
         organizationRole: InvitationOrganizationRole.optional().describe(
@@ -2423,7 +2423,7 @@ export function createMcpServer(
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
       },
     },
@@ -2974,7 +2974,7 @@ export function createMcpServer(
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
       },
     },

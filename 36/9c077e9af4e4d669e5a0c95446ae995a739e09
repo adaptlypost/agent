@@ -1,0 +1,19 @@
+lhm.plugin.json
+  s_60071b492e8d85::t_3171507710d6a1 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "369c077e9af4e4d669e5a0c95446ae995a739e09",
+  "prompts": {},
+  "sessions": {
+    "s_60071b492e8d85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cb51ef7-6738-4f44-a165-e01228d829dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

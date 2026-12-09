@@ -95,6 +95,12 @@ Captions come back in the response. Images do not: `generate_image` queues the w
 
 `list_studio_images` lists the image studio sessions the member already made, in the app or with `generate_image`, newest first. A session holds one image or several, and each image has a public `imageUrl` for `mediaUrls`: one per post, or several in one post for a carousel. Listing spends no credits.
 
+## Post images
+
+`list_post_analytics`, `list_top_posts`, `list_discovered_posts`, `list_posts` and `get_post` take `includeImages: true`. The result then carries each post's image as an MCP `image` block next to the usual JSON, so the model can look at the posts and not only read their captions. Videos show their cover frame. The server downloads each image, scales it to at most 512px on its long side and sends it as a JPEG, after a text line naming the post id. It sends at most 12 images per call. A post without an image, or one whose image fails to load, is listed by id in a closing note and does not fail the call.
+
+Claude Code passes these image blocks to the model. ChatGPT does not reliably do so yet, and reports for Claude.ai and Claude Desktop connectors conflict, so a model there may only get the text and the `thumbnailUrl` links.
+
 ## Links
 
 - [AdaptlyPost](https://www.adaptlypost.com)

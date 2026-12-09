@@ -9,7 +9,7 @@ description: >
   reading and answering comments, mentions, direct messages and Google Business Profile reviews,
   plus workspace and team setup: workspaces, members and invitations, posting queues, posts the user publishes by hand,
   and moving accounts between workspaces.
-last-updated: 2026-12-06
+last-updated: 2026-12-09
 allowed-tools: Bash(./scripts/adaptlypost.js:*)
 ---
 
@@ -1030,9 +1030,9 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 | `get_analytics_overview` | Views, likes, comments, shares, followers, posts and engagement rate for a window, with the change against the previous window |
 | `get_analytics_timeseries` | The same metrics bucketed by day, week or month |
 | `get_platform_breakdown` | The same metrics per platform, with the metrics each platform reports |
-| `list_post_analytics` | Per-post metrics sorted by any metric; top posts and "how did this post do" |
-| `list_top_posts` | The best posts in a window by one metric, in one call |
-| `list_discovered_posts` | Posts found on the connected accounts that were not published through AdaptlyPost |
+| `list_post_analytics` | Per-post metrics sorted by any metric; top posts and "how did this post do". `includeImages` adds each post's image, up to 12 per call |
+| `list_top_posts` | The best posts in a window by one metric, in one call; `includeImages` adds their images |
+| `list_discovered_posts` | Posts found on the connected accounts that were not published through AdaptlyPost; `includeImages` adds their images |
 | `get_analytics_sync_status` | Freshness per account and whether one needs reconnecting for analytics |
 | `trigger_analytics_sync` | Refresh analytics now, once per 15 minutes per workspace |
 | `list_webhooks` | List webhook endpoints and their delivery state |

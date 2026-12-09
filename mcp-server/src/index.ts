@@ -53,6 +53,14 @@ import {
   type ParkedFile,
 } from './upload-links.js';
 import { withPortableToolSchemas } from './portable-tool-schemas.js';
+import {
+  analyticsPostImageSources,
+  discoveredPostImageSources,
+  MAX_POST_IMAGES,
+  postImageSources,
+  postListImageSources,
+  withPostImages,
+} from './post-images.js';
 import { isSetupPageRequest, sendSetupPage, type SetupPageConfig } from './setup-page.js';
 import {
   parkWebhookSecret,
@@ -1311,6 +1319,18 @@ const workspaceIdField = {
       'Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another',
     ),
 };
+
+const includeImagesField = {
+  includeImages: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe(
+      `Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to ${MAX_POST_IMAGES} images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text`,
+    ),
+};
+
+const INCLUDE_IMAGES_HINT = ` Set includeImages to also see the posts' images (up to ${MAX_POST_IMAGES} per call), for questions about visual style.`;
 
 const resultSchema = (schema: ZodTypeAny, description: string) => ({
   result: schema.describe(description),
@@ -2795,11 +2815,13 @@ export function createMcpServer(
     {
       title: 'Get Post',
       description:
-        'Get one post\'s full record by id: text, contentType, status, scheduledAt, timezone, and a platforms array with each target\'s connection, status, errorMessage, and media. Visible only within the workspace (the current one unless workspaceId names another); any other id returns "Post not found or access denied". Use this to inspect content before update_post or publish_draft. Use list_post_results instead when you only need per-platform publishing outcomes and the platformIds for retry_failed_platforms, and list_posts to find ids by status, platform, or date. Post ids come from create_post, bulk_schedule_posts, or list_posts.',
+        'Get one post\'s full record by id: text, contentType, status, scheduledAt, timezone, and a platforms array with each target\'s connection, status, errorMessage, and media. Visible only within the workspace (the current one unless workspaceId names another); any other id returns "Post not found or access denied". Use this to inspect content before update_post or publish_draft. Use list_post_results instead when you only need per-platform publishing outcomes and the platformIds for retry_failed_platforms, and list_posts to find ids by status, platform, or date. Post ids come from create_post, bulk_schedule_posts, or list_posts.' +
+        ` Set includeImages to also see the post's media as images (up to ${MAX_POST_IMAGES}), for questions about how it looks.`,
       inputSchema: {
         id: z
           .string()
           .describe('Post ID from create_post, bulk_schedule_posts, or list_posts'),
+        ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.getPost,
@@ -2812,10 +2834,10 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => {
+    async ({ id, includeImages }, client) => {
       try {
         const data = await client.get(`/social-posts/${id}`);
-        return toolResult(data);
+        return includeImages ? await withPostImages(toolResult(data), postImageSources(data)) : toolResult(data);
       } catch (error) {
         return toolError(error);
       }
@@ -2827,7 +2849,8 @@ export function createMcpServer(
     {
       title: 'List Posts',
       description:
-        'List posts in the workspace (the current one unless workspaceId names another), any status, newest first by default. Returns { posts, total, hasMore }; each post carries its status and a platforms array with per-platform status. Filters: statuses, platforms (posts targeting any of them), labelIds (posts carrying any of these labels from list_labels), and startDate/endDate, which bound scheduledAt, or createdAt for posts never scheduled. Page with offset while hasMore is true. Use this to find post ids or check what is already queued. Use get_post for one post\'s full record and list_post_results for one post\'s per-platform outcomes and retry ids.',
+        'List posts in the workspace (the current one unless workspaceId names another), any status, newest first by default. Returns { posts, total, hasMore }; each post carries its status and a platforms array with per-platform status. Filters: statuses, platforms (posts targeting any of them), labelIds (posts carrying any of these labels from list_labels), and startDate/endDate, which bound scheduledAt, or createdAt for posts never scheduled. Page with offset while hasMore is true. Use this to find post ids or check what is already queued. Use get_post for one post\'s full record and list_post_results for one post\'s per-platform outcomes and retry ids.' +
+        INCLUDE_IMAGES_HINT,
       inputSchema: {
         statuses: z
           .array(PostStatus)
@@ -2865,6 +2888,7 @@ export function createMcpServer(
           .optional()
           .default(0)
           .describe('Posts to skip; increase by limit while hasMore is true'),
+        ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.listPosts,
@@ -2877,10 +2901,10 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => {
+    async ({ includeImages, ...input }, client) => {
       try {
         const data = await client.get('/social-posts', input);
-        return toolResult(data);
+        return includeImages ? await withPostImages(toolResult(data), postListImageSources(data)) : toolResult(data);
       } catch (error) {
         return toolError(error);
       }
@@ -4046,7 +4070,9 @@ export function createMcpServer(
     {
       title: 'List Post Analytics',
       description:
-        'Per-post metrics for posts published inside the window, sorted by a metric or by publish date, paginated. Use it for "top posts", "which post got the most comments" and "how did post X do". Covers posts published through AdaptlyPost and posts discovered on the connected accounts; Google Business Profile posts are listed with null metrics, since that platform reports only location impressions; discovered posts have postId and postPlatformId set to null, while AdaptlyPost posts carry the postId used by get_post. Returns { posts, total, page, limit, hasMore }; each post has platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName and metrics { views, likes, comments, shares, saves, clicks, impressions, reach, engagementRate, plus engagedViews, averageViewDurationSeconds and averageViewPercentage on YouTube }, with null for metrics the platform does not report. Sort by a metric for a ranked list (list_top_posts returns the top few in one call); PUBLISHED_AT (default) for a chronological review. Not for publishing status: use list_post_results for that.',
+        'Per-post metrics for posts published inside the window, sorted by a metric or by publish date, paginated. Use it for "top posts", "which post got the most comments" and "how did post X do". Covers posts published through AdaptlyPost and posts discovered on the connected accounts; Google Business Profile posts are listed with null metrics, since that platform reports only location impressions; discovered posts have postId and postPlatformId set to null, while AdaptlyPost posts carry the postId used by get_post. Returns { posts, total, page, limit, hasMore }; each post has platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName and metrics { views, likes, comments, shares, saves, clicks, impressions, reach, engagementRate, plus engagedViews, averageViewDurationSeconds and averageViewPercentage on YouTube }, with null for metrics the platform does not report. Sort by a metric for a ranked list (list_top_posts returns the top few in one call); PUBLISHED_AT (default) for a chronological review. Not for publishing status: use list_post_results for that.' +
+        INCLUDE_IMAGES_HINT +
+        ' For "learn my visual style", list a window by PUBLISHED_AT with includeImages and read the images next to their metrics.',
       inputSchema: {
         ...analyticsRangeFields,
         sortBy: AnalyticsSortMetric.optional().describe(
@@ -4061,6 +4087,7 @@ export function createMcpServer(
           .optional()
           .default(20)
           .describe('Posts per page'),
+        ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.listPostAnalytics,
@@ -4073,10 +4100,10 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => {
+    async ({ includeImages, ...input }, client) => {
       try {
         const data = await client.get('/analytics/posts', input);
-        return toolResult(data);
+        return includeImages ? await withPostImages(toolResult(data), analyticsPostImageSources(data)) : toolResult(data);
       } catch (error) {
         return toolError(error);
       }
@@ -4088,11 +4115,13 @@ export function createMcpServer(
     {
       title: 'List Top Posts',
       description:
-        'The best-performing posts published inside the window, ranked by one metric (VIEWS by default), in one call: the same rows as list_post_analytics without pagination. Use it for "what were our top 5 posts this month". Covers posts published through AdaptlyPost and posts discovered on the connected accounts (postId null). connectionIds narrows it to some accounts. Needs the analytics.read permission.',
+        'The best-performing posts published inside the window, ranked by one metric (VIEWS by default), in one call: the same rows as list_post_analytics without pagination. Use it for "what were our top 5 posts this month". Covers posts published through AdaptlyPost and posts discovered on the connected accounts (postId null). connectionIds narrows it to some accounts. Needs the analytics.read permission.' +
+        INCLUDE_IMAGES_HINT,
       inputSchema: {
         ...analyticsRangeFields,
         sortBy: AnalyticsSortMetric.optional().describe('Metric to rank by, descending (default VIEWS)'),
         limit: z.number().int().min(1).max(50).optional().describe('How many top posts to return (default 10)'),
+        ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.listTopPosts,
@@ -4105,10 +4134,10 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => {
+    async ({ includeImages, ...input }, client) => {
       try {
         const data = await client.get('/analytics/top-posts', input);
-        return toolResult(data);
+        return includeImages ? await withPostImages(toolResult(data), analyticsPostImageSources(data)) : toolResult(data);
       } catch (error) {
         return toolError(error);
       }
@@ -4120,10 +4149,12 @@ export function createMcpServer(
     {
       title: 'List Discovered Posts',
       description:
-        "Posts found on the connected accounts that were not published through AdaptlyPost (published natively or with another tool), inside the window: text, thumbnail, permalink, account and publish time. They are read-only; their metrics are in list_post_analytics. Use it to show what an account posted outside AdaptlyPost or to fill in the calendar. Needs the analytics.read permission.",
+        "Posts found on the connected accounts that were not published through AdaptlyPost (published natively or with another tool), inside the window: text, thumbnail, permalink, account and publish time. They are read-only; their metrics are in list_post_analytics. Use it to show what an account posted outside AdaptlyPost or to fill in the calendar. Needs the analytics.read permission." +
+        INCLUDE_IMAGES_HINT,
       inputSchema: {
         ...analyticsRangeFields,
         limit: z.number().int().min(1).max(1000).optional().describe('Posts to return (default 200)'),
+        ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.listDiscoveredPosts,
@@ -4136,10 +4167,10 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => {
+    async ({ includeImages, ...input }, client) => {
       try {
         const data = await client.get('/analytics/discovered-posts', input);
-        return toolResult(data);
+        return includeImages ? await withPostImages(toolResult(data), discoveredPostImageSources(data)) : toolResult(data);
       } catch (error) {
         return toolError(error);
       }
@@ -4179,7 +4210,7 @@ export function createMcpServer(
     {
       title: 'Trigger Analytics Sync',
       description:
-        'Ask AdaptlyPost to refresh analytics now instead of waiting for the scheduled sync: every connected account is queued and the last 7 days are re-read. Use it when the user just published and wants numbers, or when get_analytics_overview shows an old lastSyncedAt. Allowed once per workspace every 15 minutes, and a YouTube channel read in the last 12 hours is skipped; inside the cooldown, or when no connected account has analytics, it returns queued: false with cooldownSecondsRemaining rather than an error, so do not retry in a loop. The sync runs in the background: poll get_analytics_sync_status until syncInProgress is false, then read the metrics again. Takes only the optional workspaceId and changes no content.',
+        'Ask AdaptlyPost to refresh analytics now instead of waiting for the scheduled sync: every connected account is queued and the last 7 days are re-read. It also lists the posts of the last 180 days again, which brings back post images that Instagram, Facebook, Threads or TikTok links had expired, so run it once before includeImages when older images fail to load. Use it when the user just published and wants numbers, or when get_analytics_overview shows an old lastSyncedAt. Allowed once per workspace every 15 minutes, and a YouTube channel read in the last 12 hours is skipped; inside the cooldown, or when no connected account has analytics, it returns queued: false with cooldownSecondsRemaining rather than an error, so do not retry in a loop. The sync runs in the background: poll get_analytics_sync_status until syncInProgress is false, then read the metrics again. Takes only the optional workspaceId and changes no content.',
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.triggerAnalyticsSync,

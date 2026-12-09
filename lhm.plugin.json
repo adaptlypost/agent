@@ -3639,13 +3639,18 @@
     {
       "name": "get_post",
       "title": "Get Post",
-      "description": "Get one post's full record by id: text, contentType, status, scheduledAt, timezone, and a platforms array with each target's connection, status, errorMessage, and media. Visible only within the workspace (the current one unless workspaceId names another); any other id returns \"Post not found or access denied\". Use this to inspect content before update_post or publish_draft. Use list_post_results instead when you only need per-platform publishing outcomes and the platformIds for retry_failed_platforms, and list_posts to find ids by status, platform, or date. Post ids come from create_post, bulk_schedule_posts, or list_posts.",
+      "description": "Get one post's full record by id: text, contentType, status, scheduledAt, timezone, and a platforms array with each target's connection, status, errorMessage, and media. Visible only within the workspace (the current one unless workspaceId names another); any other id returns \"Post not found or access denied\". Use this to inspect content before update_post or publish_draft. Use list_post_results instead when you only need per-platform publishing outcomes and the platformIds for retry_failed_platforms, and list_posts to find ids by status, platform, or date. Post ids come from create_post, bulk_schedule_posts, or list_posts. Set includeImages to also see the post's media as images (up to 12), for questions about how it looks.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "description": "Post ID from create_post, bulk_schedule_posts, or list_posts"
+          },
+          "includeImages": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to 12 images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text"
           },
           "workspaceId": {
             "type": "string",
@@ -3670,7 +3675,7 @@
     {
       "name": "list_posts",
       "title": "List Posts",
-      "description": "List posts in the workspace (the current one unless workspaceId names another), any status, newest first by default. Returns { posts, total, hasMore }; each post carries its status and a platforms array with per-platform status. Filters: statuses, platforms (posts targeting any of them), labelIds (posts carrying any of these labels from list_labels), and startDate/endDate, which bound scheduledAt, or createdAt for posts never scheduled. Page with offset while hasMore is true. Use this to find post ids or check what is already queued. Use get_post for one post's full record and list_post_results for one post's per-platform outcomes and retry ids.",
+      "description": "List posts in the workspace (the current one unless workspaceId names another), any status, newest first by default. Returns { posts, total, hasMore }; each post carries its status and a platforms array with per-platform status. Filters: statuses, platforms (posts targeting any of them), labelIds (posts carrying any of these labels from list_labels), and startDate/endDate, which bound scheduledAt, or createdAt for posts never scheduled. Page with offset while hasMore is true. Use this to find post ids or check what is already queued. Use get_post for one post's full record and list_post_results for one post's per-platform outcomes and retry ids. Set includeImages to also see the posts' images (up to 12 per call), for questions about visual style.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3752,6 +3757,11 @@
             "minimum": 0,
             "default": 0,
             "description": "Posts to skip; increase by limit while hasMore is true"
+          },
+          "includeImages": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to 12 images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text"
           },
           "workspaceId": {
             "type": "string",
@@ -9992,7 +10002,7 @@
     {
       "name": "list_post_analytics",
       "title": "List Post Analytics",
-      "description": "Per-post metrics for posts published inside the window, sorted by a metric or by publish date, paginated. Use it for \"top posts\", \"which post got the most comments\" and \"how did post X do\". Covers posts published through AdaptlyPost and posts discovered on the connected accounts; Google Business Profile posts are listed with null metrics, since that platform reports only location impressions; discovered posts have postId and postPlatformId set to null, while AdaptlyPost posts carry the postId used by get_post. Returns { posts, total, page, limit, hasMore }; each post has platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName and metrics { views, likes, comments, shares, saves, clicks, impressions, reach, engagementRate, plus engagedViews, averageViewDurationSeconds and averageViewPercentage on YouTube }, with null for metrics the platform does not report. Sort by a metric for a ranked list (list_top_posts returns the top few in one call); PUBLISHED_AT (default) for a chronological review. Not for publishing status: use list_post_results for that.",
+      "description": "Per-post metrics for posts published inside the window, sorted by a metric or by publish date, paginated. Use it for \"top posts\", \"which post got the most comments\" and \"how did post X do\". Covers posts published through AdaptlyPost and posts discovered on the connected accounts; Google Business Profile posts are listed with null metrics, since that platform reports only location impressions; discovered posts have postId and postPlatformId set to null, while AdaptlyPost posts carry the postId used by get_post. Returns { posts, total, page, limit, hasMore }; each post has platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName and metrics { views, likes, comments, shares, saves, clicks, impressions, reach, engagementRate, plus engagedViews, averageViewDurationSeconds and averageViewPercentage on YouTube }, with null for metrics the platform does not report. Sort by a metric for a ranked list (list_top_posts returns the top few in one call); PUBLISHED_AT (default) for a chronological review. Not for publishing status: use list_post_results for that. Set includeImages to also see the posts' images (up to 12 per call), for questions about visual style. For \"learn my visual style\", list a window by PUBLISHED_AT with includeImages and read the images next to their metrics.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -10064,6 +10074,11 @@
             "default": 20,
             "description": "Posts per page"
           },
+          "includeImages": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to 12 images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text"
+          },
           "workspaceId": {
             "type": "string",
             "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
@@ -10088,7 +10103,7 @@
     {
       "name": "list_top_posts",
       "title": "List Top Posts",
-      "description": "The best-performing posts published inside the window, ranked by one metric (VIEWS by default), in one call: the same rows as list_post_analytics without pagination. Use it for \"what were our top 5 posts this month\". Covers posts published through AdaptlyPost and posts discovered on the connected accounts (postId null). connectionIds narrows it to some accounts. Needs the analytics.read permission.",
+      "description": "The best-performing posts published inside the window, ranked by one metric (VIEWS by default), in one call: the same rows as list_post_analytics without pagination. Use it for \"what were our top 5 posts this month\". Covers posts published through AdaptlyPost and posts discovered on the connected accounts (postId null). connectionIds narrows it to some accounts. Needs the analytics.read permission. Set includeImages to also see the posts' images (up to 12 per call), for questions about visual style.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -10153,6 +10168,11 @@
             "maximum": 50,
             "description": "How many top posts to return (default 10)"
           },
+          "includeImages": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to 12 images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text"
+          },
           "workspaceId": {
             "type": "string",
             "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
@@ -10177,7 +10197,7 @@
     {
       "name": "list_discovered_posts",
       "title": "List Discovered Posts",
-      "description": "Posts found on the connected accounts that were not published through AdaptlyPost (published natively or with another tool), inside the window: text, thumbnail, permalink, account and publish time. They are read-only; their metrics are in list_post_analytics. Use it to show what an account posted outside AdaptlyPost or to fill in the calendar. Needs the analytics.read permission.",
+      "description": "Posts found on the connected accounts that were not published through AdaptlyPost (published natively or with another tool), inside the window: text, thumbnail, permalink, account and publish time. They are read-only; their metrics are in list_post_analytics. Use it to show what an account posted outside AdaptlyPost or to fill in the calendar. Needs the analytics.read permission. Set includeImages to also see the posts' images (up to 12 per call), for questions about visual style.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -10227,6 +10247,11 @@
             "maximum": 1000,
             "description": "Posts to return (default 200)"
           },
+          "includeImages": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to 12 images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text"
+          },
           "workspaceId": {
             "type": "string",
             "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
@@ -10275,7 +10300,7 @@
     {
       "name": "trigger_analytics_sync",
       "title": "Trigger Analytics Sync",
-      "description": "Ask AdaptlyPost to refresh analytics now instead of waiting for the scheduled sync: every connected account is queued and the last 7 days are re-read. Use it when the user just published and wants numbers, or when get_analytics_overview shows an old lastSyncedAt. Allowed once per workspace every 15 minutes, and a YouTube channel read in the last 12 hours is skipped; inside the cooldown, or when no connected account has analytics, it returns queued: false with cooldownSecondsRemaining rather than an error, so do not retry in a loop. The sync runs in the background: poll get_analytics_sync_status until syncInProgress is false, then read the metrics again. Takes only the optional workspaceId and changes no content.",
+      "description": "Ask AdaptlyPost to refresh analytics now instead of waiting for the scheduled sync: every connected account is queued and the last 7 days are re-read. It also lists the posts of the last 180 days again, which brings back post images that Instagram, Facebook, Threads or TikTok links had expired, so run it once before includeImages when older images fail to load. Use it when the user just published and wants numbers, or when get_analytics_overview shows an old lastSyncedAt. Allowed once per workspace every 15 minutes, and a YouTube channel read in the last 12 hours is skipped; inside the cooldown, or when no connected account has analytics, it returns queued: false with cooldownSecondsRemaining rather than an error, so do not retry in a loop. The sync runs in the background: poll get_analytics_sync_status until syncInProgress is false, then read the metrics again. Takes only the optional workspaceId and changes no content.",
       "inputSchema": {
         "type": "object",
         "properties": {

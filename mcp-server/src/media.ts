@@ -330,8 +330,12 @@ async function spoolToDisk(
   }
 }
 
-export async function openPublicMedia(sourceUrl: string, fileName?: string): Promise<MediaStream> {
-  const signal = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
+export async function openPublicMedia(
+  sourceUrl: string,
+  fileName?: string,
+  timeoutMs: number = DOWNLOAD_TIMEOUT_MS,
+): Promise<MediaStream> {
+  const signal = AbortSignal.timeout(timeoutMs);
   let url = parsePublicUrl(sourceUrl);
 
   for (let redirects = 0; ; redirects++) {

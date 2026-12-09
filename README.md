@@ -292,9 +292,9 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | `get_analytics_overview` | Views, likes, comments, shares, followers and engagement rate for a date window, with the change against the previous window | No |
 | `get_analytics_timeseries` | The same metrics bucketed by day, week or month | No |
 | `get_platform_breakdown` | The same metrics split per platform, with the metrics each platform reports | No |
-| `list_post_analytics` | Per-post metrics, sortable by any metric, for top-post and "how did this post do" questions | No |
-| `list_top_posts` | The best posts in a window by one metric, in one call | No |
-| `list_discovered_posts` | Posts found on the connected accounts that were not published through AdaptlyPost | No |
+| `list_post_analytics` | Per-post metrics, sortable by any metric, for top-post and "how did this post do" questions. `includeImages` also returns each post's image so the model can study the visual style | No |
+| `list_top_posts` | The best posts in a window by one metric, in one call, with their images on `includeImages` | No |
+| `list_discovered_posts` | Posts found on the connected accounts that were not published through AdaptlyPost, with their images on `includeImages` | No |
 | `get_analytics_sync_status` | When each account last synced and whether one needs reconnecting for analytics | No |
 | `trigger_analytics_sync` | Refresh analytics now (once per 15 minutes per workspace) | Yes |
 

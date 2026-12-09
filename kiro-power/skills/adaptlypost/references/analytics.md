@@ -48,6 +48,12 @@ narrow it to some accounts. `list_post_analytics` sorts by `VIEWS`, `LIKES`, `CO
 - **Discovered posts.** `list_post_analytics` also lists posts made outside AdaptlyPost on the connected
   accounts. Those have `postId: null`. Posts made through AdaptlyPost carry the `postId` that `get_post`
   takes.
+- **Visual style.** `list_post_analytics`, `list_top_posts`, `list_discovered_posts`, `list_posts` and
+  `get_post` take `includeImages: true` to return each post's image as an image block, up to 12 per call,
+  each a JPEG at most 512px on its long side after a text line naming its post id. Videos show their cover
+  frame. Use it when the user asks about the look of their posts, and leave it off for questions about
+  numbers, since images cost far more context. Some chat apps do not pass images from tools to the model;
+  if no image reaches you, say so and work from the captions and the `thumbnailUrl` links.
 - **Permissions.** Contributors and Viewers can read analytics. `trigger_analytics_sync` needs Editor or
   Admin; a `permission_denied` there is final, so report the numbers as of `lastSyncedAt`.
 

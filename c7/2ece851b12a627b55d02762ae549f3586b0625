@@ -1,0 +1,52 @@
+mcp-server/src/post-images.ts
+  s_60071b492e8d85::t_38abaf68b4bd5f 1-165
+  s_fbe4af4b491539::t_d59bd2b96af34b 166-191
+README.md
+  s_60071b492e8d85::t_deb995fa2d0dd6 295-297
+gemini-extension.json
+  s_60071b492e8d85::t_9d771dcafe83f2 3
+kiro-power/plugin.json
+  s_60071b492e8d85::t_4b610411d27301 4
+kiro-power/skills/adaptlypost/references/analytics.md
+  s_60071b492e8d85::t_c6a78bdd10ebeb 51-56
+lhm.plugin.json
+  s_60071b492e8d85::t_5ff929f1c95e3d 3642,3650-3654,3678,3761-3765,10005,10077-10081,10106,10171-10175,10200,10250-10254,10303
+mcp-server/README.md
+  s_60071b492e8d85::t_4ae8087da2cbcf 98-103
+mcp-server/bun.lock
+  s_60071b492e8d85::t_c204eca06b26b5 10,20-21,24-77,116-117,230-231,238-239,256-257
+mcp-server/package.json
+  s_60071b492e8d85::t_b48a1bf40c9313 3,36
+mcp-server/src/index.ts
+  s_60071b492e8d85::t_56ca134476ddd0 56-63,1323-1334,2818-2819,2824,2837,2840,2852-2853,2891,2904,2907,4073-4075,4090,4103,4106,4118-4119,4124,4137,4140,4152-4153,4157,4170,4173,4213
+mcp-server/src/media.ts
+  s_60071b492e8d85::t_178ae460717941 333-338
+package.json
+  s_60071b492e8d85::t_6c9f2163fd4ce3 3
+skills/adaptlypost/SKILL.md
+  s_60071b492e8d85::t_6d59375cb78d1f 12,1033-1035
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c72ece851b12a627b55d02762ae549f3586b0625",
+  "prompts": {},
+  "sessions": {
+    "s_60071b492e8d85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cb51ef7-6738-4f44-a165-e01228d829dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_fbe4af4b491539": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "78a1e381-5ac7-40f3-9d48-21b5abce7d8e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

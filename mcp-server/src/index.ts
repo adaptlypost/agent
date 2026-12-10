@@ -555,6 +555,14 @@ const FacebookConfigSchema = z.object({
     .describe(
       'Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every contentType VIDEO post, whatever its postType (Facebook publishes every video as a reel, and a video story carries the label too), and on IMAGE and CAROUSEL posts that are not stories, which get the label from an edit sent right after they publish. Text posts and photo stories are rejected with a 400. Omit it or send false for no label',
     ),
+  link: z
+    .string()
+    .url()
+    .max(2048)
+    .optional()
+    .describe(
+      "Destination URL for a link card; the caption is posted as-is. Facebook builds the card from the page's Open Graph image, title and description, and the whole card opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for contentType TEXT posts with no media; anything else is refused with 400 LINK_CARD_TEXT_ONLY, and a private or internal address with 400 LINK_CARD_NOT_PUBLIC. Takes precedence over textFormatPresetId. If Facebook refuses the card, the post goes out as plain text with the URL after the caption",
+    ),
 });
 
 const LinkedInConfigSchema = z.object({
@@ -572,6 +580,14 @@ const LinkedInConfigSchema = z.object({
     .optional()
     .describe(
       'Reshare this LinkedIn post from the account, with the post text as the commentary. Takes a urn:li:share: or urn:li:ugcPost: URN, such as the platformPostId from list_post_results, or a LinkedIn post link of the form https://www.linkedin.com/feed/update/<urn>, which is also the link inside a post\'s Embed code. urn:li:activity: links are refused because LinkedIn cannot reshare them through its API. Media on the post is not attached on this account',
+    ),
+  link: z
+    .string()
+    .url()
+    .max(2048)
+    .optional()
+    .describe(
+      "Destination URL for a link card; the caption is posted as-is. The card takes the title, description and image from the page's Open Graph tags and opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for contentType TEXT posts with no media; anything else is refused with 400 LINK_CARD_TEXT_ONLY, and a private or internal address with 400 LINK_CARD_NOT_PUBLIC. Ignored when reshareOf is set. If the page has no title or LinkedIn refuses the card, the post goes out as plain text with the URL after the caption",
     ),
 });
 
@@ -890,7 +906,7 @@ const platformConfigFields = {
     .array(FacebookConfigSchema)
     .optional()
     .describe(
-      'Facebook per-page config: post type, shareToStory, video title, text background, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds',
+      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds',
     ),
   threadsConfigs: z
     .array(ThreadsConfigSchema)
@@ -1103,7 +1119,7 @@ const linkedinConfigsField = {
     .array(LinkedInConfigSchema)
     .optional()
     .describe(
-      'LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary. connectionId must match an entry in linkedinConnectionIds',
+      'LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary, link adds a link card to a text post. connectionId must match an entry in linkedinConnectionIds',
     ),
 };
 
@@ -2759,7 +2775,7 @@ export function createMcpServer(
     {
       title: 'Create Post',
       description:
-        `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit, title and flair from list_reddit_subreddits, LinkedIn document or reshare, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
+        `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit, title and flair from list_reddit_subreddits, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: createPostShape,
       outputSchema: resultSchema(
         apiResponses.createPost,

@@ -244,6 +244,10 @@ If the user already approved a new post word for word, you can call `create_post
 - **Facebook text backgrounds**: `facebookConfigs.textFormatPresetId` (for example `106018623298955`, solid
   purple) on a `TEXT` post with no media and at most 130 characters. If Facebook refuses it, the post goes
   out as plain text.
+- **Link cards**: `facebookConfigs.link` and `linkedinConfigs.link` take a destination URL (UTM parameters
+  kept) for a `TEXT` post with no media. The caption goes out as written and the platform builds a clickable
+  card from the page's Open Graph image, title and description. Without it, the first URL in the text becomes
+  the card. If the platform refuses the card, the post goes out as plain text with the URL after the caption.
 - **Facebook link carousels**: `facebookConfigs.imageLayout: CAROUSEL` with 2 to 5 images, `postType`
   `FEED` and one `carouselCards` entry (`link`, optional `title` and `description`) per image. Facebook
   shows the card text only for links to a website the Page owns. `GRID` is the plain photo grid.

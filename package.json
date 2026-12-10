@@ -1,6 +1,6 @@
 {
   "name": "@adaptlypost/agent",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "description": "AdaptlyPost agent integrations: the agent skill, the MCP server and the Gemini CLI extension for posting to 15 social media platforms",
   "license": "MIT",
   "author": "AdaptlyPost",

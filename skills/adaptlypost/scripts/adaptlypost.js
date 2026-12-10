@@ -425,6 +425,7 @@ function buildFacebookConfig(args, parsed) {
     imageLayout: layout || (carouselCards.length > 0 ? "CAROUSEL" : undefined),
     carouselCards: carouselCards.length > 0 ? carouselCards : undefined,
     aiGenerated: parsed["facebook-ai-generated"] ? true : undefined,
+    link: parsed["facebook-link"] && String(parsed["facebook-link"]),
   });
 }
 
@@ -954,11 +955,14 @@ const COMMANDS = {
     }
 
     // LinkedIn document title
-    if (parsed["document-title"] && platforms.includes("LINKEDIN")) {
-      body.linkedinConfigs = (body.linkedinConnectionIds || []).map((connectionId) => ({
-        connectionId,
-        documentTitle: parsed["document-title"],
-      }));
+    if ((parsed["document-title"] || parsed["linkedin-link"]) && platforms.includes("LINKEDIN")) {
+      body.linkedinConfigs = (body.linkedinConnectionIds || []).map((connectionId) =>
+        withoutEmpty({
+          connectionId,
+          documentTitle: parsed["document-title"],
+          link: parsed["linkedin-link"] && String(parsed["linkedin-link"]),
+        }),
+      );
     }
 
     // TikTok privacy

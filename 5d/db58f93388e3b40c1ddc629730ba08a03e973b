@@ -1,0 +1,35 @@
+rakazo/LICENSE
+  s_7f97148e4a156b::t_7c1ea08fc7a612 1-21
+rakazo/README.md
+  s_7f97148e4a156b::t_396cc8f5198fe9 1-14
+rakazo/mcp.json
+  s_7f97148e4a156b::t_c6320fbde8fd0a 1-9
+rakazo/plugin.json
+  s_7f97148e4a156b::t_8d448a33752a49 1-25
+rakazo/skills/adaptlypost/SKILL.md
+  s_7f97148e4a156b::t_6f5f0e4b152ee6 1-529
+rakazo/skills/adaptlypost/references/analytics.md
+  s_7f97148e4a156b::t_adbe8b30af2cfe 1-64
+rakazo/skills/adaptlypost/references/inbox.md
+  s_7f97148e4a156b::t_8ce74b79858d6d 1-83
+rakazo/skills/adaptlypost/references/media.md
+  s_7f97148e4a156b::t_8166ebc2e4ea05 1-107
+rakazo/skills/adaptlypost/references/recurring.md
+  s_7f97148e4a156b::t_f7a1be79b07b99 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5ddb58f93388e3b40c1ddc629730ba08a03e973b",
+  "prompts": {},
+  "sessions": {
+    "s_7f97148e4a156b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64cfe941-694b-49f0-ae85-ff9490706fab",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

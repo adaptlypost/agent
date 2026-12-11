@@ -12,7 +12,7 @@ description: >
   invite or remove a teammate. Trigger it for short asks too: "post this", "schedule it for Tuesday 9am",
   "reply to that review", "invite sam".
 metadata:
-  last-updated: "2026-12-01"
+  last-updated: "2026-12-11"
 ---
 
 # AdaptlyPost
@@ -162,7 +162,8 @@ If the user already approved a new post word for word, you can call `create_post
   post, and bringing it back means connecting it again.
 - **RSS feeds post with nobody watching.** Confirm the feed, the accounts, `postMode` and the text before
   `create_rss_feed`, before switching a feed to `SCHEDULE` or `PUBLISH`, and before `resume_rss_feed`.
-  Show `preview_rss_feed` first. `DRAFT` mode is the safe default.
+  Show `preview_rss_feed` first. `DRAFT` mode is the safe default. A Pinterest target can send its pins
+  to one board with `boardId` from `list_pinterest_boards`; without it they go to the AdaptlyPost board.
 - **Webhook secrets** never reach you. `create_webhook` returns `secretRevealUrl`, a one-time link valid for
   30 minutes. Give it to the user to open in their browser; do not open or fetch it yourself.
 - **No duplicate content** across several accounts on the same network, and do not flood the tools with
@@ -342,8 +343,11 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
 
 - **Edit** a DRAFT or SCHEDULED post with `update_post`. A post that failed on every platform can be edited
   too and becomes a draft again, ready for `publish_draft`; a post that published anywhere cannot be edited. Omitted fields
-  keep their values. Sending `platforms` replaces every target, so resend every connection array and
-  config you want to keep. `mediaUrls` and `mediaAltTexts` only take effect together with `platforms`;
+  keep their values. To change one platform's settings, send only that config (for example
+  `pinterestConfigs` with the new `boardId`) without `platforms`: only the fields you send change on that
+  account, and every other field and platform stays as stored. Sending `platforms` replaces every target,
+  so use it only to add or remove accounts, and resend every connection array and config you want to
+  keep. `mediaUrls` and `mediaAltTexts` only take effect together with `platforms`;
   `platformMedia` and `labelIds` take effect without it.
 - **Labels** organise posts inside AdaptlyPost, for example one label per brand or client, and never reach
   a network. Call `list_labels` and pass the ids of the labels the user named as `labelIds` (up to 10) on

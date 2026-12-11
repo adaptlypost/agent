@@ -1,7 +1,7 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.32.0",
+  "version": "1.33.0",
   "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
@@ -3910,7 +3910,7 @@
     {
       "name": "update_post",
       "title": "Update Post",
-      "description": "Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with \"Cannot edit post in current state\", so published posts cannot be changed; use set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. The exception is platforms: sending it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts, configs, and media untouched. youtubeConfigs is the one platform config that works without platforms: sent alone, it changes only the fields it names on the post's YouTube account (scheduleOnYouTube, playlistId, videoTitle, notifySubscribers and the rest) and keeps everything else; a connectionId the post does not publish to fails with 400 YOUTUBE_CONFIG_NOT_ON_POST. Every other platform config takes effect only together with platforms. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
+      "description": "Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with \"Cannot edit post in current state\", so published posts cannot be changed; use set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. To change one platform's settings, send only that platform config without platforms: any platform config sent alone (pinterestConfigs, tiktokConfigs, youtubeConfigs, redditConfigs and the rest, plus twitterKeepLinks) updates only that account of the post, changes only the fields it names and keeps every other field and every other platform. A connectionId (pageId for facebookConfigs) the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST, such as PINTEREST_CONFIG_NOT_ON_POST or X_CONFIG_NOT_ON_POST. Sending platforms is for adding or removing accounts: it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts and media untouched. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3945,7 +3945,7 @@
                 "MANUAL"
               ]
             },
-            "description": "New target platforms. Sending this replaces every target, so also resend the connection-id arrays and platform configs to keep; omit to leave targets unchanged"
+            "description": "New target platforms, to add or remove accounts. Sending this replaces every target, so also resend the connection-id arrays and platform configs to keep. Omit it to leave targets unchanged, or to change one platform's settings by sending only that platform config"
           },
           "contentType": {
             "type": "string",
@@ -4451,7 +4451,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "TikTok per-connection config. Each entry needs connectionId + privacyLevel at minimum"
+            "description": "TikTok per-connection config. Each entry needs connectionId + privacyLevel at minimum. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "youtubeConfigs": {
             "type": "array",
@@ -4547,7 +4547,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "YouTube per-connection config: videoTitle, tags, privacyStatus, playlistId, notifySubscribers, categoryId, madeForKids, license, allowEmbedding, aiGenerated, defaultAudioLanguage, postType (VIDEO or SHORTS) and scheduleOnYouTube (upload the video ahead of scheduledAt as a private video that YouTube publishes itself at scheduledAt). Get playlistId from list_youtube_playlists for that connectionId; a playlist belongs to one channel. The video description is the post text, or the YOUTUBE entry of platformTexts"
+            "description": "YouTube per-connection config: videoTitle, tags, privacyStatus, playlistId, notifySubscribers, categoryId, madeForKids, license, allowEmbedding, aiGenerated, defaultAudioLanguage, postType (VIDEO or SHORTS) and scheduleOnYouTube (upload the video ahead of scheduledAt as a private video that YouTube publishes itself at scheduledAt). Get playlistId from list_youtube_playlists for that connectionId; a playlist belongs to one channel. The video description is the post text, or the YOUTUBE entry of platformTexts. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "instagramConfigs": {
             "type": "array",
@@ -4667,7 +4667,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Instagram per-connection config: post type (FEED, REEL, STORY), shareToStory, collaborators, user tags, the AI info label, Reel audio, and trial reels"
+            "description": "Instagram per-connection config: post type (FEED, REEL, STORY), shareToStory, collaborators, user tags, the AI info label, Reel audio, and trial reels. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "facebookConfigs": {
             "type": "array",
@@ -4754,7 +4754,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "threadsConfigs": {
             "type": "array",
@@ -4782,7 +4782,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds"
+            "description": "Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "pinterestConfigs": {
             "type": "array",
@@ -4837,7 +4837,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Pinterest per-connection config: the board and board section to pin to, a pin title, a destination link, the AI modified label and the AI-generated person disclosure. Get boardId from list_pinterest_boards for that connectionId, or pass the board name as boardName instead (not both); a board belongs to one Pinterest account. A boardName that matches no board or several fails with 400. Without either the pin goes to a board named AdaptlyPost"
+            "description": "Pinterest per-connection config: the board and board section to pin to, a pin title, a destination link, the AI modified label and the AI-generated person disclosure. Get boardId from list_pinterest_boards for that connectionId, or pass the board name as boardName instead (not both); a board belongs to one Pinterest account. A boardName that matches no board or several fails with 400. Without either the pin goes to a board named AdaptlyPost. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "googleBusinessConfigs": {
             "type": "array",
@@ -4908,7 +4908,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Google Business Profile per-location config: update, event or offer, plus a button. connectionId must match an entry in googleBusinessConnectionIds. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters"
+            "description": "Google Business Profile per-location config: update, event or offer, plus a button. connectionId must match an entry in googleBusinessConnectionIds. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "tumblrConfigs": {
             "type": "array",
@@ -4945,7 +4945,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Tumblr per-blog config: tags, a title and a source link. connectionId must match an entry in tumblrConnectionIds"
+            "description": "Tumblr per-blog config: tags, a title and a source link. connectionId must match an entry in tumblrConnectionIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "wordpressConfigs": {
             "type": "array",
@@ -4999,7 +4999,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "WordPress per-site config: title, excerpt, categories, tags and status (publish, leave a draft or submit for review). connectionId must match an entry in wordpressConnectionIds"
+            "description": "WordPress per-site config: title, excerpt, categories, tags and status (publish, leave a draft or submit for review). connectionId must match an entry in wordpressConnectionIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "redditConfigs": {
             "type": "array",
@@ -5041,7 +5041,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Reddit per-account config: the subreddit, a title, a flair, a link and the NSFW mark. connectionId must match an entry in redditConnectionIds, and every Reddit account of a post that is not a draft needs an entry with subreddit and title. Call list_reddit_subreddits for that account, ask the user which subreddit to post in unless they named one, and send a flairId when the subreddit requires a flair"
+            "description": "Reddit per-account config: the subreddit, a title, a flair, a link and the NSFW mark. connectionId must match an entry in redditConnectionIds, and every Reddit account of a post that is not a draft needs an entry with subreddit and title. Call list_reddit_subreddits for that account, ask the user which subreddit to post in unless they named one, and send a flairId when the subreddit requires a flair. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "linkedinConfigs": {
             "type": "array",
@@ -5074,7 +5074,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary, link adds a link card to a text post. connectionId must match an entry in linkedinConnectionIds"
+            "description": "LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary, link adds a link card to a text post. connectionId must match an entry in linkedinConnectionIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "twitterConfigs": {
             "type": "array",
@@ -5100,7 +5100,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "X per-connection config: quoteOf quotes one of the account's own posts with the text as commentary, aiGenerated adds the made-with-AI label. connectionId must match an entry in twitterConnectionIds"
+            "description": "X per-connection config: quoteOf quotes one of the account's own posts with the text as commentary, aiGenerated adds the made-with-AI label. connectionId must match an entry in twitterConnectionIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "workspaceId": {
             "type": "string",
@@ -9448,6 +9448,10 @@
                 "pageId": {
                   "type": "string",
                   "description": "The Facebook page to post to, as the pageId from list_accounts. A FACEBOOK target without it is refused with 400; other platforms ignore it"
+                },
+                "boardId": {
+                  "type": "string",
+                  "description": "PINTEREST only: the board every pin from this feed goes to, as a board id from list_pinterest_boards for this connectionId. A board from another account is refused with 400. Leave it out to pin to a public board named AdaptlyPost, created on the account the first time it is needed. Other platforms ignore it"
                 }
               },
               "required": [
@@ -9458,7 +9462,7 @@
             },
             "minItems": 1,
             "maxItems": 20,
-            "description": "Accounts every new item is posted to, one entry per account"
+            "description": "Accounts every new item is posted to, one entry per account. A Pinterest entry can name the board its pins go to with boardId"
           },
           "postMode": {
             "type": "string",
@@ -9602,6 +9606,10 @@
                 "pageId": {
                   "type": "string",
                   "description": "The Facebook page to post to, as the pageId from list_accounts. A FACEBOOK target without it is refused with 400; other platforms ignore it"
+                },
+                "boardId": {
+                  "type": "string",
+                  "description": "PINTEREST only: the board every pin from this feed goes to, as a board id from list_pinterest_boards for this connectionId. A board from another account is refused with 400. Leave it out to pin to a public board named AdaptlyPost, created on the account the first time it is needed. Other platforms ignore it"
                 }
               },
               "required": [
@@ -9612,7 +9620,7 @@
             },
             "minItems": 1,
             "maxItems": 20,
-            "description": "Accounts every new item is posted to, one entry per account"
+            "description": "Accounts every new item is posted to, one entry per account. A Pinterest entry can name the board its pins go to with boardId"
           },
           "postMode": {
             "type": "string",

@@ -1123,6 +1123,17 @@ const linkedinConfigsField = {
     ),
 };
 
+const POST_UPDATE_CONFIG_RULE =
+  'On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST';
+
+const forPostUpdate = <Fields extends Record<string, z.ZodTypeAny>>(fields: Fields): Fields =>
+  Object.fromEntries(
+    Object.entries(fields).map(([name, schema]) => [
+      name,
+      schema.describe(`${schema.description}. ${POST_UPDATE_CONFIG_RULE}`),
+    ]),
+  ) as Fields;
+
 const createPostShape = {
   text: z
     .string()
@@ -3033,7 +3044,7 @@ export function createMcpServer(
     {
       title: 'Update Post',
       description:
-        `Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with "Cannot edit post in current state", so published posts cannot be changed; use set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. The exception is platforms: sending it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts, configs, and media untouched. youtubeConfigs is the one platform config that works without platforms: sent alone, it changes only the fields it names on the post's YouTube account (scheduleOnYouTube, playlistId, videoTitle, notifySubscribers and the rest) and keeps everything else; a connectionId the post does not publish to fails with 400 YOUTUBE_CONFIG_NOT_ON_POST. Every other platform config takes effect only together with platforms. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. ${YOUTUBE_SCHEDULE_RULE}.`,
+        `Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with "Cannot edit post in current state", so published posts cannot be changed; use set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. To change one platform's settings, send only that platform config without platforms: any platform config sent alone (pinterestConfigs, tiktokConfigs, youtubeConfigs, redditConfigs and the rest, plus twitterKeepLinks) updates only that account of the post, changes only the fields it names and keeps every other field and every other platform. A connectionId (pageId for facebookConfigs) the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST, such as PINTEREST_CONFIG_NOT_ON_POST or X_CONFIG_NOT_ON_POST. Sending platforms is for adding or removing accounts: it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts and media untouched. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: {
         id: z.string().describe('Post ID to update (DRAFT, SCHEDULED, or FAILED on every platform)'),
         text: z
@@ -3044,7 +3055,7 @@ export function createMcpServer(
           .array(PlatformType)
           .optional()
           .describe(
-            'New target platforms. Sending this replaces every target, so also resend the connection-id arrays and platform configs to keep; omit to leave targets unchanged',
+            'New target platforms, to add or remove accounts. Sending this replaces every target, so also resend the connection-id arrays and platform configs to keep. Omit it to leave targets unchanged, or to change one platform\'s settings by sending only that platform config',
           ),
         contentType: ContentType.optional().describe(
           `New content type; must match the media on the post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${DOCUMENT_POST_RULE}`,
@@ -3084,9 +3095,9 @@ export function createMcpServer(
         ...postExtrasFields,
         ...twitterKeepLinksField,
         ...connectionIdFields,
-        ...platformConfigFields,
-        ...linkedinConfigsField,
-        ...twitterConfigsField,
+        ...forPostUpdate(platformConfigFields),
+        ...forPostUpdate(linkedinConfigsField),
+        ...forPostUpdate(twitterConfigsField),
       },
       outputSchema: resultSchema(
         apiResponses.updatePost,
@@ -3607,6 +3618,12 @@ export function createMcpServer(
       .describe(
         'The Facebook page to post to, as the pageId from list_accounts. A FACEBOOK target without it is refused with 400; other platforms ignore it',
       ),
+    boardId: z
+      .string()
+      .optional()
+      .describe(
+        'PINTEREST only: the board every pin from this feed goes to, as a board id from list_pinterest_boards for this connectionId. A board from another account is refused with 400. Leave it out to pin to a public board named AdaptlyPost, created on the account the first time it is needed. Other platforms ignore it',
+      ),
   });
 
   const rssFeedSettingsFields = {
@@ -3616,7 +3633,7 @@ export function createMcpServer(
       .min(1)
       .max(20)
       .describe(
-        'Accounts every new item is posted to, one entry per account',
+        'Accounts every new item is posted to, one entry per account. A Pinterest entry can name the board its pins go to with boardId',
       ),
     postMode: RssFeedPostMode.describe(
       'DRAFT creates a draft and needs posts.draft; SCHEDULE schedules the post publishDelayMinutes after the item is found and needs posts.schedule; PUBLISH publishes it right away and needs posts.publish',
@@ -3685,7 +3702,7 @@ export function createMcpServer(
   };
 
   const RSS_FEED_RECORD =
-    'The RSS feed: id, userId (the member it posts as, whoever last saved it), name, url, siteUrl, status (ACTIVE or PAUSED), pauseReason, lastError, postMode, publishDelayMinutes, contentMode, template, aiInstructions, includeImage, twitterKeepLinks, includeKeywords, excludeKeywords, maxPostsPerCheck, checkIntervalMinutes, targets, nextCheckAt, lastCheckedAt, lastPostedAt, createdAt and updatedAt.';
+    'The RSS feed: id, userId (the member it posts as, whoever last saved it), name, url, siteUrl, status (ACTIVE or PAUSED), pauseReason, lastError, postMode, publishDelayMinutes, contentMode, template, aiInstructions, includeImage, twitterKeepLinks, includeKeywords, excludeKeywords, maxPostsPerCheck, checkIntervalMinutes, targets (a Pinterest target with a chosen board also has boardId and boardName), nextCheckAt, lastCheckedAt, lastPostedAt, createdAt and updatedAt.';
 
   tool(
     'list_rss_feeds',

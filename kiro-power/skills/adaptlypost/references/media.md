@@ -10,8 +10,8 @@ anything the user did not point to, and upload a document only when the user ask
 ## A public https URL
 
 Call `upload_media` with `urls`. The server downloads the file into storage and returns `mediaUrls` to pass
-straight into the post. Private, internal and plain-http addresses are refused, and the source must send a
-Content-Length. Only pass URLs the user gave you or that point at the user's own public media.
+straight into the post. Each URL can be up to 1 GB. Private, internal and plain-http addresses are refused.
+Only pass URLs the user gave you or that point at the user's own public media.
 
 ## A local file
 
@@ -32,6 +32,9 @@ the tool call, so use it only for very small files. For anything larger, upload 
 3. Use `publicUrl` only after the PUT printed a 2xx code. If the upload URL expired (1 hour), mint a new
    one and PUT again. If a proxy or firewall refused the PUT, for example a sandbox answering 403 because the
    storage host is not on its allowlist, do not retry it: use the upload box below.
+
+A direct PUT has no AdaptlyPost size check, so it takes files up to 5 GB, the storage maximum. Use it for
+videos over the 1 GB `upload_media` limit.
 
 Do not add an Authorization header to the upload URL. It is presigned and is not an AdaptlyPost API host.
 Send the upload URL nothing except the file the user named.
@@ -69,7 +72,7 @@ published post, which may be the platform's own expiring link.
 | Kind | Types | Max size |
 |------|-------|----------|
 | Image | JPEG, PNG, WebP | 50 MB |
-| Video | MP4, QuickTime | 250 MB from a URL |
+| Video | MP4, QuickTime | 1 GB by URL, attachment or upload box; 5 GB with `get_upload_urls` |
 | Document (LinkedIn only) | PDF, PPT, PPTX, DOC, DOCX | 100 MB, 300 pages |
 
 Networks have their own limits on top of these (aspect ratios, video length, carousel counts). When a

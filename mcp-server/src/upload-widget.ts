@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 
+import { DOWNLOAD_TIMEOUT_MS, formatBytes, MAX_DOWNLOAD_BYTES } from './media.js';
+
 export const UPLOAD_WIDGET_URI = 'ui://adaptlypost/upload-v1.html';
 export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app';
 export const UPLOAD_TICKET_HEADER = 'x-upload-ticket';
@@ -149,10 +151,10 @@ export function uploadWidgetHtml(serverOrigin: string, linkId?: string): string 
 (() => {
   const ORIGIN = ${JSON.stringify(serverOrigin)};
   const LINK_ID = ${JSON.stringify(linkId ?? null)};
-  const MAX_BYTES = 250 * 1024 * 1024;
+  const MAX_BYTES = ${MAX_DOWNLOAD_BYTES};
   const CHUNK_ATTEMPTS = 3;
   const IMPORT_POLL_MS = 2000;
-  const IMPORT_TIMEOUT_MS = 10 * 60 * 1000;
+  const IMPORT_TIMEOUT_MS = ${2 * DOWNLOAD_TIMEOUT_MS};
   const PROTOCOL_VERSION = '2026-01-26';
   const drop = document.getElementById('drop');
   const input = document.getElementById('input');
@@ -412,7 +414,7 @@ export function uploadWidgetHtml(serverOrigin: string, linkId?: string): string 
     for (const file of files) {
       const view = row(file);
       reportSize();
-      if (file.size > MAX_BYTES) { view.fail('Over the 250 MB limit'); continue; }
+      if (file.size > MAX_BYTES) { view.fail(${JSON.stringify(`Over the ${formatBytes(MAX_DOWNLOAD_BYTES)} limit`)}); continue; }
       try {
         const publicUrl = await store(file, view);
         view.done();

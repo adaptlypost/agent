@@ -10,13 +10,14 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 const MB = 1024 * 1024;
+const GB = 1024 * MB;
 export const MAX_IMAGE_BYTES = 50 * MB;
 export const MAX_DOCUMENT_BYTES = 100 * MB;
-export const MAX_DOWNLOAD_BYTES = 250 * MB;
+export const MAX_DOWNLOAD_BYTES = 1 * GB;
 export const MAX_INLINE_UPLOAD_BYTES = 30 * MB;
 export const SNIFF_BYTES = 12;
 const MAX_REDIRECTS = 3;
-const DOWNLOAD_TIMEOUT_MS = 120_000;
+export const DOWNLOAD_TIMEOUT_MS = 10 * 60 * 1000;
 const USER_AGENT = 'AdaptlyPost-MCP/1.1 (+https://adaptlypost.com)';
 
 export const EXT_BY_MIME: Record<string, string> = {
@@ -77,7 +78,7 @@ function sniffMimeType(bytes: Uint8Array, name: string): string | undefined {
 }
 
 export function formatBytes(bytes: number): string {
-  return `${(bytes / MB).toFixed(1)} MB`;
+  return bytes >= GB ? `${(bytes / GB).toFixed(1)} GB` : `${(bytes / MB).toFixed(1)} MB`;
 }
 
 function requireMediaType(head: Uint8Array, source: string, name: string): string {

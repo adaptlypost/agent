@@ -84,7 +84,7 @@ function requireMediaType(head: Uint8Array, source: string, name: string): strin
   const mimeType = sniffMimeType(head, name);
   if (!mimeType) {
     throw new Error(
-      `${source} is not a JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC or DOCX file. Its content was checked, and for Office files its extension too.`,
+      `${source} is not a JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC or DOCX file. Its content was checked, and for Office files its extension too.`
     );
   }
   return mimeType;
@@ -114,10 +114,7 @@ export function requireStreamedMedia(head: Uint8Array, fileName: string, size: n
   return mimeType;
 }
 
-export async function splitHead(
-  stream: AsyncIterable<Buffer>,
-  headBytes: number,
-): Promise<{ head: Buffer; body: Readable }> {
+export async function splitHead(stream: AsyncIterable<Buffer>, headBytes: number): Promise<{ head: Buffer; body: Readable }> {
   const iterator = stream[Symbol.asyncIterator]();
   const chunks: Buffer[] = [];
   let length = 0;
@@ -209,11 +206,7 @@ export function describeUrl(url: URL): string {
   return `${url.hostname}${url.pathname}`;
 }
 
-type LookupCallback = (
-  err: NodeJS.ErrnoException | null,
-  address: string | LookupAddress[],
-  family?: number,
-) => void;
+type LookupCallback = (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void;
 
 function publicOnlyLookup(hostname: string, options: LookupOptions, callback: LookupCallback): void {
   lookup(hostname, { ...options, all: true }, (err, addresses) => {
@@ -223,7 +216,7 @@ function publicOnlyLookup(hostname: string, options: LookupOptions, callback: Lo
         Object.assign(new Error(`${hostname} resolves to a private or reserved address, so it was not fetched.`), {
           code: 'EADDRNOTAVAIL',
         }),
-        '',
+        ''
       );
     }
     if (options.all) return callback(null, addresses);
@@ -244,7 +237,7 @@ function httpsGet(url: URL, signal: AbortSignal): Promise<IncomingMessage> {
           'User-Agent': USER_AGENT,
         },
       },
-      resolve,
+      resolve
     );
     req.on('error', reject);
     req.end();
@@ -280,12 +273,7 @@ export type MediaStream = {
   dispose: () => Promise<void>;
 };
 
-async function* exactLength(
-  head: Buffer,
-  rest: IncomingMessage,
-  declared: number,
-  source: string,
-): AsyncGenerator<Buffer> {
+async function* exactLength(head: Buffer, rest: IncomingMessage, declared: number, source: string): AsyncGenerator<Buffer> {
   let total = head.length;
   yield head;
   for await (const chunk of rest as AsyncIterable<Buffer>) {
@@ -315,7 +303,7 @@ async function* capped(head: Buffer, rest: IncomingMessage, source: string): Asy
 async function spoolToDisk(
   head: Buffer,
   rest: IncomingMessage,
-  source: string,
+  source: string
 ): Promise<{ path: string; size: number; dispose: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'adaptlypost-media-'));
   const dispose = () => rm(dir, { recursive: true, force: true });
@@ -330,11 +318,7 @@ async function spoolToDisk(
   }
 }
 
-export async function openPublicMedia(
-  sourceUrl: string,
-  fileName?: string,
-  timeoutMs: number = DOWNLOAD_TIMEOUT_MS,
-): Promise<MediaStream> {
+export async function openPublicMedia(sourceUrl: string, fileName?: string, timeoutMs: number = DOWNLOAD_TIMEOUT_MS): Promise<MediaStream> {
   const signal = AbortSignal.timeout(timeoutMs);
   let url = parsePublicUrl(sourceUrl);
 
@@ -404,10 +388,7 @@ export async function openPublicMedia(
   }
 }
 
-export async function putStream(
-  uploadUrl: string,
-  media: Pick<MediaStream, 'mimeType' | 'contentLength' | 'body'>,
-): Promise<void> {
+export async function putStream(uploadUrl: string, media: Pick<MediaStream, 'mimeType' | 'contentLength' | 'body'>): Promise<void> {
   const res = await fetch(uploadUrl, {
     method: 'PUT',
     headers: {
@@ -426,6 +407,9 @@ export async function putStream(
 
 export function fileNameFor(name: string, mimeType: string): string {
   const lastSegment = name.split('/').pop() ?? '';
-  const stem = lastSegment.replace(/\.[^.]*$/, '').replace(/[^\w.-]+/g, '-').slice(0, 80);
+  const stem = lastSegment
+    .replace(/\.[^.]*$/, '')
+    .replace(/[^\w.-]+/g, '-')
+    .slice(0, 80);
   return `${stem || 'upload'}${EXT_BY_MIME[mimeType]}`;
 }

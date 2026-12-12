@@ -62,19 +62,8 @@ import {
   withPostImages,
 } from './post-images.js';
 import { isSetupPageRequest, sendSetupPage, type SetupPageConfig } from './setup-page.js';
-import {
-  parkWebhookSecret,
-  routeWebhookSecret,
-  saveWebhookSecretFile,
-  WEBHOOK_SECRET_PATH,
-} from './webhook-secret-links.js';
-import {
-  oauthConfigFromEnv,
-  handleProtectedResourceMetadata,
-  sendUnauthorized,
-  looksLikeJwt,
-  verifyOauthJwt,
-} from './oauth.js';
+import { parkWebhookSecret, routeWebhookSecret, saveWebhookSecretFile, WEBHOOK_SECRET_PATH } from './webhook-secret-links.js';
+import { oauthConfigFromEnv, handleProtectedResourceMetadata, sendUnauthorized, looksLikeJwt, verifyOauthJwt } from './oauth.js';
 
 const SERVER_VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -85,17 +74,14 @@ const SERVER_VERSION: string = JSON.parse(readFileSync(new URL('../package.json'
 const isHttpMode = process.argv.includes('--http');
 const HTTP_PORT = parseInt(process.env.PORT ?? '3100', 10);
 
-const API_BASE_URL =
-  process.env.ADAPTLYPOST_API_URL ?? 'https://post.adaptlypost.com/post/api/v1';
+const API_BASE_URL = process.env.ADAPTLYPOST_API_URL ?? 'https://post.adaptlypost.com/post/api/v1';
 const API_TOKEN = process.env.ADAPTLYPOST_API_TOKEN ?? '';
 
 const api = new RestClient(API_BASE_URL, API_TOKEN);
 
 const PUBLIC_ORIGIN = process.env.MCP_PUBLIC_ORIGIN ?? 'https://mcp.adaptlypost.com';
 const UPLOAD_ENDPOINT = `${PUBLIC_ORIGIN}/upload`;
-const STORAGE_UPLOAD_ORIGIN =
-  process.env.MCP_STORAGE_UPLOAD_ORIGIN ??
-  'https://115277785c6cd0d18a87bc78d295c5a5.eu.r2.cloudflarestorage.com';
+const STORAGE_UPLOAD_ORIGIN = process.env.MCP_STORAGE_UPLOAD_ORIGIN ?? 'https://115277785c6cd0d18a87bc78d295c5a5.eu.r2.cloudflarestorage.com';
 
 const oauthConfig = oauthConfigFromEnv({
   resourceUrl: 'https://mcp.adaptlypost.com/mcp',
@@ -125,32 +111,13 @@ const CaptionPlatform = z.enum([
 
 const PlatformType = z.enum([...CaptionPlatform.options, 'TELEGRAM', 'MANUAL']);
 
-const FirstCommentPlatform = z.enum([
-  'LINKEDIN',
-  'TWITTER',
-  'THREADS',
-  'BLUESKY',
-  'MASTODON',
-  'YOUTUBE',
-  'FACEBOOK',
-  'INSTAGRAM',
-]);
+const FirstCommentPlatform = z.enum(['LINKEDIN', 'TWITTER', 'THREADS', 'BLUESKY', 'MASTODON', 'YOUTUBE', 'FACEBOOK', 'INSTAGRAM']);
 
 const ThreadReplyPlatform = z.enum(['TWITTER', 'THREADS', 'BLUESKY', 'MASTODON']);
 
 const ThumbnailPlatform = z.enum(['YOUTUBE', 'FACEBOOK', 'LINKEDIN', 'TELEGRAM', 'INSTAGRAM', 'PINTEREST', 'TIKTOK']);
 
-const RssFeedPlatform = z.enum([
-  'FACEBOOK',
-  'INSTAGRAM',
-  'THREADS',
-  'TWITTER',
-  'BLUESKY',
-  'LINKEDIN',
-  'MASTODON',
-  'TELEGRAM',
-  'GOOGLE_BUSINESS',
-]);
+const RssFeedPlatform = z.enum(['FACEBOOK', 'INSTAGRAM', 'THREADS', 'TWITTER', 'BLUESKY', 'LINKEDIN', 'MASTODON', 'TELEGRAM', 'GOOGLE_BUSINESS']);
 
 const RssFeedPostMode = z.enum(['DRAFT', 'SCHEDULE', 'PUBLISH']);
 
@@ -166,15 +133,7 @@ const ContentType = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'CAROUSEL', 'DOCUMENT']);
 
 const BulkContentType = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'CAROUSEL']);
 
-const UploadMimeType = z.enum([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-  'video/mp4',
-  'video/quicktime',
-  ...DOCUMENT_MIME_TYPES,
-]);
+const UploadMimeType = z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime', ...DOCUMENT_MIME_TYPES]);
 
 const ImageAspectRatio = z.enum(['1:1', '16:9', '9:16', '3:2', '2:3', '4:5', '5:4', '21:9', '9:21']);
 
@@ -182,11 +141,10 @@ const ImageModel = z.enum(['standard', 'premium']);
 
 const ImageQuality = z.enum(['LOW', 'MEDIUM', 'HIGH']);
 
-const AI_PERMISSION_RULE =
-  'Needs the ai.generate permission, which Admin, Editor and Contributor hold and Viewer does not (403 permission_denied).';
+const AI_PERMISSION_RULE = 'Needs the ai.generate permission, which Admin, Editor and Contributor hold and Viewer does not (403 permission_denied).';
 
 const CAPTION_CREDIT_RULE =
-  'Each call spends 2 of the member\'s AI credits (the member who signed in or created the key), refunded if generation fails, unless the member has their own AI provider key connected in AdaptlyPost. With no credits left the call fails: explain that generation is unavailable with the current credit balance and do not retry automatically.';
+  "Each call spends 2 of the member's AI credits (the member who signed in or created the key), refunded if generation fails, unless the member has their own AI provider key connected in AdaptlyPost. With no credits left the call fails: explain that generation is unavailable with the current credit balance and do not retry automatically.";
 
 const DOCUMENT_POST_RULE =
   'DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs';
@@ -194,8 +152,7 @@ const DOCUMENT_POST_RULE =
 const CAROUSEL_RULE =
   'CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE has no carousel. Give a platform with a lower limit its own items through platformMedia';
 
-const GOOGLE_BUSINESS_RULE =
-  'GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters';
+const GOOGLE_BUSINESS_RULE = 'GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters';
 
 const TELEGRAM_RULE =
   'TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media';
@@ -215,30 +172,13 @@ const ALT_TEXT_RULE =
 const LABEL_IDS_RULE =
   'Label IDs from list_labels to put on the post, for example one label per brand. Max 10. An ID that is not a label of the workspace returns 400. Labels organise posts inside AdaptlyPost and are never sent to a platform';
 
-const PostStatus = z.enum([
-  'AWAITING_MANUAL',
-  'COMPLETED',
-  'DRAFT',
-  'FAILED',
-  'PARTIAL_FAILURE',
-  'PENDING',
-  'PUBLISHING',
-  'SCHEDULED',
-]);
+const PostStatus = z.enum(['AWAITING_MANUAL', 'COMPLETED', 'DRAFT', 'FAILED', 'PARTIAL_FAILURE', 'PENDING', 'PUBLISHING', 'SCHEDULED']);
 
 const PostSortOrder = z.enum(['NEWEST', 'OLDEST']);
 
 const RecurrenceFrequency = z.enum(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']);
 
-const Weekday = z.enum([
-  'MONDAY',
-  'TUESDAY',
-  'WEDNESDAY',
-  'THURSDAY',
-  'FRIDAY',
-  'SATURDAY',
-  'SUNDAY',
-]);
+const Weekday = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
 
 const RecurringPostStatus = z.enum(['ACTIVE', 'PAUSED', 'ENDED']);
 
@@ -278,26 +218,11 @@ const InvitationCreditAllowance = z.discriminatedUnion('mode', [
   }),
   z.object({
     mode: z.literal('FIXED'),
-    balance: z
-      .number()
-      .int()
-      .min(0)
-      .max(100000)
-      .describe('AI credits the member may spend in total; it moves only when topped up or spent'),
+    balance: z.number().int().min(0).max(100000).describe('AI credits the member may spend in total; it moves only when topped up or spent'),
   }),
 ]);
 
-const AnalyticsSortMetric = z.enum([
-  'VIEWS',
-  'LIKES',
-  'COMMENTS',
-  'SHARES',
-  'SAVES',
-  'CLICKS',
-  'IMPRESSIONS',
-  'ENGAGEMENT_RATE',
-  'PUBLISHED_AT',
-]);
+const AnalyticsSortMetric = z.enum(['VIEWS', 'LIKES', 'COMMENTS', 'SHARES', 'SAVES', 'CLICKS', 'IMPRESSIONS', 'ENGAGEMENT_RATE', 'PUBLISHED_AT']);
 
 // ---------------------------------------------------------------------------
 // Platform config schemas
@@ -309,65 +234,32 @@ const TikTokConfigSchema = z.object({
     .string()
     .max(90)
     .optional()
-    .describe(
-      'On a photo post, the title shown above the description. On a video, sent as the caption only when caption is empty',
-    ),
+    .describe('On a photo post, the title shown above the description. On a video, sent as the caption only when caption is empty'),
   caption: z
     .string()
     .max(4000)
     .optional()
     .describe(
-      "TikTok-specific caption, used instead of the post text. TikTok caps it at 2200 characters on a video; on a photo or photo carousel post it is the description and can use the full length. Falls back to title, then to the post text. A video sent with sendAsDraft can reach the TikTok inbox without it, because TikTok's inbox upload takes no caption",
+      "TikTok-specific caption, used instead of the post text. TikTok caps it at 2200 characters on a video; on a photo or photo carousel post it is the description and can use the full length. Falls back to title, then to the post text. A video sent with sendAsDraft can reach the TikTok inbox without it, because TikTok's inbox upload takes no caption"
     ),
   privacyLevel: z
-    .enum([
-      'PUBLIC_TO_EVERYONE',
-      'MUTUAL_FOLLOW_FRIENDS',
-      'FOLLOWER_OF_CREATOR',
-      'SELF_ONLY',
-    ])
-    .describe(
-      'Who can see the TikTok post: everyone, mutual followers, followers of the creator, or only the creator (SELF_ONLY)',
-    ),
+    .enum(['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'])
+    .describe('Who can see the TikTok post: everyone, mutual followers, followers of the creator, or only the creator (SELF_ONLY)'),
   allowComments: z.boolean().optional().describe('Allow comments on the TikTok post'),
   allowDuet: z.boolean().optional().describe('Allow other users to Duet this video'),
   allowStitch: z.boolean().optional().describe('Allow other users to Stitch this video'),
-  sendAsDraft: z
-    .boolean()
-    .optional()
-    .describe(
-      'Save as TikTok draft so the user can add trending sounds before publishing',
-    ),
-  aiGenerated: z
-    .boolean()
-    .optional()
-    .describe('Label content as AI-generated'),
+  sendAsDraft: z.boolean().optional().describe('Save as TikTok draft so the user can add trending sounds before publishing'),
+  aiGenerated: z.boolean().optional().describe('Label content as AI-generated'),
   brandedContent: z.boolean().optional().describe('Disclose as branded content (paid partnership)'),
   brandedContentOwnBrand: z.boolean().optional().describe('Disclose as promoting your own brand'),
-  autoAddMusic: z
-    .boolean()
-    .optional()
-    .describe('Let TikTok auto-add music to the video'),
+  autoAddMusic: z.boolean().optional().describe('Let TikTok auto-add music to the video'),
 });
 
 const YouTubeConfigSchema = z.object({
-  connectionId: z
-    .string()
-    .describe('YouTube connection ID from list_accounts'),
-  postType: z
-    .enum(['VIDEO', 'SHORTS'])
-    .optional()
-    .describe('VIDEO for long-form, SHORTS for YouTube Shorts'),
-  videoTitle: z
-    .string()
-    .max(100)
-    .optional()
-    .describe('Title of the YouTube video'),
-  tags: z
-    .array(z.string())
-    .max(20)
-    .optional()
-    .describe('Keyword tags stored on the YouTube video'),
+  connectionId: z.string().describe('YouTube connection ID from list_accounts'),
+  postType: z.enum(['VIDEO', 'SHORTS']).optional().describe('VIDEO for long-form, SHORTS for YouTube Shorts'),
+  videoTitle: z.string().max(100).optional().describe('Title of the YouTube video'),
+  tags: z.array(z.string()).max(20).optional().describe('Keyword tags stored on the YouTube video'),
   privacyStatus: z
     .enum(['public', 'private', 'unlisted'])
     .optional()
@@ -375,14 +267,13 @@ const YouTubeConfigSchema = z.object({
   license: z
     .enum(['youtube', 'creativeCommon'])
     .optional()
-    .describe('youtube is the standard YouTube license; creativeCommon publishes the video under Creative Commons Attribution so others may reuse it'),
+    .describe(
+      'youtube is the standard YouTube license; creativeCommon publishes the video under Creative Commons Attribution so others may reuse it'
+    ),
   notifySubscribers: z.boolean().optional().describe('Notify channel subscribers about the upload'),
   allowEmbedding: z.boolean().optional().describe('Allow embedding the video on other sites'),
   madeForKids: z.boolean().optional().describe('Mark the video as made for kids (COPPA)'),
-  categoryId: z
-    .string()
-    .optional()
-    .describe('Numeric YouTube video category id, as a string, such as "22" for People & Blogs'),
+  categoryId: z.string().optional().describe('Numeric YouTube video category id, as a string, such as "22" for People & Blogs'),
   playlistId: z
     .string()
     .optional()
@@ -394,19 +285,19 @@ const YouTubeConfigSchema = z.object({
     .nullable()
     .optional()
     .describe(
-      'Language spoken in the video\'s original audio, as a BCP-47 tag such as en, pt-BR or es-419, so YouTube does not treat it as another language. null clears a saved value. It does not turn off YouTube\'s automatic dubbing',
+      "Language spoken in the video's original audio, as a BCP-47 tag such as en, pt-BR or es-419, so YouTube does not treat it as another language. null clears a saved value. It does not turn off YouTube's automatic dubbing"
     ),
   aiGenerated: z
     .boolean()
     .optional()
     .describe(
-      'Disclose altered or synthetic content, such as an AI voice, an AI avatar or realistic footage that was generated or edited. YouTube shows its "Altered or synthetic content" label on the video. Omit it or send false for no label',
+      'Disclose altered or synthetic content, such as an AI voice, an AI avatar or realistic footage that was generated or edited. YouTube shows its "Altered or synthetic content" label on the video. Omit it or send false for no label'
     ),
   scheduleOnYouTube: z
     .boolean()
     .optional()
     .describe(
-      'Upload the video 48 hours before scheduledAt (at once when scheduledAt is closer), as a private video that YouTube publishes itself at scheduledAt, so the user can set up a Test & Compare (thumbnail and title A/B test) in YouTube Studio before it goes public. privacyStatus must be public or omitted (400 YOUTUBE_SCHEDULE_REQUIRES_PUBLIC), and a recurring post is refused (400 YOUTUBE_SCHEDULE_NOT_RECURRING). With a scheduledAt less than 15 minutes ahead the video uploads at scheduledAt as usual. To turn it on for a post that is already scheduled, call update_post with only id and youtubeConfigs [{ connectionId, scheduleOnYouTube: true }]. Once the video is on YouTube (youtubeScheduledVideoId is set on the platform), the post cannot be updated, unscheduled or published early (409 SCHEDULED_ON_YOUTUBE); the user edits it in YouTube Studio, or deletes the post and schedules it again. Deleting it before scheduledAt also deletes the video from YouTube',
+      'Upload the video 48 hours before scheduledAt (at once when scheduledAt is closer), as a private video that YouTube publishes itself at scheduledAt, so the user can set up a Test & Compare (thumbnail and title A/B test) in YouTube Studio before it goes public. privacyStatus must be public or omitted (400 YOUTUBE_SCHEDULE_REQUIRES_PUBLIC), and a recurring post is refused (400 YOUTUBE_SCHEDULE_NOT_RECURRING). With a scheduledAt less than 15 minutes ahead the video uploads at scheduledAt as usual. To turn it on for a post that is already scheduled, call update_post with only id and youtubeConfigs [{ connectionId, scheduleOnYouTube: true }]. Once the video is on YouTube (youtubeScheduledVideoId is set on the platform), the post cannot be updated, unscheduled or published early (409 SCHEDULED_ON_YOUTUBE); the user edits it in YouTube Studio, or deletes the post and schedules it again. Deleting it before scheduledAt also deletes the video from YouTube'
     ),
 });
 
@@ -431,36 +322,34 @@ const InstagramAudioSchema = z.object({
 });
 
 const InstagramConfigSchema = z.object({
-  connectionId: z
-    .string()
-    .describe('Instagram connection ID from list_accounts'),
+  connectionId: z.string().describe('Instagram connection ID from list_accounts'),
   postType: z
     .enum(['FEED', 'REEL', 'STORY'])
     .optional()
     .describe(
-      'Where the post goes: FEED works with every content type, REEL needs contentType VIDEO, STORY needs IMAGE, VIDEO or CAROUSEL (a CAROUSEL story publishes each media item as its own story, in order). Any other combination is refused with 400',
+      'Where the post goes: FEED works with every content type, REEL needs contentType VIDEO, STORY needs IMAGE, VIDEO or CAROUSEL (a CAROUSEL story publishes each media item as its own story, in order). Any other combination is refused with 400'
     ),
   shareToStory: z
     .boolean()
     .optional()
     .describe(
-      'Also publish the same media as a story on this account, next to the FEED or REEL post. The story shows as its own entry in platforms with postType STORY, so it succeeds, fails and retries on its own. It skips the caption, first comment, cover, collaborators, trial and audio, needs IMAGE, VIDEO or CAROUSEL, and a video must fit the story length limit (60 seconds). Ignored when postType is STORY',
+      'Also publish the same media as a story on this account, next to the FEED or REEL post. The story shows as its own entry in platforms with postType STORY, so it succeeds, fails and retries on its own. It skips the caption, first comment, cover, collaborators, trial and audio, needs IMAGE, VIDEO or CAROUSEL, and a video must fit the story length limit (60 seconds). Ignored when postType is STORY'
     ),
   collaborators: z
     .array(z.string().regex(/^@?[A-Za-z0-9._]{1,30}$/))
     .max(3)
     .optional()
     .describe(
-      'Instagram usernames invited as collaborators (Instagram Collab). A leading @ is stripped and duplicates are dropped. Works on feed images, carousels and reels; a story or a trial reel with collaborators is refused with 400. Each collaborator gets an invite in Instagram and must accept it before the post shows on their profile',
+      'Instagram usernames invited as collaborators (Instagram Collab). A leading @ is stripped and duplicates are dropped. Works on feed images, carousels and reels; a story or a trial reel with collaborators is refused with 400. Each collaborator gets an invite in Instagram and must accept it before the post shows on their profile'
     ),
   audio: InstagramAudioSchema.optional().describe(
-    "Music or an original sound from Instagram's audio library, added to the Reel when it is published. Needs contentType VIDEO and a postType other than STORY, and only works for accounts with supportsInstagramAudio: true in list_accounts (connected through Facebook). Find ids with search_instagram_audio",
+    "Music or an original sound from Instagram's audio library, added to the Reel when it is published. Needs contentType VIDEO and a postType other than STORY, and only works for accounts with supportsInstagramAudio: true in list_accounts (connected through Facebook). Find ids with search_instagram_audio"
   ),
   trialGraduation: z
     .enum(['MANUAL', 'SS_PERFORMANCE'])
     .optional()
     .describe(
-      "Publish a video reel as a trial reel: Instagram shows it to non-followers first and keeps it off followers' feeds and the profile grid until it is shared. MANUAL means the account owner shares it from the Instagram app; SS_PERFORMANCE means Instagram shares it if it performs well. Only for a single video posted as a reel or feed video, never a story, image or carousel (400 otherwise). Needs a professional account Instagram has enabled for trial reels; otherwise that platform fails with a message saying so",
+      "Publish a video reel as a trial reel: Instagram shows it to non-followers first and keeps it off followers' feeds and the profile grid until it is shared. MANUAL means the account owner shares it from the Instagram app; SS_PERFORMANCE means Instagram shares it if it performs well. Only for a single video posted as a reel or feed video, never a story, image or carousel (400 otherwise). Needs a professional account Instagram has enabled for trial reels; otherwise that platform fails with a message saying so"
     ),
   userTags: z
     .array(
@@ -469,30 +358,20 @@ const InstagramConfigSchema = z.object({
           .string()
           .regex(/^@?[A-Za-z0-9._]{1,30}$/)
           .describe('The public Instagram username to tag'),
-        x: z
-          .number()
-          .min(0)
-          .max(1)
-          .optional()
-          .describe('Horizontal position of the tag as a fraction of the image width, where 0 is the left edge'),
-        y: z
-          .number()
-          .min(0)
-          .max(1)
-          .optional()
-          .describe('Vertical position of the tag as a fraction of the image height, where 0 is the top edge'),
-      }),
+        x: z.number().min(0).max(1).optional().describe('Horizontal position of the tag as a fraction of the image width, where 0 is the left edge'),
+        y: z.number().min(0).max(1).optional().describe('Vertical position of the tag as a fraction of the image height, where 0 is the top edge'),
+      })
     )
     .max(20)
     .optional()
     .describe(
-      'Public Instagram accounts tagged in the media. Works on a single image, a single video (published as a Reel) or a single story; a carousel or several stories with tags is refused with 400. On a feed image every tag needs x and y; on a story they are optional, and on a video they are ignored because the person is tagged on the video as a whole. A leading @ is stripped and a repeated username keeps its first entry. If Instagram refuses a tag because the account is private or does not exist, the post goes out without its tags and instagramUntaggedUsernames in get_post lists the refused usernames',
+      'Public Instagram accounts tagged in the media. Works on a single image, a single video (published as a Reel) or a single story; a carousel or several stories with tags is refused with 400. On a feed image every tag needs x and y; on a story they are optional, and on a video they are ignored because the person is tagged on the video as a whole. A leading @ is stripped and a repeated username keeps its first entry. If Instagram refuses a tag because the account is private or does not exist, the post goes out without its tags and instagramUntaggedUsernames in get_post lists the refused usernames'
     ),
   aiGenerated: z
     .boolean()
     .optional()
     .describe(
-      'Disclose that the post was made or edited with AI. Instagram shows its "AI info" label on the post. Works on images, carousels, reels and stories, and a story made with shareToStory carries the label too. Omit it or send false for no label',
+      'Disclose that the post was made or edited with AI. Instagram shows its "AI info" label on the post. Works on images, carousels, reels and stories, and a story made with shareToStory carries the label too. Omit it or send false for no label'
     ),
 });
 
@@ -502,58 +381,50 @@ const FacebookConfigSchema = z.object({
     .enum(['FEED', 'REEL', 'STORY'])
     .optional()
     .describe(
-      'Where the post goes: FEED works with every content type, REEL needs contentType VIDEO, STORY needs IMAGE, VIDEO or CAROUSEL (a CAROUSEL story publishes each media item as its own story, in order). Any other combination is refused with 400',
+      'Where the post goes: FEED works with every content type, REEL needs contentType VIDEO, STORY needs IMAGE, VIDEO or CAROUSEL (a CAROUSEL story publishes each media item as its own story, in order). Any other combination is refused with 400'
     ),
   shareToStory: z
     .boolean()
     .optional()
     .describe(
-      'Also publish the same media as a story on this page, next to the FEED or REEL post. The story shows as its own entry in platforms with postType STORY, so it succeeds, fails and retries on its own. It skips the caption, video title and text background, needs IMAGE, VIDEO or CAROUSEL, and a video must fit the story length limit (60 seconds). Ignored when postType is STORY',
+      'Also publish the same media as a story on this page, next to the FEED or REEL post. The story shows as its own entry in platforms with postType STORY, so it succeeds, fails and retries on its own. It skips the caption, video title and text background, needs IMAGE, VIDEO or CAROUSEL, and a video must fit the story length limit (60 seconds). Ignored when postType is STORY'
     ),
-  videoTitle: z
-    .string()
-    .max(255)
-    .optional()
-    .describe('Title shown on the Facebook video'),
+  videoTitle: z.string().max(255).optional().describe('Title shown on the Facebook video'),
   textFormatPresetId: z
     .string()
     .regex(/^\d{1,20}$/)
     .optional()
     .describe(
-      "Facebook's id for a colored text background (for example 106018623298955 is solid purple, 249307305544279 is a red to blue gradient). Only for contentType TEXT posts with no media and text up to 130 characters; anything else is refused with 400. Links in the text show without a preview. If Facebook refuses the background, the post goes out as plain text",
+      "Facebook's id for a colored text background (for example 106018623298955 is solid purple, 249307305544279 is a red to blue gradient). Only for contentType TEXT posts with no media and text up to 130 characters; anything else is refused with 400. Links in the text show without a preview. If Facebook refuses the background, the post goes out as plain text"
     ),
   imageLayout: z
     .enum(['GRID', 'CAROUSEL'])
     .optional()
     .describe(
-      'How a post with several images shows on Facebook. GRID is a photo grid. CAROUSEL is a swipeable carousel where each image is a card with its own link, and needs 2 to 5 images, no videos, postType FEED and one carouselCards entry per image; anything else is refused with 400',
+      'How a post with several images shows on Facebook. GRID is a photo grid. CAROUSEL is a swipeable carousel where each image is a card with its own link, and needs 2 to 5 images, no videos, postType FEED and one carouselCards entry per image; anything else is refused with 400'
     ),
   carouselCards: z
     .array(
       z.object({
         link: z.string().max(2048).describe('The http or https URL the card opens'),
-        title: z
-          .string()
-          .max(100)
-          .optional()
-          .describe("The card's headline. Without it Facebook uses the linked page's title"),
+        title: z.string().max(100).optional().describe("The card's headline. Without it Facebook uses the linked page's title"),
         description: z
           .string()
           .max(200)
           .optional()
           .describe('The line under the headline, such as a price or the domain. Without it Facebook uses the linked page'),
-      }),
+      })
     )
     .max(5)
     .optional()
     .describe(
-      'One card per image, in the same order as the media, used when imageLayout is CAROUSEL. Facebook only shows your image, title and description on a card whose link points to a website the Page owns; for any other link the post fails with the error Facebook returns',
+      'One card per image, in the same order as the media, used when imageLayout is CAROUSEL. Facebook only shows your image, title and description on a card whose link points to a website the Page owns; for any other link the post fails with the error Facebook returns'
     ),
   aiGenerated: z
     .boolean()
     .optional()
     .describe(
-      'Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every contentType VIDEO post, whatever its postType (Facebook publishes every video as a reel, and a video story carries the label too), and on IMAGE and CAROUSEL posts that are not stories, which get the label from an edit sent right after they publish. Text posts and photo stories are rejected with a 400. Omit it or send false for no label',
+      'Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every contentType VIDEO post, whatever its postType (Facebook publishes every video as a reel, and a video story carries the label too), and on IMAGE and CAROUSEL posts that are not stories, which get the label from an edit sent right after they publish. Text posts and photo stories are rejected with a 400. Omit it or send false for no label'
     ),
   link: z
     .string()
@@ -561,7 +432,7 @@ const FacebookConfigSchema = z.object({
     .max(2048)
     .optional()
     .describe(
-      "Destination URL for a link card; the caption is posted as-is. Facebook builds the card from the page's Open Graph image, title and description, and the whole card opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for contentType TEXT posts with no media; anything else is refused with 400 LINK_CARD_TEXT_ONLY, and a private or internal address with 400 LINK_CARD_NOT_PUBLIC. Takes precedence over textFormatPresetId. If Facebook refuses the card, the post goes out as plain text with the URL after the caption",
+      "Destination URL for a link card; the caption is posted as-is. Facebook builds the card from the page's Open Graph image, title and description, and the whole card opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for contentType TEXT posts with no media; anything else is refused with 400 LINK_CARD_TEXT_ONLY, and a private or internal address with 400 LINK_CARD_NOT_PUBLIC. Takes precedence over textFormatPresetId. If Facebook refuses the card, the post goes out as plain text with the URL after the caption"
     ),
 });
 
@@ -571,15 +442,13 @@ const LinkedInConfigSchema = z.object({
     .string()
     .max(100)
     .optional()
-    .describe(
-      'Title LinkedIn shows on a DOCUMENT post. Defaults to the file name; ignored for other content types',
-    ),
+    .describe('Title LinkedIn shows on a DOCUMENT post. Defaults to the file name; ignored for other content types'),
   reshareOf: z
     .string()
     .max(500)
     .optional()
     .describe(
-      'Reshare this LinkedIn post from the account, with the post text as the commentary. Takes a urn:li:share: or urn:li:ugcPost: URN, such as the platformPostId from list_post_results, or a LinkedIn post link of the form https://www.linkedin.com/feed/update/<urn>, which is also the link inside a post\'s Embed code. urn:li:activity: links are refused because LinkedIn cannot reshare them through its API. Media on the post is not attached on this account',
+      "Reshare this LinkedIn post from the account, with the post text as the commentary. Takes a urn:li:share: or urn:li:ugcPost: URN, such as the platformPostId from list_post_results, or a LinkedIn post link of the form https://www.linkedin.com/feed/update/<urn>, which is also the link inside a post's Embed code. urn:li:activity: links are refused because LinkedIn cannot reshare them through its API. Media on the post is not attached on this account"
     ),
   link: z
     .string()
@@ -587,7 +456,7 @@ const LinkedInConfigSchema = z.object({
     .max(2048)
     .optional()
     .describe(
-      "Destination URL for a link card; the caption is posted as-is. The card takes the title, description and image from the page's Open Graph tags and opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for contentType TEXT posts with no media; anything else is refused with 400 LINK_CARD_TEXT_ONLY, and a private or internal address with 400 LINK_CARD_NOT_PUBLIC. Ignored when reshareOf is set. If the page has no title or LinkedIn refuses the card, the post goes out as plain text with the URL after the caption",
+      "Destination URL for a link card; the caption is posted as-is. The card takes the title, description and image from the page's Open Graph tags and opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for contentType TEXT posts with no media; anything else is refused with 400 LINK_CARD_TEXT_ONLY, and a private or internal address with 400 LINK_CARD_NOT_PUBLIC. Ignored when reshareOf is set. If the page has no title or LinkedIn refuses the card, the post goes out as plain text with the URL after the caption"
     ),
 });
 
@@ -598,13 +467,13 @@ const TwitterConfigSchema = z.object({
     .max(200)
     .optional()
     .describe(
-      "Quote one of this account's own X posts, with the post text as the commentary. Takes a post link such as https://x.com/<handle>/status/<id> or the post's numeric id, such as the platformPostId from list_post_results. X only lets an account quote posts it wrote or posts that mention it: a link naming another handle is refused with 400, and any other post fails when it publishes. Needs text, and media on the post is not attached on this account. Costs the same as any X post",
+      "Quote one of this account's own X posts, with the post text as the commentary. Takes a post link such as https://x.com/<handle>/status/<id> or the post's numeric id, such as the platformPostId from list_post_results. X only lets an account quote posts it wrote or posts that mention it: a link naming another handle is refused with 400, and any other post fails when it publishes. Needs text, and media on the post is not attached on this account. Costs the same as any X post"
     ),
   aiGenerated: z
     .boolean()
     .optional()
     .describe(
-      'Disclose that the post contains AI-generated media. Sets made_with_ai on the X post, and X labels it. Omit it or send false for no label',
+      'Disclose that the post contains AI-generated media. Sets made_with_ai on the X post, and X labels it. Omit it or send false for no label'
     ),
 });
 
@@ -614,7 +483,7 @@ const ThreadsConfigSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'Disclose that the post contains AI-generated content. Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label',
+      'Disclose that the post contains AI-generated content. Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send false for no label'
     ),
   topicTag: z
     .string()
@@ -624,62 +493,55 @@ const ThreadsConfigSchema = z.object({
     .regex(/^[^.&]+$/)
     .optional()
     .describe(
-      "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it",
+      "Topic of the Threads post, sent to Threads as topic_tag. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (.) or ampersands (&). One topic per post; thread replies don't carry it"
     ),
 });
 
 const TumblrConfigSchema = z.object({
   connectionId: z.string().describe('Tumblr blog account id from list_accounts'),
   tags: z
-    .array(z.string().max(140).regex(/^[^,]+$/))
+    .array(
+      z
+        .string()
+        .max(140)
+        .regex(/^[^,]+$/)
+    )
     .max(30)
     .optional()
-    .describe(
-      'Tags shown on the Tumblr post. A leading # is stripped and duplicates are dropped, ignoring case',
-    ),
+    .describe('Tags shown on the Tumblr post. A leading # is stripped and duplicates are dropped, ignoring case'),
   title: z.string().max(4096).optional().describe('Shown as a heading above the media and the text'),
   sourceUrl: z.string().max(2048).optional().describe('Shown as the source link of the post'),
 });
 
 const WordPressConfigSchema = z.object({
   connectionId: z.string().describe('WordPress site account id from list_accounts'),
-  title: z
-    .string()
-    .max(300)
-    .optional()
-    .describe('Post title. Defaults to the first line of the text, cut to 100 characters'),
+  title: z.string().max(300).optional().describe('Post title. Defaults to the first line of the text, cut to 100 characters'),
   excerpt: z.string().max(1000).optional().describe('Summary WordPress shows in post lists and feeds'),
   categoryIds: z
     .array(z.number().int().min(1))
     .max(50)
     .optional()
-    .describe(
-      "Category ids from list_wordpress_categories for this site. Omitted, WordPress files the post under the site's default category",
-    ),
+    .describe("Category ids from list_wordpress_categories for this site. Omitted, WordPress files the post under the site's default category"),
   tags: z
     .array(z.string().max(100))
     .max(50)
     .optional()
-    .describe(
-      'WordPress tag names. A tag the site does not have yet is created when the WordPress user may manage tags, and skipped otherwise',
-    ),
+    .describe('WordPress tag names. A tag the site does not have yet is created when the WordPress user may manage tags, and skipped otherwise'),
   status: z
     .enum(['PUBLISH', 'DRAFT', 'PENDING'])
     .optional()
     .describe(
-      "What the post becomes on the site at the post's time. PUBLISH (default) publishes it live. DRAFT leaves a WordPress draft the user finishes and publishes or schedules in WordPress. PENDING submits it for review (Pending Review). Unrelated to saveAsDraft: the post must still be published or scheduled to reach the site. For DRAFT and PENDING the post's postUrl opens it in the WordPress editor",
+      "What the post becomes on the site at the post's time. PUBLISH (default) publishes it live. DRAFT leaves a WordPress draft the user finishes and publishes or schedules in WordPress. PENDING submits it for review (Pending Review). Unrelated to saveAsDraft: the post must still be published or scheduled to reach the site. For DRAFT and PENDING the post's postUrl opens it in the WordPress editor"
     ),
 });
 
 const PinterestConfigSchema = z.object({
-  connectionId: z
-    .string()
-    .describe('Pinterest connection ID from list_accounts'),
+  connectionId: z.string().describe('Pinterest connection ID from list_accounts'),
   boardId: z
     .string()
     .optional()
     .describe(
-      'Board id from list_pinterest_boards. Leave out boardId and boardName to pin to a public board named AdaptlyPost, created on the account the first time it is needed',
+      'Board id from list_pinterest_boards. Leave out boardId and boardName to pin to a public board named AdaptlyPost, created on the account the first time it is needed'
     ),
   boardName: z
     .string()
@@ -687,14 +549,14 @@ const PinterestConfigSchema = z.object({
     .max(180)
     .optional()
     .describe(
-      "The board's name, instead of boardId; never send both. Matched against this account's boards, exact first, then case-insensitive. A name no board has, or one several boards share, fails with 400 and never falls back to another board",
+      "The board's name, instead of boardId; never send both. Matched against this account's boards, exact first, then case-insensitive. A name no board has, or one several boards share, fails with 400 and never falls back to another board"
     ),
   boardSectionId: z
     .string()
     .min(1)
     .optional()
     .describe(
-      'A section id of the chosen board, to pin into that section. Needs boardId or boardName. Leave out boardSectionId and boardSectionName to pin to the board itself',
+      'A section id of the chosen board, to pin into that section. Needs boardId or boardName. Leave out boardSectionId and boardSectionName to pin to the board itself'
     ),
   boardSectionName: z
     .string()
@@ -702,7 +564,7 @@ const PinterestConfigSchema = z.object({
     .max(180)
     .optional()
     .describe(
-      "The name of one of the chosen board's sections, instead of boardSectionId; never send both. Matched exact first, then case-insensitive. Fails with 400 when no section has the name, when several do (the message lists their ids), or when no board is given. No tool lists sections, so ask the user for the name",
+      "The name of one of the chosen board's sections, instead of boardSectionId; never send both. Matched exact first, then case-insensitive. Fails with 400 when no section has the name, when several do (the message lists their ids), or when no board is given. No tool lists sections, so ask the user for the name"
     ),
   title: z.string().max(100).optional().describe('Title shown on the pin'),
   link: z.string().optional().describe('Destination URL for the pin'),
@@ -710,13 +572,13 @@ const PinterestConfigSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'Disclose that the Pin was made or modified with AI. Sends Pinterest the AI_MODIFIED disclosure, which shows an "AI modified" label on the Pin. Works on image, video and carousel Pins. Omit it or send false for no label',
+      'Disclose that the Pin was made or modified with AI. Sends Pinterest the AI_MODIFIED disclosure, which shows an "AI modified" label on the Pin. Works on image, video and carousel Pins. Omit it or send false for no label'
     ),
   aiGeneratedPerson: z
     .boolean()
     .optional()
     .describe(
-      'Disclose that the Pin shows a person generated with AI. Sends Pinterest the SYNTHETIC_PERFORMER disclosure, next to AI_MODIFIED when aiGenerated is also set. Works on image, video and carousel Pins. Omit it or send false for no disclosure',
+      'Disclose that the Pin shows a person generated with AI. Sends Pinterest the SYNTHETIC_PERFORMER disclosure, next to AI_MODIFIED when aiGenerated is also set. Works on image, video and carousel Pins. Omit it or send false for no disclosure'
     ),
 });
 
@@ -727,59 +589,47 @@ const RedditConfigSchema = z.object({
     .regex(/^[A-Za-z0-9_]{2,21}$/)
     .optional()
     .describe(
-      'Subreddit name without r/, from list_reddit_subreddits for this account. Needed unless the post is a draft; missing on a post that is not a draft fails with 400 REDDIT_SUBREDDIT_REQUIRED',
+      'Subreddit name without r/, from list_reddit_subreddits for this account. Needed unless the post is a draft; missing on a post that is not a draft fails with 400 REDDIT_SUBREDDIT_REQUIRED'
     ),
   title: z
     .string()
     .max(300)
     .optional()
     .describe(
-      'Title of the Reddit post, up to 300 characters; the post text becomes its body. Needed unless the post is a draft; missing on a post that is not a draft fails with 400 REDDIT_TITLE_REQUIRED',
+      'Title of the Reddit post, up to 300 characters; the post text becomes its body. Needed unless the post is a draft; missing on a post that is not a draft fails with 400 REDDIT_TITLE_REQUIRED'
     ),
   flairId: z
     .string()
     .min(1)
     .optional()
     .describe(
-      'A flair id of the chosen subreddit from list_reddit_subreddits. Send one when the subreddit has isFlairRequired: true, or Reddit refuses the post',
+      'A flair id of the chosen subreddit from list_reddit_subreddits. Send one when the subreddit has isFlairRequired: true, or Reddit refuses the post'
     ),
   link: z
     .string()
     .url()
     .max(2048)
     .optional()
-    .describe(
-      'A public http or https link sent with the post. A link to a private or internal address fails with 400 REDDIT_LINK_NOT_PUBLIC',
-    ),
+    .describe('A public http or https link sent with the post. A link to a private or internal address fails with 400 REDDIT_LINK_NOT_PUBLIC'),
   nsfw: z.boolean().optional().describe('Mark the post NSFW (default false)'),
 });
 
-const GoogleBusinessEventDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/);
+const GoogleBusinessEventDate = z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/);
 
 const GoogleBusinessConfigSchema = z.object({
   connectionId: z.string().describe('Google Business Profile account id from list_accounts'),
-  topicType: z
-    .enum(['STANDARD', 'EVENT', 'OFFER'])
-    .describe('STANDARD is an update. EVENT and OFFER need eventTitle, eventStart and eventEnd'),
+  topicType: z.enum(['STANDARD', 'EVENT', 'OFFER']).describe('STANDARD is an update. EVENT and OFFER need eventTitle, eventStart and eventEnd'),
   callToActionType: z
     .enum(['BOOK', 'ORDER', 'SHOP', 'LEARN_MORE', 'SIGN_UP', 'CALL'])
     .optional()
-    .describe(
-      'Button shown on the post. Every type except CALL needs callToActionUrl; CALL dials the phone number on the Business Profile',
-    ),
-  callToActionUrl: z
-    .string()
-    .url()
-    .optional()
-    .describe('Page the button opens. Ignored when callToActionType is CALL'),
+    .describe('Button shown on the post. Every type except CALL needs callToActionUrl; CALL dials the phone number on the Business Profile'),
+  callToActionUrl: z.string().url().optional().describe('Page the button opens. Ignored when callToActionType is CALL'),
   eventTitle: z.string().optional().describe('Title of the event or offer'),
   eventStart: GoogleBusinessEventDate.optional().describe(
-    "Start of the event or offer in the business's local time with no offset, as a date or a date and time (e.g. \"2026-10-01T18:00\"). Google reads event times in the location's time zone",
+    'Start of the event or offer in the business\'s local time with no offset, as a date or a date and time (e.g. "2026-10-01T18:00"). Google reads event times in the location\'s time zone'
   ),
   eventEnd: GoogleBusinessEventDate.optional().describe(
-    "End of the event or offer in the business's local time with no offset, as a date or a date and time (e.g. \"2026-10-01T21:00\")",
+    'End of the event or offer in the business\'s local time with no offset, as a date or a date and time (e.g. "2026-10-01T21:00")'
   ),
   offerCouponCode: z.string().optional().describe('OFFER only: coupon code'),
   offerRedeemUrl: z.string().url().optional().describe('OFFER only: where the offer is redeemed'),
@@ -788,7 +638,7 @@ const GoogleBusinessConfigSchema = z.object({
 
 const RecurrenceSchema = z.object({
   frequency: RecurrenceFrequency.describe(
-    'How often the post repeats. YEARLY repeats on the same date; a series started on February 29 posts on February 28 in other years',
+    'How often the post repeats. YEARLY repeats on the same date; a series started on February 29 posts on February 28 in other years'
   ),
   interval: z
     .number()
@@ -801,14 +651,12 @@ const RecurrenceSchema = z.object({
     .array(Weekday)
     .max(7)
     .optional()
-    .describe(
-      'WEEKLY only: the weekdays it goes out on (e.g. ["MONDAY", "THURSDAY"]). The weekday of scheduledAt is always included',
-    ),
+    .describe('WEEKLY only: the weekdays it goes out on (e.g. ["MONDAY", "THURSDAY"]). The weekday of scheduledAt is always included'),
   endsOn: z
     .string()
     .optional()
     .describe(
-      'Last day an occurrence may go out on, as YYYY-MM-DD (inclusive). Must be on or after the day of the first post. Cannot be combined with maxOccurrences',
+      'Last day an occurrence may go out on, as YYYY-MM-DD (inclusive). Must be on or after the day of the first post. Cannot be combined with maxOccurrences'
     ),
   maxOccurrences: z
     .number()
@@ -817,7 +665,7 @@ const RecurrenceSchema = z.object({
     .max(365)
     .optional()
     .describe(
-      'Total number of posts the series publishes. Cannot be combined with endsOn; omit both to repeat until the user pauses or deletes the series',
+      'Total number of posts the series publishes. Cannot be combined with endsOn; omit both to repeat until the user pauses or deletes the series'
     ),
 });
 
@@ -839,7 +687,7 @@ const connectionIdFields = {
     .array(z.string())
     .optional()
     .describe(
-      'Tumblr blogs to post to, by the account id from list_accounts. TUMBLR takes text up to 32768 characters, up to 30 JPEG, PNG or GIF images (10 MB each) or one MP4 video (500 MB, up to 10 minutes), and alt text; it has no first comments, threads, per-platform thumbnails, image shapes or analytics',
+      'Tumblr blogs to post to, by the account id from list_accounts. TUMBLR takes text up to 32768 characters, up to 30 JPEG, PNG or GIF images (10 MB each) or one MP4 video (500 MB, up to 10 minutes), and alt text; it has no first comments, threads, per-platform thumbnails, image shapes or analytics'
     ),
   telegramConnectionIds: z
     .array(z.string())
@@ -849,37 +697,37 @@ const connectionIdFields = {
     .array(z.string())
     .optional()
     .describe(
-      `WordPress sites to post to, by the account id from list_accounts. ${WORDPRESS_RULE}. A site without an entry in wordpressConfigs uses the first line of the text as the title. WordPress has no first comments, threads, thumbnails, image shapes or analytics`,
+      `WordPress sites to post to, by the account id from list_accounts. ${WORDPRESS_RULE}. A site without an entry in wordpressConfigs uses the first line of the text as the title. WordPress has no first comments, threads, thumbnails, image shapes or analytics`
     ),
   googleBusinessConnectionIds: z
     .array(z.string())
     .optional()
     .describe(
-      'Google Business Profile locations to post to, by the account id from list_accounts. A location without an entry in googleBusinessConfigs gets a STANDARD update',
+      'Google Business Profile locations to post to, by the account id from list_accounts. A location without an entry in googleBusinessConfigs gets a STANDARD update'
     ),
   pageIds: z
     .array(z.string())
     .optional()
     .describe(
-      'Facebook page account ids from list_accounts (the account id; its pageId value is also accepted). Facebook has no connection-id array',
+      'Facebook page account ids from list_accounts (the account id; its pageId value is also accepted). Facebook has no connection-id array'
     ),
   redditConnectionIds: z
     .array(z.string())
     .optional()
     .describe(
-      'Reddit accounts to post to, by the account id from list_accounts. Each one needs a redditConfigs entry with a subreddit and a title, or a post that is not a draft fails with 400 REDDIT_SUBREDDIT_REQUIRED or REDDIT_TITLE_REQUIRED. REDDIT takes TEXT, IMAGE, VIDEO or CAROUSEL (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. Reddit has no first comments, threads or analytics',
+      'Reddit accounts to post to, by the account id from list_accounts. Each one needs a redditConfigs entry with a subreddit and a title, or a post that is not a draft fails with 400 REDDIT_SUBREDDIT_REQUIRED or REDDIT_TITLE_REQUIRED. REDDIT takes TEXT, IMAGE, VIDEO or CAROUSEL (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. Reddit has no first comments, threads or analytics'
     ),
   manualChannelIds: z
     .array(z.string())
     .optional()
     .describe(
-      'Manual channels ("Post it myself"), the MANUAL accounts from list_accounts such as a Substack, to plan the post for; send MANUAL in platforms too, or pass the ids in accountIds. AdaptlyPost posts nothing for them: at the post time the entry turns AWAITING_MANUAL, the post.manual_due webhook fires and the members get a reminder. Once the user posted it, call mark_manual_post_posted. Manual channels are created in the AdaptlyPost app. On update_post the list is read only when platforms is sent',
+      'Manual channels ("Post it myself"), the MANUAL accounts from list_accounts such as a Substack, to plan the post for; send MANUAL in platforms too, or pass the ids in accountIds. AdaptlyPost posts nothing for them: at the post time the entry turns AWAITING_MANUAL, the post.manual_due webhook fires and the members get a reminder. Once the user posted it, call mark_manual_post_posted. Manual channels are created in the AdaptlyPost app. On update_post the list is read only when platforms is sent'
     ),
   publishManuallyAccountIds: z
     .array(z.string())
     .optional()
     .describe(
-      'Connected accounts of this post that the user posts to by hand instead of AdaptlyPost publishing, by the same id used in the connection-id arrays (for Facebook, the account id in pageIds). Their entries get publishManually: true and turn AWAITING_MANUAL at the post time like a manual channel; call mark_manual_post_posted once posted. An id the post does not go to is ignored. On update_post the list is read only when platforms is sent, and replaces the stored flags',
+      'Connected accounts of this post that the user posts to by hand instead of AdaptlyPost publishing, by the same id used in the connection-id arrays (for Facebook, the account id in pageIds). Their entries get publishManually: true and turn AWAITING_MANUAL at the post time like a manual channel; call mark_manual_post_posted once posted. An id the post does not go to is ignored. On update_post the list is read only when platforms is sent, and replaces the stored flags'
     ),
 };
 
@@ -887,44 +735,42 @@ const platformConfigFields = {
   tiktokConfigs: z
     .array(TikTokConfigSchema)
     .optional()
-    .describe(
-      'TikTok per-connection config. Each entry needs connectionId + privacyLevel at minimum',
-    ),
+    .describe('TikTok per-connection config. Each entry needs connectionId + privacyLevel at minimum'),
   youtubeConfigs: z
     .array(YouTubeConfigSchema)
     .optional()
     .describe(
-      'YouTube per-connection config: videoTitle, tags, privacyStatus, playlistId, notifySubscribers, categoryId, madeForKids, license, allowEmbedding, aiGenerated, defaultAudioLanguage, postType (VIDEO or SHORTS) and scheduleOnYouTube (upload the video ahead of scheduledAt as a private video that YouTube publishes itself at scheduledAt). Get playlistId from list_youtube_playlists for that connectionId; a playlist belongs to one channel. The video description is the post text, or the YOUTUBE entry of platformTexts',
+      'YouTube per-connection config: videoTitle, tags, privacyStatus, playlistId, notifySubscribers, categoryId, madeForKids, license, allowEmbedding, aiGenerated, defaultAudioLanguage, postType (VIDEO or SHORTS) and scheduleOnYouTube (upload the video ahead of scheduledAt as a private video that YouTube publishes itself at scheduledAt). Get playlistId from list_youtube_playlists for that connectionId; a playlist belongs to one channel. The video description is the post text, or the YOUTUBE entry of platformTexts'
     ),
   instagramConfigs: z
     .array(InstagramConfigSchema)
     .optional()
     .describe(
-      'Instagram per-connection config: post type (FEED, REEL, STORY), shareToStory, collaborators, user tags, the AI info label, Reel audio, and trial reels',
+      'Instagram per-connection config: post type (FEED, REEL, STORY), shareToStory, collaborators, user tags, the AI info label, Reel audio, and trial reels'
     ),
   facebookConfigs: z
     .array(FacebookConfigSchema)
     .optional()
     .describe(
-      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds',
+      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds'
     ),
   threadsConfigs: z
     .array(ThreadsConfigSchema)
     .optional()
     .describe(
-      'Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds',
+      'Threads per-account options: aiGenerated adds the AI info label, topicTag sets the post topic. connectionId must match an entry in threadsConnectionIds'
     ),
   pinterestConfigs: z
     .array(PinterestConfigSchema)
     .optional()
     .describe(
-      'Pinterest per-connection config: the board and board section to pin to, a pin title, a destination link, the AI modified label and the AI-generated person disclosure. Get boardId from list_pinterest_boards for that connectionId, or pass the board name as boardName instead (not both); a board belongs to one Pinterest account. A boardName that matches no board or several fails with 400. Without either the pin goes to a board named AdaptlyPost',
+      'Pinterest per-connection config: the board and board section to pin to, a pin title, a destination link, the AI modified label and the AI-generated person disclosure. Get boardId from list_pinterest_boards for that connectionId, or pass the board name as boardName instead (not both); a board belongs to one Pinterest account. A boardName that matches no board or several fails with 400. Without either the pin goes to a board named AdaptlyPost'
     ),
   googleBusinessConfigs: z
     .array(GoogleBusinessConfigSchema)
     .optional()
     .describe(
-      `Google Business Profile per-location config: update, event or offer, plus a button. connectionId must match an entry in googleBusinessConnectionIds. ${GOOGLE_BUSINESS_RULE}`,
+      `Google Business Profile per-location config: update, event or offer, plus a button. connectionId must match an entry in googleBusinessConnectionIds. ${GOOGLE_BUSINESS_RULE}`
     ),
   tumblrConfigs: z
     .array(TumblrConfigSchema)
@@ -934,13 +780,13 @@ const platformConfigFields = {
     .array(WordPressConfigSchema)
     .optional()
     .describe(
-      'WordPress per-site config: title, excerpt, categories, tags and status (publish, leave a draft or submit for review). connectionId must match an entry in wordpressConnectionIds',
+      'WordPress per-site config: title, excerpt, categories, tags and status (publish, leave a draft or submit for review). connectionId must match an entry in wordpressConnectionIds'
     ),
   redditConfigs: z
     .array(RedditConfigSchema)
     .optional()
     .describe(
-      'Reddit per-account config: the subreddit, a title, a flair, a link and the NSFW mark. connectionId must match an entry in redditConnectionIds, and every Reddit account of a post that is not a draft needs an entry with subreddit and title. Call list_reddit_subreddits for that account, ask the user which subreddit to post in unless they named one, and send a flairId when the subreddit requires a flair',
+      'Reddit per-account config: the subreddit, a title, a flair, a link and the NSFW mark. connectionId must match an entry in redditConnectionIds, and every Reddit account of a post that is not a draft needs an entry with subreddit and title. Call list_reddit_subreddits for that account, ask the user which subreddit to post in unless they named one, and send a flairId when the subreddit requires a flair'
     ),
 };
 
@@ -949,13 +795,13 @@ const postingQueueFields = {
     .string()
     .optional()
     .describe(
-      'A posting queue id from list_posting_queues. The post takes the next free time of that queue for its accounts instead of scheduledAt, so send no scheduledAt, and carries queueId from then on. Fails with 404 posting_queue_not_found (use a queue from list_posting_queues), 400 posting_queue_has_no_slots (the user adds posting times in the app), 400 posting_queue_full (free a time or use another queue) or 409 posting_queue_busy (retry)',
+      'A posting queue id from list_posting_queues. The post takes the next free time of that queue for its accounts instead of scheduledAt, so send no scheduledAt, and carries queueId from then on. Fails with 404 posting_queue_not_found (use a queue from list_posting_queues), 400 posting_queue_has_no_slots (the user adds posting times in the app), 400 posting_queue_full (free a time or use another queue) or 409 posting_queue_busy (retry)'
     ),
   queuePosition: z
     .enum(['NEXT_FREE', 'FIRST'])
     .optional()
     .describe(
-      'Where the post goes in the queue named by queueId. NEXT_FREE (the default) takes the first time no other post of the same accounts holds. FIRST takes the first time of the queue and moves every post already queued one time later. Ignored without queueId',
+      'Where the post goes in the queue named by queueId. NEXT_FREE (the default) takes the first time no other post of the same accounts holds. FIRST takes the first time of the queue and moves every post already queued one time later. Ignored without queueId'
     ),
 };
 
@@ -963,14 +809,12 @@ const postThumbnailFields = {
   thumbnailUrl: z
     .string()
     .optional()
-    .describe(
-      'Video thumbnail as an https URL or an image data URI, used on every platform that takes one unless platformThumbnails overrides it',
-    ),
+    .describe('Video thumbnail as an https URL or an image data URI, used on every platform that takes one unless platformThumbnails overrides it'),
   thumbnailTimestampMs: z
     .number()
     .optional()
     .describe(
-      'Video frame timestamp (ms) to use as the thumbnail on every platform that takes one: YOUTUBE, FACEBOOK, INSTAGRAM, LINKEDIN, PINTEREST, TELEGRAM and TIKTOK. A thumbnailUrl sent with it wins everywhere except TIKTOK, which takes only a frame, and platformThumbnails overrides both',
+      'Video frame timestamp (ms) to use as the thumbnail on every platform that takes one: YOUTUBE, FACEBOOK, INSTAGRAM, LINKEDIN, PINTEREST, TELEGRAM and TIKTOK. A thumbnailUrl sent with it wins everywhere except TIKTOK, which takes only a frame, and platformThumbnails overrides both'
     ),
 };
 
@@ -979,7 +823,7 @@ const platformTextsField = z
     z.object({
       platform: PlatformType.describe('The platform that gets this text instead of the post text; one entry per platform'),
       text: z.string().describe(LINKEDIN_MENTION_RULE),
-    }),
+    })
   )
   .optional();
 
@@ -988,11 +832,7 @@ const postExtrasFields = {
     .array(
       z.object({
         platform: FirstCommentPlatform.describe('The platform whose published post gets this comment'),
-        text: z
-          .string()
-          .min(1)
-          .max(10000)
-          .describe("The comment's text, trimmed. The limit depends on the platform, see firstComments"),
+        text: z.string().min(1).max(10000).describe("The comment's text, trimmed. The limit depends on the platform, see firstComments"),
         delayMinutes: z
           .number()
           .int()
@@ -1000,20 +840,20 @@ const postExtrasFields = {
           .max(10080)
           .optional()
           .describe(
-            'How many minutes after the platform publishes to post the comment, up to 10080 (7 days). Omit it or send 0 for no delay. The comment goes out within about a minute of that time; without a delay, within about a minute of the post (about two minutes on YouTube). Once the post is published the delay cannot be changed; deleting the post cancels a comment that has not gone out yet',
+            'How many minutes after the platform publishes to post the comment, up to 10080 (7 days). Omit it or send 0 for no delay. The comment goes out within about a minute of that time; without a delay, within about a minute of the post (about two minutes on YouTube). Once the post is published the delay cannot be changed; deleting the post cancels a comment that has not gone out yet'
           ),
         mediaUrls: z
           .array(z.string())
           .max(4)
           .optional()
           .describe(
-            'Images to attach to the comment, as public https publicUrl values from upload_media or get_upload_urls. Up to 4 on TWITTER, THREADS, BLUESKY and MASTODON, 1 on FACEBOOK and LINKEDIN; INSTAGRAM and YOUTUBE comments take text only and refuse images with 400',
+            'Images to attach to the comment, as public https publicUrl values from upload_media or get_upload_urls. Up to 4 on TWITTER, THREADS, BLUESKY and MASTODON, 1 on FACEBOOK and LINKEDIN; INSTAGRAM and YOUTUBE comments take text only and refuse images with 400'
           ),
-      }),
+      })
     )
     .optional()
     .describe(
-      'A comment posted from the same account shortly after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). A platform the post does not go to, an empty or too long comment, a second entry for one platform, a platform that also has threadReplies, a private or made for kids YouTube video and Facebook or Instagram stories are refused with 400. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of delayMinutes after it when the entry sets one, and is retried up to 3 times; on X it is not retried and is billed like any X post. A comment may carry images through mediaUrls. A Facebook Page or Instagram account connected before first comments came to them, or a Threads account connected before 2026-11-28, must be reconnected once; until then its comment fails and firstCommentError says to reconnect. A comment that fails never fails the post: read firstCommentStatus and firstCommentError on the platform in get_post. On an update, sending the array replaces every first comment and omitting it keeps the stored ones',
+      'A comment posted from the same account shortly after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). A platform the post does not go to, an empty or too long comment, a second entry for one platform, a platform that also has threadReplies, a private or made for kids YouTube video and Facebook or Instagram stories are refused with 400. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of delayMinutes after it when the entry sets one, and is retried up to 3 times; on X it is not retried and is billed like any X post. A comment may carry images through mediaUrls. A Facebook Page or Instagram account connected before first comments came to them, or a Threads account connected before 2026-11-28, must be reconnected once; until then its comment fails and firstCommentError says to reconnect. A comment that fails never fails the post: read firstCommentStatus and firstCommentError on the platform in get_post. On an update, sending the array replaces every first comment and omitting it keeps the stored ones'
     ),
   threadReplies: z
     .array(
@@ -1027,34 +867,24 @@ const postExtrasFields = {
           .array(z.array(z.string()).max(4))
           .max(25)
           .optional()
-          .describe(
-            'Parallel to texts: the JPEG, PNG, GIF or WEBP image URLs of each reply, from upload_media, and [] for a reply without images',
-          ),
-      }),
+          .describe('Parallel to texts: the JPEG, PNG, GIF or WEBP image URLs of each reply, from upload_media, and [] for a reply without images'),
+      })
     )
     .optional()
     .describe(
-      "Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through mediaUrls, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. A platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are refused with 400. An entry with an empty texts array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A Threads account connected before 2026-11-28 must be reconnected once before its replies go out. A thread that fails never fails the post: read threadStatus, threadReplyIds and threadError on the platform in get_post. On an update, sending the array replaces every thread and omitting it keeps the stored ones",
+      "Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through mediaUrls, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. A platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are refused with 400. An entry with an empty texts array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A Threads account connected before 2026-11-28 must be reconnected once before its replies go out. A thread that fails never fails the post: read threadStatus, threadReplyIds and threadError on the platform in get_post. On an update, sending the array replaces every thread and omitting it keeps the stored ones"
     ),
   platformThumbnails: z
     .array(
       z.object({
         platform: ThumbnailPlatform.describe('The platform that uses this thumbnail instead of the post-level one'),
-        thumbnailUrl: z
-          .string()
-          .optional()
-          .describe("The image to use as this platform's thumbnail, an https URL or an image data URI"),
-        thumbnailTimestampMs: z
-          .number()
-          .int()
-          .min(0)
-          .optional()
-          .describe("The video frame (ms from the start) to use as this platform's thumbnail"),
-      }),
+        thumbnailUrl: z.string().optional().describe("The image to use as this platform's thumbnail, an https URL or an image data URI"),
+        thumbnailTimestampMs: z.number().int().min(0).optional().describe("The video frame (ms from the start) to use as this platform's thumbnail"),
+      })
     )
     .optional()
     .describe(
-      'A different thumbnail for one platform of a VIDEO post, one entry per platform. A platform without an entry uses the post-level thumbnailUrl and thumbnailTimestampMs. YOUTUBE, FACEBOOK, INSTAGRAM, LINKEDIN, PINTEREST and TELEGRAM take an image (thumbnailUrl) or a frame (thumbnailTimestampMs), the image winning when both are sent; TIKTOK takes only a frame. Posts that are not videos, Facebook and Instagram stories, a second entry for one platform and an entry the platform cannot use are refused with 400. On an update, sending the array replaces every override and omitting it keeps the stored ones',
+      'A different thumbnail for one platform of a VIDEO post, one entry per platform. A platform without an entry uses the post-level thumbnailUrl and thumbnailTimestampMs. YOUTUBE, FACEBOOK, INSTAGRAM, LINKEDIN, PINTEREST and TELEGRAM take an image (thumbnailUrl) or a frame (thumbnailTimestampMs), the image winning when both are sent; TIKTOK takes only a frame. Posts that are not videos, Facebook and Instagram stories, a second entry for one platform and an entry the platform cannot use are refused with 400. On an update, sending the array replaces every override and omitting it keeps the stored ones'
     ),
   platformMedia: z
     .array(
@@ -1063,36 +893,30 @@ const postExtrasFields = {
         mediaUrls: z
           .array(z.string())
           .min(1)
-          .describe(
-            "This platform's media, publicUrl values from upload_media or get_upload_urls. Public https URLs only, no data URIs",
-          ),
+          .describe("This platform's media, publicUrl values from upload_media or get_upload_urls. Public https URLs only, no data URIs"),
         mediaAltTexts: z
           .array(z.string().max(1000))
           .optional()
-          .describe(
-            'Alt text per item, in the same order as this entry\'s mediaUrls (use "" to skip one)',
-          ),
-      }),
+          .describe('Alt text per item, in the same order as this entry\'s mediaUrls (use "" to skip one)'),
+      })
     )
     .optional()
     .describe(
-      "Different media for one platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than X takes), one entry per platform. A platform without an entry uses the post mediaUrls. The entry must match the post contentType: one video for VIDEO, one image for IMAGE, one document for DOCUMENT, two or more items for CAROUSEL; TEXT posts take none. Each entry is checked against its own platform's limits only, and the post mediaUrls is no longer checked against that platform. An entry for a platform the post does not go to, an empty mediaUrls, a data URI, a second entry for one platform and media of another type are refused with 400. An overridden platform does not use the post-level thumbnailUrl or thumbnailTimestampMs; give it its own through platformThumbnails. On an update, sending the array replaces every override, [] clears them all and omitting it keeps the stored ones; it takes effect even without platforms. get_post shows an override as mediaOverrideUrls and mediaOverrideAltTexts on that platform",
+      "Different media for one platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than X takes), one entry per platform. A platform without an entry uses the post mediaUrls. The entry must match the post contentType: one video for VIDEO, one image for IMAGE, one document for DOCUMENT, two or more items for CAROUSEL; TEXT posts take none. Each entry is checked against its own platform's limits only, and the post mediaUrls is no longer checked against that platform. An entry for a platform the post does not go to, an empty mediaUrls, a data URI, a second entry for one platform and media of another type are refused with 400. An overridden platform does not use the post-level thumbnailUrl or thumbnailTimestampMs; give it its own through platformThumbnails. On an update, sending the array replaces every override, [] clears them all and omitting it keeps the stored ones; it takes effect even without platforms. get_post shows an override as mediaOverrideUrls and mediaOverrideAltTexts on that platform"
     ),
   platformAspectRatios: z
     .array(
       z.object({
         platform: AspectRatioPlatform.describe('The platform whose images are reframed to aspectRatio'),
-        aspectRatio: MediaAspectRatio.describe(
-          'SQUARE is 1:1, PORTRAIT 4:5, VERTICAL 9:16 and LANDSCAPE 1.91:1',
-        ),
+        aspectRatio: MediaAspectRatio.describe('SQUARE is 1:1, PORTRAIT 4:5, VERTICAL 9:16 and LANDSCAPE 1.91:1'),
         fit: MediaAspectRatioFit.optional().describe(
-          'How an image of another shape reaches the ratio. CROP (the default) cuts it from the center; PAD keeps the whole image and fills the rest with a blurred copy of it',
+          'How an image of another shape reaches the ratio. CROP (the default) cuts it from the center; PAD keeps the whole image and fills the rest with a blurred copy of it'
         ),
-      }),
+      })
     )
     .optional()
     .describe(
-      'Reframe every image of an IMAGE or CAROUSEL post to one shape on a platform, one entry per platform. INSTAGRAM takes SQUARE, PORTRAIT or LANDSCAPE (Instagram refuses 9:16 feed and carousel images); TIKTOK takes all four. Video posts, Instagram stories and a second entry for the same platform are refused with 400. Omit a platform to keep its images as uploaded. On an update it applies to the mediaUrls sent in the same request',
+      'Reframe every image of an IMAGE or CAROUSEL post to one shape on a platform, one entry per platform. INSTAGRAM takes SQUARE, PORTRAIT or LANDSCAPE (Instagram refuses 9:16 feed and carousel images); TIKTOK takes all four. Video posts, Instagram stories and a second entry for the same platform are refused with 400. Omit a platform to keep its images as uploaded. On an update it applies to the mediaUrls sent in the same request'
     ),
 };
 
@@ -1101,7 +925,7 @@ const twitterKeepLinksField = {
     .boolean()
     .optional()
     .describe(
-      'Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default every link in X text is broken (example.com becomes example. com). Any plan can turn this on, and each X post or reply that keeps a link costs 20 credits. An X post without a kept link is free, except on AppSumo lifetime deals, where it costs 2 credits. Ignored when the X text has no link',
+      'Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default every link in X text is broken (example.com becomes example. com). Any plan can turn this on, and each X post or reply that keeps a link costs 20 credits. An X post without a kept link is free, except on AppSumo lifetime deals, where it costs 2 credits. Ignored when the X text has no link'
     ),
 };
 
@@ -1110,7 +934,7 @@ const twitterConfigsField = {
     .array(TwitterConfigSchema)
     .optional()
     .describe(
-      "X per-connection config: quoteOf quotes one of the account's own posts with the text as commentary, aiGenerated adds the made-with-AI label. connectionId must match an entry in twitterConnectionIds",
+      "X per-connection config: quoteOf quotes one of the account's own posts with the text as commentary, aiGenerated adds the made-with-AI label. connectionId must match an entry in twitterConnectionIds"
     ),
 };
 
@@ -1119,7 +943,7 @@ const linkedinConfigsField = {
     .array(LinkedInConfigSchema)
     .optional()
     .describe(
-      'LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary, link adds a link card to a text post. connectionId must match an entry in linkedinConnectionIds',
+      'LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary, link adds a link card to a text post. connectionId must match an entry in linkedinConnectionIds'
     ),
 };
 
@@ -1128,65 +952,54 @@ const POST_UPDATE_CONFIG_RULE =
 
 const forPostUpdate = <Fields extends Record<string, z.ZodTypeAny>>(fields: Fields): Fields =>
   Object.fromEntries(
-    Object.entries(fields).map(([name, schema]) => [
-      name,
-      schema.describe(`${schema.description}. ${POST_UPDATE_CONFIG_RULE}`),
-    ]),
+    Object.entries(fields).map(([name, schema]) => [name, schema.describe(`${schema.description}. ${POST_UPDATE_CONFIG_RULE}`)])
   ) as Fields;
 
 const createPostShape = {
-  text: z
-    .string()
-    .optional()
-    .describe(`Default post text shared across platforms. ${LINKEDIN_MENTION_RULE}`),
+  text: z.string().optional().describe(`Default post text shared across platforms. ${LINKEDIN_MENTION_RULE}`),
   accountIds: z
     .array(z.string())
     .min(1)
     .optional()
     .describe(
-      "Account ids (or Facebook pageIds) from list_accounts to post to. AdaptlyPost adds each account's platform to platforms and its id to the matching connection-id array, so you can send these instead of platforms and the per-platform arrays, or alongside them. An id not connected to the workspace fails with 400",
+      "Account ids (or Facebook pageIds) from list_accounts to post to. AdaptlyPost adds each account's platform to platforms and its id to the matching connection-id array, so you can send these instead of platforms and the per-platform arrays, or alongside them. An id not connected to the workspace fails with 400"
     ),
   platforms: z
     .array(PlatformType)
     .min(1)
     .optional()
     .describe(
-      'Target platforms (e.g. ["LINKEDIN", "TWITTER"]). Each one needs its matching connection-id array (pageIds for FACEBOOK, googleBusinessConnectionIds for GOOGLE_BUSINESS) filled with ids from list_accounts. Optional when accountIds is sent',
+      'Target platforms (e.g. ["LINKEDIN", "TWITTER"]). Each one needs its matching connection-id array (pageIds for FACEBOOK, googleBusinessConnectionIds for GOOGLE_BUSINESS) filled with ids from list_accounts. Optional when accountIds is sent'
     ),
   contentType: ContentType.describe(
-    `What the post carries; it must match mediaUrls. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}. ${DOCUMENT_POST_RULE}`,
+    `What the post carries; it must match mediaUrls. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}. ${DOCUMENT_POST_RULE}`
   ),
   scheduledAt: z
     .string()
     .optional()
     .describe(
-      'Absolute ISO 8601 instant to schedule (e.g. "2026-03-15T10:00:00Z"). Omit to post immediately; a past time also posts immediately. With saveAsDraft it is the draft\'s planned date instead: nothing is scheduled, and publish_draft without a date later schedules the draft for it. Ignored when queueId schedules the post',
+      'Absolute ISO 8601 instant to schedule (e.g. "2026-03-15T10:00:00Z"). Omit to post immediately; a past time also posts immediately. With saveAsDraft it is the draft\'s planned date instead: nothing is scheduled, and publish_draft without a date later schedules the draft for it. Ignored when queueId schedules the post'
     ),
   timezone: z
     .string()
     .default('UTC')
-    .describe(
-      'IANA timezone stored with the post for display (e.g. "America/New_York"); it does not shift scheduledAt',
-    ),
+    .describe('IANA timezone stored with the post for display (e.g. "America/New_York"); it does not shift scheduledAt'),
   saveAsDraft: z
     .boolean()
     .optional()
     .describe(
-      'Save as DRAFT instead of publishing or scheduling; publish later with publish_draft. A scheduledAt sent with it is stored as the draft\'s planned date, and publish_draft schedules the draft for that date',
+      "Save as DRAFT instead of publishing or scheduling; publish later with publish_draft. A scheduledAt sent with it is stored as the draft's planned date, and publish_draft schedules the draft for that date"
     ),
   recurrence: RecurrenceSchema.optional().describe(
-    'Repeat the post on a schedule the user asked for, and confirm that schedule with them first. Needs a future scheduledAt, which becomes the first post and sets the time of day in timezone. Cannot be combined with saveAsDraft or TIKTOK. Missed slots, for example while paused, are skipped and never published late. The user can pause or stop the series at any time with pause_recurring_post or delete_recurring_post; list_recurring_posts shows it',
+    'Repeat the post on a schedule the user asked for, and confirm that schedule with them first. Needs a future scheduledAt, which becomes the first post and sets the time of day in timezone. Cannot be combined with saveAsDraft or TIKTOK. Missed slots, for example while paused, are skipped and never published late. The user can pause or stop the series at any time with pause_recurring_post or delete_recurring_post; list_recurring_posts shows it'
   ),
   mediaUrls: z
     .array(z.string())
     .optional()
     .describe(
-      'Media URLs to attach. Use publicUrl values from upload_media or get_upload_urls; the same publicUrl may be reused across posts. Do not reuse mediaUrls read back from a published post, which may be expiring platform links',
+      'Media URLs to attach. Use publicUrl values from upload_media or get_upload_urls; the same publicUrl may be reused across posts. Do not reuse mediaUrls read back from a published post, which may be expiring platform links'
     ),
-  mediaAltTexts: z
-    .array(z.string().max(1000))
-    .optional()
-    .describe(ALT_TEXT_RULE),
+  mediaAltTexts: z.array(z.string().max(1000)).optional().describe(ALT_TEXT_RULE),
   labelIds: z.array(z.string()).max(10).optional().describe(LABEL_IDS_RULE),
   ...postingQueueFields,
   ...postThumbnailFields,
@@ -1203,40 +1016,28 @@ const bulkPostsShape = {
   platforms: z
     .array(PlatformType)
     .describe(
-      'Target platforms shared by every item. Each needs its connection-id array (pageIds for FACEBOOK, googleBusinessConnectionIds for GOOGLE_BUSINESS)',
+      'Target platforms shared by every item. Each needs its connection-id array (pageIds for FACEBOOK, googleBusinessConnectionIds for GOOGLE_BUSINESS)'
     ),
-  timezone: z
-    .string()
-    .default('UTC')
-    .describe('IANA timezone stored with every post for display; does not shift scheduledAt'),
+  timezone: z.string().default('UTC').describe('IANA timezone stored with every post for display; does not shift scheduledAt'),
   posts: z
     .array(
       z.object({
         text: z.string().optional().describe(`Post text/caption. ${LINKEDIN_MENTION_RULE}`),
         contentType: BulkContentType.describe(
-          `What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}`,
+          `What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}`
         ),
         scheduledAt: z
           .string()
           .optional()
           .describe(
-            'Absolute ISO 8601 instant; a past time publishes immediately. Required unless the batch has queueId, which hands out the time and ignores this field; an item without it in a batch without queueId fails with 400',
+            'Absolute ISO 8601 instant; a past time publishes immediately. Required unless the batch has queueId, which hands out the time and ignores this field; an item without it in a batch without queueId fails with 400'
           ),
-        mediaUrls: z
-          .array(z.string())
-          .optional()
-          .describe('publicUrl values from upload_media; unstored URLs fail this item'),
-        mediaAltTexts: z
-          .array(z.string().max(1000))
-          .optional()
-          .describe(ALT_TEXT_RULE),
+        mediaUrls: z.array(z.string()).optional().describe('publicUrl values from upload_media; unstored URLs fail this item'),
+        mediaAltTexts: z.array(z.string().max(1000)).optional().describe(ALT_TEXT_RULE),
         ...postThumbnailFields,
         platformTexts: platformTextsField.describe('Per-platform caption overrides for this item'),
         ...postExtrasFields,
-        tiktokConfigs: z
-          .array(TikTokConfigSchema)
-          .optional()
-          .describe('TikTok config for this item only; replaces the batch-level tiktokConfigs'),
+        tiktokConfigs: z.array(TikTokConfigSchema).optional().describe('TikTok config for this item only; replaces the batch-level tiktokConfigs'),
         youtubeConfigs: z
           .array(YouTubeConfigSchema)
           .optional()
@@ -1260,7 +1061,9 @@ const bulkPostsShape = {
         googleBusinessConfigs: z
           .array(GoogleBusinessConfigSchema)
           .optional()
-          .describe('Google Business Profile config for this item only, such as its own event or offer; replaces the batch-level googleBusinessConfigs'),
+          .describe(
+            'Google Business Profile config for this item only, such as its own event or offer; replaces the batch-level googleBusinessConfigs'
+          ),
         tumblrConfigs: z
           .array(TumblrConfigSchema)
           .optional()
@@ -1277,13 +1080,13 @@ const bulkPostsShape = {
           .array(RedditConfigSchema)
           .optional()
           .describe('Reddit config for this item only, such as its own subreddit or title; replaces the batch-level redditConfigs'),
-      }),
+      })
     )
     .min(1)
     .max(100)
     .describe('The posts to schedule; each is created independently'),
   queueId: postingQueueFields.queueId.describe(
-    'A posting queue id from list_posting_queues. Each post takes the next free time of the queue for its accounts, in input order, and posts[].scheduledAt may be left out. Fails with 404 posting_queue_not_found, 400 posting_queue_has_no_slots, 400 posting_queue_full or 409 posting_queue_busy (retry)',
+    'A posting queue id from list_posting_queues. Each post takes the next free time of the queue for its accounts, in input order, and posts[].scheduledAt may be left out. Fails with 404 posting_queue_not_found, 400 posting_queue_has_no_slots, 400 posting_queue_full or 409 posting_queue_busy (retry)'
   ),
   queuePosition: postingQueueFields.queuePosition,
   ...connectionIdFields,
@@ -1299,21 +1102,16 @@ const analyticsRangeFields = {
   from: z
     .string()
     .describe(
-      'Start of the reporting window as an ISO 8601 date or instant (e.g. "2026-08-01"). Metrics cover posts published between from and to; the comparison window is the same length immediately before from',
+      'Start of the reporting window as an ISO 8601 date or instant (e.g. "2026-08-01"). Metrics cover posts published between from and to; the comparison window is the same length immediately before from'
     ),
-  to: z
-    .string()
-    .describe('End of the reporting window (ISO 8601). Must not be earlier than from'),
+  to: z.string().describe('End of the reporting window (ISO 8601). Must not be earlier than from'),
   platforms: z
     .array(PlatformType)
     .optional()
     .describe(
-      'Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS and REDDIT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers',
+      'Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS and REDDIT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers'
     ),
-  connectionIds: z
-    .array(z.string())
-    .optional()
-    .describe('Restrict to these accounts, by the account id from list_accounts; omit for every account'),
+  connectionIds: z.array(z.string()).optional().describe('Restrict to these accounts, by the account id from list_accounts; omit for every account'),
 };
 
 const ANALYTICS_COVERAGE =
@@ -1343,7 +1141,7 @@ const workspaceIdField = {
     .string()
     .optional()
     .describe(
-      'Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another',
+      'Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another'
     ),
 };
 
@@ -1353,7 +1151,7 @@ const includeImagesField = {
     .optional()
     .default(false)
     .describe(
-      `Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to ${MAX_POST_IMAGES} images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text`,
+      `Also return each post's image as an image block you can look at: the thumbnail or first media item, and the cover frame for a video. Use it to judge visual style, composition, colours or text on images. Up to ${MAX_POST_IMAGES} images per call, each a JPEG at most 512px on its long side, each after a text line naming its post id. Posts without a stored image, and images that fail to load, are listed by id instead. Leave it off for questions about numbers or captions, since images take far more context than text`
     ),
 };
 
@@ -1386,21 +1184,15 @@ const UPLOAD_TICKET_RESULT = z.object({
 
 const DELETED_RESULT = z
   .object({
-    deleted: z
-      .literal(true)
-      .describe('Always true: the record is gone. A delete that fails returns an error instead'),
+    deleted: z.literal(true).describe('Always true: the record is gone. A delete that fails returns an error instead'),
   })
   .passthrough();
 
 const RETRY_RESULT = z
   .object({
     postId: z.string().describe('The post whose platforms were re-queued'),
-    queuedPlatforms: z
-      .array(z.string())
-      .describe('Platform names, such as BLUESKY, queued to publish again'),
-    isScheduled: z
-      .boolean()
-      .describe('Always false: the retry publishes now; list_post_results shows each outcome'),
+    queuedPlatforms: z.array(z.string()).describe('Platform names, such as BLUESKY, queued to publish again'),
+    isScheduled: z.boolean().describe('Always false: the retry publishes now; list_post_results shows each outcome'),
   })
   .passthrough();
 
@@ -1418,7 +1210,7 @@ const BULK_SCHEDULE_RESULT = z
             scheduledAt: z.string().nullish().describe('ISO 8601 time the post goes out'),
             errorMessage: z.string().nullish().describe('Why the item failed; missing on success'),
           })
-          .passthrough(),
+          .passthrough()
       )
       .describe('One row per input item, in input order'),
   })
@@ -1428,7 +1220,7 @@ const inboxChannelAccess = (channel: string) =>
   z
     .string()
     .describe(
-      `Whether the ${channel} channel works for this account: AVAILABLE, RECONNECT_REQUIRED (reconnect the account in AdaptlyPost) or UNSUPPORTED`,
+      `Whether the ${channel} channel works for this account: AVAILABLE, RECONNECT_REQUIRED (reconnect the account in AdaptlyPost) or UNSUPPORTED`
     );
 
 const INBOX_SUMMARY_RESULT = z
@@ -1458,7 +1250,7 @@ const INBOX_SUMMARY_RESULT = z
             messages: inboxChannelAccess('messages'),
             reviews: inboxChannelAccess('reviews'),
           })
-          .passthrough(),
+          .passthrough()
       )
       .describe('One entry per connected account, with what each inbox channel can do'),
   })
@@ -1475,13 +1267,11 @@ const RSS_FEED_ITEMS_RESULT = z
             title: z.string().nullish().describe("The article's title from the feed"),
             link: z.string().nullish().describe("The article's URL from the feed"),
             publishedAt: z.string().nullish().describe('ISO 8601 publish time the feed gave the article'),
-            status: z
-              .string()
-              .describe('PROCESSING, POSTED, FILTERED (keyword rules), SKIPPED (too old when the feed was added) or FAILED'),
+            status: z.string().describe('PROCESSING, POSTED, FILTERED (keyword rules), SKIPPED (too old when the feed was added) or FAILED'),
             postId: z.string().nullish().describe('The post created from it, for get_post; set when status is POSTED'),
             error: z.string().nullish().describe('Why it failed; set when status is FAILED'),
           })
-          .passthrough(),
+          .passthrough()
       )
       .describe('Items the feed has seen, newest first'),
   })
@@ -1493,7 +1283,7 @@ async function mintUploadUrl(
   apiClient: RestClient,
   fileName: string,
   mimeType: string,
-  fileSize?: number,
+  fileSize?: number
 ): Promise<{ uploadUrl: string } & Uploaded> {
   const { urls } = (await apiClient.post('/upload-urls', {
     files: [{ fileName, mimeType, fileSize }],
@@ -1501,18 +1291,10 @@ async function mintUploadUrl(
   return urls[0];
 }
 
-async function uploadFromUrl(
-  apiClient: RestClient,
-  sourceUrl: string,
-  fileName?: string,
-): Promise<Uploaded & { bytes: number }> {
+async function uploadFromUrl(apiClient: RestClient, sourceUrl: string, fileName?: string): Promise<Uploaded & { bytes: number }> {
   const media = await openPublicMedia(sourceUrl, fileName);
   try {
-    const { uploadUrl, publicUrl, key } = await mintUploadUrl(
-      apiClient,
-      fileNameFor(media.name, media.mimeType),
-      media.mimeType,
-    );
+    const { uploadUrl, publicUrl, key } = await mintUploadUrl(apiClient, fileNameFor(media.name, media.mimeType), media.mimeType);
     await putStream(uploadUrl, media);
     return { publicUrl, key, bytes: media.contentLength };
   } finally {
@@ -1543,19 +1325,11 @@ async function uploadFromAttachment(apiClient: RestClient, attachment: ChatAttac
   }
 }
 
-async function uploadFromBase64(
-  apiClient: RestClient,
-  data: string,
-  fileName: string,
-): Promise<Uploaded> {
+async function uploadFromBase64(apiClient: RestClient, data: string, fileName: string): Promise<Uploaded> {
   const buffer = Buffer.from(data, 'base64');
   const mimeType = requireMediaContent(buffer, fileName);
   const stem = fileName.replace(/\.[^.]*$/, '') || 'upload';
-  const { uploadUrl, publicUrl, key } = await mintUploadUrl(
-    apiClient,
-    `${stem}${EXT_BY_MIME[mimeType]}`,
-    mimeType,
-  );
+  const { uploadUrl, publicUrl, key } = await mintUploadUrl(apiClient, `${stem}${EXT_BY_MIME[mimeType]}`, mimeType);
   await putStream(uploadUrl, { mimeType, contentLength: buffer.length, body: Readable.from([buffer]) });
   return { publicUrl, key };
 }
@@ -1569,7 +1343,7 @@ function requireInlineBudget(files: { data: string; fileName: string }[]): void 
   const total = files.reduce((sum, f) => sum + decodedBase64Length(f.data), 0);
   if (total > MAX_INLINE_UPLOAD_BYTES) {
     throw new Error(
-      `Inline files total ${formatBytes(total)}, over the ${formatBytes(MAX_INLINE_UPLOAD_BYTES)} limit per call. Use get_upload_urls and PUT the file directly, or pass a public URL in urls.`,
+      `Inline files total ${formatBytes(total)}, over the ${formatBytes(MAX_INLINE_UPLOAD_BYTES)} limit per call. Use get_upload_urls and PUT the file directly, or pass a public URL in urls.`
     );
   }
 }
@@ -1579,7 +1353,7 @@ function requireInlineBudget(files: { data: string; fileName: string }[]): void 
 // ---------------------------------------------------------------------------
 
 const SERVER_DESCRIPTION =
-  'Schedule, publish and manage social media posts on Facebook, Instagram, Threads, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, WordPress, Reddit and Google Business Profile from the user\'s connected accounts, and plan posts the user publishes by hand. Upload media, draft, validate, schedule and bulk-schedule posts, fill posting queues, run recurring posts and RSS feeds, read and answer comments, mentions, direct messages and Google reviews, read post and account analytics, write captions and images with AI, manage webhooks, and set up workspaces, members and invitations.';
+  "Schedule, publish and manage social media posts on Facebook, Instagram, Threads, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, WordPress, Reddit and Google Business Profile from the user's connected accounts, and plan posts the user publishes by hand. Upload media, draft, validate, schedule and bulk-schedule posts, fill posting queues, run recurring posts and RSS feeds, read and answer comments, mentions, direct messages and Google reviews, read post and account analytics, write captions and images with AI, manage webhooks, and set up workspaces, members and invitations.";
 
 const SETUP_PAGE: SetupPageConfig = {
   key: 'adaptlypost',
@@ -1594,11 +1368,11 @@ const SETUP_PAGE: SetupPageConfig = {
 };
 
 const SERVER_INSTRUCTIONS = [
-  'Tools act as the signed-in member, or the API key\'s creator, with that member\'s workspace role: Admin, Editor, Contributor or Viewer.',
+  "Tools act as the signed-in member, or the API key's creator, with that member's workspace role: Admin, Editor, Contributor or Viewer.",
   'A sign-in can reach several workspaces, each with its own accounts, posts and role. Call list_workspaces when the user names a workspace, brand, client or organization, or when expected accounts or posts are missing, then pass that id as workspaceId on every call about it. Without workspaceId, tools act in the workspace list_workspaces marks current.',
   '403 permission_denied: the role forbids this action. Tell the user; do not retry. For a schedule or publish, offer to save the post as a draft for an Admin or Editor to approve, only if the user agrees; keep their scheduledAt, which saveAsDraft stores as the planned date publish_draft uses.',
   '403 workspace_access_denied: this sign-in cannot reach that workspaceId; pick one from list_workspaces. 403 subscription_required: the plan does not include this; tell the user and stop. 401 token_issuer_lost_access: tell the user to reconnect AdaptlyPost or have a member create a new API key. 401 oauth_account_not_found: relay the message and ask the user to reconnect with their AdaptlyPost email. 429: wait for Retry-After; do not loop.',
-  'A Contributor can create and edit its own drafts, date them with scheduledAt, upload media, use AI and read posts and analytics, but cannot schedule, publish, retry, bulk schedule, delete non-drafts, sync analytics, manage webhooks or touch others\' posts. Only an Admin removes accounts, creates connect links or manages workspaces, members and invitations. A Viewer only reads. get_me says what this connection may do.',
+  "A Contributor can create and edit its own drafts, date them with scheduledAt, upload media, use AI and read posts and analytics, but cannot schedule, publish, retry, bulk schedule, delete non-drafts, sync analytics, manage webhooks or touch others' posts. Only an Admin removes accounts, creates connect links or manages workspaces, members and invitations. A Viewer only reads. get_me says what this connection may do.",
   'Inbox: every role reads; replying, messaging, hiding, liking, deleting and marking need Admin or Editor. Confirm hides and deletes with the user first. 403 inbox_reconnect_required: tell the user to reconnect that account; do not retry.',
   'Team: confirm with the user before deleting a workspace, removing a member or revoking an invitation, and show what will be removed.',
   'Moving an account to another workspace: run preview_account_move, show the user the account, the target workspace and what moves, and call move_account only after they confirm.',
@@ -1610,9 +1384,7 @@ const LINK_CLAIM_WAIT_MS = 25_000;
 async function uploadLinkResult(uploadId: string, client: RestClient) {
   const state = await claimUploadLink(uploadId, (file) => storeFile(client, file), LINK_CLAIM_WAIT_MS);
   if (!state) {
-    return toolError(
-      new Error('This upload link is no longer tracked. Call open_upload_widget without uploadId for a new link.'),
-    );
+    return toolError(new Error('This upload link is no longer tracked. Call open_upload_widget without uploadId for a new link.'));
   }
   const advice = {
     waiting: 'Nothing has been uploaded through this link yet. Ask the user whether they finished uploading.',
@@ -1655,11 +1427,7 @@ const toolProfileOf = (path: string): ToolProfile | null => {
   return null;
 };
 
-export function createMcpServer(
-  transport: ServerTransport,
-  apiClient?: RestClient,
-  profile: ToolProfile = 'full',
-): McpServer {
+export function createMcpServer(transport: ServerTransport, apiClient?: RestClient, profile: ToolProfile = 'full'): McpServer {
   const baseClient = apiClient ?? api;
   const server = new McpServer(
     {
@@ -1676,7 +1444,7 @@ export function createMcpServer(
         },
       ],
     },
-    { instructions: SERVER_INSTRUCTIONS },
+    { instructions: SERVER_INSTRUCTIONS }
   );
 
   const tool = <Args extends ZodRawShape>(
@@ -1689,21 +1457,13 @@ export function createMcpServer(
       annotations: ToolAnnotations;
       _meta?: Record<string, unknown>;
     },
-    handler: (
-      args: z.objectOutputType<Args, ZodTypeAny>,
-      client: RestClient,
-      caller: Caller,
-    ) => Promise<CallToolResult>,
+    handler: (args: z.objectOutputType<Args, ZodTypeAny>, client: RestClient, caller: Caller) => Promise<CallToolResult>
   ) => {
     if (profile === 'claude-plugin' && TOOLS_OUTSIDE_CLAUDE_PLUGIN.has(name)) return undefined;
     const inputSchema: ZodRawShape = { ...config.inputSchema, ...workspaceIdField };
     return server.registerTool(name, { ...config, inputSchema }, async (args, extra) => {
       const { workspaceId, ...rest } = args as { workspaceId?: string };
-      return handler(
-        rest as z.objectOutputType<Args, ZodTypeAny>,
-        baseClient.forWorkspace(workspaceId),
-        callerOf(extra.requestInfo?.headers),
-      );
+      return handler(rest as z.objectOutputType<Args, ZodTypeAny>, baseClient.forWorkspace(workspaceId), callerOf(extra.requestInfo?.headers));
     });
   };
 
@@ -1720,7 +1480,7 @@ export function createMcpServer(
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listWorkspaces,
-        'An object with workspaces: one { id, name, organization, role, permissions, isDefault, current, can } per workspace. Pass id as workspaceId to other tools.',
+        'An object with workspaces: one { id, name, organization, role, permissions, isDefault, current, can } per workspace. Pass id as workspaceId to other tools.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1736,7 +1496,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -1744,11 +1504,11 @@ export function createMcpServer(
     {
       title: 'Get My Access',
       description:
-        "Describe this connection in the workspace (the current one unless workspaceId names another): whether it is an API key or a sign-in, its role, the permission keys it holds, can { draft, schedule, publish } and a one-sentence summary of what it may do. An API key never holds more than the member who created it (issuerRole). Call this before an action the role may not allow, instead of trying and reading a 403. Takes only the optional workspaceId.",
+        'Describe this connection in the workspace (the current one unless workspaceId names another): whether it is an API key or a sign-in, its role, the permission keys it holds, can { draft, schedule, publish } and a one-sentence summary of what it may do. An API key never holds more than the member who created it (issuerRole). Call this before an action the role may not allow, instead of trying and reading a 403. Takes only the optional workspaceId.',
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.getMe,
-        'An object with tokenType (api_token or oauth), tokenId, tokenName, workspace { id }, organizationId, role { key, name }, issuerRole, permissions, can { draft, schedule, publish }, summary and expiresAt (null for a key that never expires).',
+        'An object with tokenType (api_token or oauth), tokenId, tokenName, workspace { id }, organizationId, role { key, name }, issuerRole, permissions, can { draft, schedule, publish }, summary and expiresAt (null for a key that never expires).'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1764,7 +1524,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Account Tools ──────────────────────────────────────────────────────
@@ -1774,11 +1534,11 @@ export function createMcpServer(
     {
       title: 'List Connected Accounts',
       description:
-        'List the social accounts connected to the workspace (the current one unless workspaceId names another) across all fifteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in; for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform\'s message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.',
+        "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all fifteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in; for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listSocialAccounts,
-        'An object with accounts: one { id, platform, displayName, username, avatarUrl, status } per connected account or manual channel, plus unauthorizedReason when status is unauthorized, pageId for Facebook pages, supportsInstagramAudio for Instagram and postingUrl for a MANUAL channel. Use id as the connection id (or in pageIds for Facebook, manualChannelIds for MANUAL).',
+        'An object with accounts: one { id, platform, displayName, username, avatarUrl, status } per connected account or manual channel, plus unauthorizedReason when status is unauthorized, pageId for Facebook pages, supportsInstagramAudio for Instagram and postingUrl for a MANUAL channel. Use id as the connection id (or in pageIds for Facebook, manualChannelIds for MANUAL).'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1794,7 +1554,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -1804,21 +1564,13 @@ export function createMcpServer(
       description:
         "Search Instagram music and original sounds to add to a Reel. Returns { audio } with audioId, audioType, title, displayArtist (music), igUsername (original sounds), durationMs, coverArtworkUrl, profilePictureUrl, previewUrl (a temporary audio file, expires after about 1.5 days), instagramUrl and isAdsEligible. Leave out searchQuery to get what is trending. Only audio Meta has cleared for third-party publishing comes back, which can differ from what the Instagram app shows. Only works for Instagram accounts with supportsInstagramAudio: true in list_accounts; otherwise, or when Instagram rejects the search, it fails with 400. Pass the chosen audioId, with its title and artist, in instagramConfigs[].audio of create_post, update_post or bulk_schedule_posts. Instagram publishes an original_sound pick as the account's own original audio, not linked to its creator; only music stays linked. Nothing is posted.",
       inputSchema: {
-        accountId: z
-          .string()
-          .describe('The Instagram account id from list_accounts'),
-        audioType: z
-          .enum(['music', 'original_sound'])
-          .describe('music for licensed tracks, original_sound for sounds from other Instagram posts'),
-        searchQuery: z
-          .string()
-          .max(100)
-          .optional()
-          .describe('Keywords to search for. Leave out for trending audio'),
+        accountId: z.string().describe('The Instagram account id from list_accounts'),
+        audioType: z.enum(['music', 'original_sound']).describe('music for licensed tracks, original_sound for sounds from other Instagram posts'),
+        searchQuery: z.string().max(100).optional().describe('Keywords to search for. Leave out for trending audio'),
       },
       outputSchema: resultSchema(
         apiResponses.searchInstagramAudio,
-        'An object with audio: one { audioId, audioType, title, displayArtist, igUsername, durationMs, coverArtworkUrl, profilePictureUrl, previewUrl, instagramUrl, isAdsEligible } per match. Pass audioId as instagramConfigs[].audio.audioId.',
+        'An object with audio: one { audioId, audioType, title, displayArtist, igUsername, durationMs, coverArtworkUrl, profilePictureUrl, previewUrl, instagramUrl, isAdsEligible } per match. Pass audioId as instagramConfigs[].audio.audioId.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1829,15 +1581,12 @@ export function createMcpServer(
     },
     async ({ accountId, ...query }, client) => {
       try {
-        const data = await client.get(
-          `/social-accounts/${encodeURIComponent(accountId)}/instagram-audio`,
-          query,
-        );
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/instagram-audio`, query);
         return toolResult(data);
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -1847,13 +1596,11 @@ export function createMcpServer(
       description:
         "List the boards of a connected Pinterest account, secret boards included. Returns { boards } with id, name, description, privacy (PUBLIC, PROTECTED or SECRET) and pinCount. Call it before posting to Pinterest, ask the user which board to pin to unless they already named one, and pass that board's id as pinterestConfigs[].boardId in create_post, update_post or bulk_schedule_posts. When the user named a board you may pass that name as boardName instead, never both; a name that matches no board, or several, fails with 400 and nothing falls back. A board belongs to one Pinterest account, so call it once per Pinterest account. A post sent without boardId or boardName goes to a public board named AdaptlyPost, which is created on first use. Fails with 404 when accountId is not a Pinterest account in the workspace, and with 400 when Pinterest refuses the request, which usually means the user must reconnect the account in AdaptlyPost. Nothing is posted.",
       inputSchema: {
-        accountId: z
-          .string()
-          .describe('The Pinterest account id from list_accounts'),
+        accountId: z.string().describe('The Pinterest account id from list_accounts'),
       },
       outputSchema: resultSchema(
         apiResponses.getPinterestBoards,
-        'An object with boards: one { id, name, description, privacy, pinCount } per board. Pass id as pinterestConfigs[].boardId, or name as boardName.',
+        'An object with boards: one { id, name, description, privacy, pinCount } per board. Pass id as pinterestConfigs[].boardId, or name as boardName.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1864,14 +1611,12 @@ export function createMcpServer(
     },
     async ({ accountId }, client) => {
       try {
-        const data = await client.get(
-          `/social-accounts/${encodeURIComponent(accountId)}/pinterest-boards`,
-        );
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/pinterest-boards`);
         return toolResult(data);
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -1881,13 +1626,11 @@ export function createMcpServer(
       description:
         "List the subreddits a connected Reddit account can post to. Returns { subreddits } with name, allowImages, allowVideos, allowGalleries (whether a CAROUSEL post is allowed), isFlairRequired and flairs ({ id, text }, moderator-only flairs left out); allowImages, allowVideos and allowGalleries are null when Reddit does not say, and isFlairRequired is null when Reddit did not answer for that subreddit. Call it before posting to Reddit, ask the user which subreddit to post in unless they already named one, and pass its name as redditConfigs[].subreddit in create_post, update_post or bulk_schedule_posts, with a title. When isFlairRequired is true, ask which flair to use and pass its id as redditConfigs[].flairId, or Reddit refuses the post. Pick a subreddit whose allow flags fit the post's media. A subreddit list belongs to one Reddit account, so call it once per Reddit account. An empty list means Reddit could not be read for the account right now. Fails with 404 when accountId is not a Reddit account in the workspace. Nothing is posted.",
       inputSchema: {
-        accountId: z
-          .string()
-          .describe('The Reddit account id from list_accounts'),
+        accountId: z.string().describe('The Reddit account id from list_accounts'),
       },
       outputSchema: resultSchema(
         apiResponses.getRedditSubreddits,
-        'An object with subreddits: one { name, allowImages, allowVideos, allowGalleries, isFlairRequired, flairs: [{ id, text }] } per subreddit. Pass name as redditConfigs[].subreddit and a flair id as redditConfigs[].flairId.',
+        'An object with subreddits: one { name, allowImages, allowVideos, allowGalleries, isFlairRequired, flairs: [{ id, text }] } per subreddit. Pass name as redditConfigs[].subreddit and a flair id as redditConfigs[].flairId.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1898,14 +1641,12 @@ export function createMcpServer(
     },
     async ({ accountId }, client) => {
       try {
-        const data = await client.get(
-          `/social-accounts/${encodeURIComponent(accountId)}/reddit-subreddits`,
-        );
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/reddit-subreddits`);
         return toolResult(data);
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -1915,13 +1656,11 @@ export function createMcpServer(
       description:
         "List the playlists of a connected YouTube channel, private and unlisted ones included. Returns { playlists } with id, title, privacyStatus (public, unlisted or private) and itemCount. When the user wants the video in a playlist, ask which one unless they already named it, and pass that playlist's id as youtubeConfigs[].playlistId in create_post, update_post or bulk_schedule_posts; the uploaded video is added to it. A playlist belongs to one channel, so call it once per YouTube account you post to. Fails with 404 when accountId is not a YouTube account in the workspace, and with 400 when YouTube refuses the request, which usually means the user must reconnect the account in AdaptlyPost. Nothing is posted.",
       inputSchema: {
-        accountId: z
-          .string()
-          .describe('The YouTube account id from list_accounts'),
+        accountId: z.string().describe('The YouTube account id from list_accounts'),
       },
       outputSchema: resultSchema(
         apiResponses.getYouTubePlaylists,
-        'An object with playlists: one { id, title, privacyStatus, itemCount } per playlist. Pass id as youtubeConfigs[].playlistId.',
+        'An object with playlists: one { id, title, privacyStatus, itemCount } per playlist. Pass id as youtubeConfigs[].playlistId.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1932,14 +1671,12 @@ export function createMcpServer(
     },
     async ({ accountId }, client) => {
       try {
-        const data = await client.get(
-          `/social-accounts/${encodeURIComponent(accountId)}/youtube-playlists`,
-        );
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/youtube-playlists`);
         return toolResult(data);
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   stdioOnlyTool(
@@ -1957,7 +1694,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.lookupLinkedInOrganization,
-        'An object with organization: { id, name, vanityName, urn, mention }, or null when no page has that vanity name. Paste mention into the LinkedIn post text.',
+        'An object with organization: { id, name, vanityName, urn, mention }, or null when no page has that vanity name. Paste mention into the LinkedIn post text.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -1973,7 +1710,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -1983,13 +1720,11 @@ export function createMcpServer(
       description:
         "List the categories of a connected WordPress site, sorted by name. Returns { categories } with id, name and parentId (null for a top-level category). Call it when the user names categories for a WordPress post, match the names to ids, and pass those ids as wordpressConfigs[].categoryIds in create_post, update_post or bulk_schedule_posts. Categories belong to one site, so call it once per WordPress account. A post sent without categoryIds goes to the site's default category. Fails with 404 when accountId is not a WordPress account in the workspace, and with an error carrying the reason when the site refuses the request or cannot be reached, which may mean the user must reconnect the site in AdaptlyPost. Nothing is posted.",
       inputSchema: {
-        accountId: z
-          .string()
-          .describe('The WordPress account id from list_accounts'),
+        accountId: z.string().describe('The WordPress account id from list_accounts'),
       },
       outputSchema: resultSchema(
         apiResponses.getWordPressCategories,
-        'An object with categories: one { id, name, parentId } per category. Pass id in wordpressConfigs[].categoryIds.',
+        'An object with categories: one { id, name, parentId } per category. Pass id in wordpressConfigs[].categoryIds.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -2000,14 +1735,12 @@ export function createMcpServer(
     },
     async ({ accountId }, client) => {
       try {
-        const data = await client.get(
-          `/social-accounts/${encodeURIComponent(accountId)}/wordpress-categories`,
-        );
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/wordpress-categories`);
         return toolResult(data);
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2021,7 +1754,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.checkSocialAccount,
-        'An object with id, platform, displayName, pageId, status (active or unauthorized), unauthorizedReason when unauthorized, and checkedAt.',
+        'An object with id, platform, displayName, pageId, status (active or unauthorized), unauthorizedReason when unauthorized, and checkedAt.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2037,7 +1770,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2051,7 +1784,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.removeSocialAccount,
-        'An object with id, platform, displayName, pageId for Facebook, and removed: true.',
+        'An object with id, platform, displayName, pageId for Facebook, and removed: true.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2067,7 +1800,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2081,12 +1814,12 @@ export function createMcpServer(
         targetWorkspaceId: z
           .string()
           .describe(
-            'The workspace to move the account to, an id from list_workspaces in the same organization. Not the workspaceId field, which picks the workspace the account is in now',
+            'The workspace to move the account to, an id from list_workspaces in the same organization. Not the workspaceId field, which picks the workspace the account is in now'
           ),
       },
       outputSchema: resultSchema(
         apiResponses.previewSocialAccountMove,
-        'An object with id, platform, displayName, pageId for Facebook, workspaceId (the target), movingPostCount and splittingPostCount.',
+        'An object with id, platform, displayName, pageId for Facebook, workspaceId (the target), movingPostCount and splittingPostCount.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -2104,7 +1837,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2112,18 +1845,18 @@ export function createMcpServer(
     {
       title: 'Move Account',
       description:
-        "Move a connected account, with its stored login, to another workspace of the same organization, the way the Connectors page does. It takes its analytics, inbox, drafts and scheduled posts along: posts for this account only move whole, and a post shared with accounts that stay is split so the part for this account moves, within a few seconds. Recurring posts and RSS feeds keep running without it. Moving an account to the workspace it is already in changes nothing. Always call preview_account_move first, then confirm with the user, naming the account and the target workspace and saying how many posts move or split; never move on your own judgment. Needs the accounts.manage permission, and the member behind the key or sign-in must be an organization owner or admin, or it fails with 403 permission_denied (an organization admin has to do it). Fails with 404 when the account is not in this workspace or the target workspace is not in the organization, with 409 workspace_connection_limit_reached when the target workspace has used its connection limit (the user frees a connection there first), and with 400 without workspaceId. Returns { id, platform, displayName, pageId, workspaceId, moved: true }; the account keeps its id, so pass the target workspace as workspaceId to reach it afterwards.",
+        'Move a connected account, with its stored login, to another workspace of the same organization, the way the Connectors page does. It takes its analytics, inbox, drafts and scheduled posts along: posts for this account only move whole, and a post shared with accounts that stay is split so the part for this account moves, within a few seconds. Recurring posts and RSS feeds keep running without it. Moving an account to the workspace it is already in changes nothing. Always call preview_account_move first, then confirm with the user, naming the account and the target workspace and saying how many posts move or split; never move on your own judgment. Needs the accounts.manage permission, and the member behind the key or sign-in must be an organization owner or admin, or it fails with 403 permission_denied (an organization admin has to do it). Fails with 404 when the account is not in this workspace or the target workspace is not in the organization, with 409 workspace_connection_limit_reached when the target workspace has used its connection limit (the user frees a connection there first), and with 400 without workspaceId. Returns { id, platform, displayName, pageId, workspaceId, moved: true }; the account keeps its id, so pass the target workspace as workspaceId to reach it afterwards.',
       inputSchema: {
         accountId: z.string().describe('The account id from list_accounts, or the Facebook pageId'),
         targetWorkspaceId: z
           .string()
           .describe(
-            'The workspace to move the account to, an id from list_workspaces in the same organization. Not the workspaceId field, which picks the workspace the account is in now',
+            'The workspace to move the account to, an id from list_workspaces in the same organization. Not the workspaceId field, which picks the workspace the account is in now'
           ),
       },
       outputSchema: resultSchema(
         apiResponses.moveSocialAccount,
-        'An object with id (unchanged), platform, displayName, pageId for Facebook, workspaceId (the target) and moved: true.',
+        'An object with id (unchanged), platform, displayName, pageId for Facebook, workspaceId (the target) and moved: true.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2141,7 +1874,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2156,10 +1889,7 @@ export function createMcpServer(
           .enum(['PUBLIC', 'PRIVATE'])
           .optional()
           .describe('PRIVATE shows the client only the accounts they connected through this link. Defaults to PUBLIC'),
-        allowedPlatforms: z
-          .array(PlatformType)
-          .optional()
-          .describe('Platforms the client can pick. Omit or send [] for every platform'),
+        allowedPlatforms: z.array(PlatformType).optional().describe('Platforms the client can pick. Omit or send [] for every platform'),
         maxAccounts: z
           .number()
           .int()
@@ -2170,7 +1900,7 @@ export function createMcpServer(
           .string()
           .optional()
           .describe(
-            'When the link stops working, as an ISO 8601 date-time with a Z or ±hh:mm offset (e.g. "2026-11-30T23:59:59Z"). At least 1 hour and at most 365 days from now. Defaults to 7 days from now. Leave it out when neverExpires is true',
+            'When the link stops working, as an ISO 8601 date-time with a Z or ±hh:mm offset (e.g. "2026-11-30T23:59:59Z"). At least 1 hour and at most 365 days from now. Defaults to 7 days from now. Leave it out when neverExpires is true'
           ),
         neverExpires: z
           .boolean()
@@ -2182,12 +1912,12 @@ export function createMcpServer(
           .max(2048)
           .optional()
           .describe(
-            'Where the client goes after connecting, picking pages or channels, or being refused, so they come back to your app instead of staying on the link page. Must be https (http only for localhost) and carry no credentials. Your own query parameters are kept. The client arrives with status (connected or error), platform when known, one accountId per account connected (the id list_accounts shows), and on an error, error (a code) and message. A wrong Bluesky or WordPress password keeps the client on the link page',
+            'Where the client goes after connecting, picking pages or channels, or being refused, so they come back to your app instead of staying on the link page. Must be https (http only for localhost) and carry no credentials. Your own query parameters are kept. The client arrives with status (connected or error), platform when known, one accountId per account connected (the id list_accounts shows), and on an error, error (a code) and message. A wrong Bluesky or WordPress password keeps the client on the link page'
           ),
       },
       outputSchema: resultSchema(
         apiResponses.createConnectLink,
-        'An object with url (the link to send), token (pass it to revoke_connect_link), expiresAt (null when it never expires), name, visibility, allowedPlatforms, maxAccounts, returnUrl (null when not set) and startUrls: [{ platform, url }], one per platform the link offers that connects through the network\'s own consent screen. Bluesky and Telegram are left out because they connect on the link page. Add server= to the Mastodon URL, site= to the WordPress URL, and via=facebook to the Instagram URL to connect through a Facebook Page.',
+        "An object with url (the link to send), token (pass it to revoke_connect_link), expiresAt (null when it never expires), name, visibility, allowedPlatforms, maxAccounts, returnUrl (null when not set) and startUrls: [{ platform, url }], one per platform the link offers that connects through the network's own consent screen. Bluesky and Telegram are left out because they connect on the link page. Add server= to the Mastodon URL, site= to the WordPress URL, and via=facebook to the Instagram URL to connect through a Facebook Page."
       ),
       annotations: {
         readOnlyHint: false,
@@ -2203,7 +1933,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2215,10 +1945,7 @@ export function createMcpServer(
       inputSchema: {
         token: z.string().describe('The token returned by create_connect_link'),
       },
-      outputSchema: resultSchema(
-        apiResponses.revokeConnectLink,
-        'An object with success: true once the link is revoked.',
-      ),
+      outputSchema: resultSchema(apiResponses.revokeConnectLink, 'An object with success: true once the link is revoked.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -2233,7 +1960,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Team ───────────────────────────────────────────────────────────────
@@ -2250,11 +1977,7 @@ export function createMcpServer(
       title: 'Create Workspace',
       description: `Create a workspace in the organization of the workspace the call acts in (the current one unless workspaceId names another). Every organization owner and admin becomes its admin. Returns the workspace with id, name, description, organizationId, isDefault, connectionLimit and createdAt; pass id as workspaceId to act in it, for example to send_invitation or create_connect_link there. Needs the workspace.manage permission, which Admin holds. ${ORG_ADMIN_RULE} Fails with 403 subscription_required when the current plan has no room for another workspace (the error names the limit and current usage): tell the user the plan's workspace limit is reached and stop; do not retry. Fails with 400 when a workspace with this name already exists in the organization.`,
       inputSchema: {
-        name: z
-          .string()
-          .min(1)
-          .max(100)
-          .describe('Workspace name, unique within the organization. No < or >'),
+        name: z.string().min(1).max(100).describe('Workspace name, unique within the organization. No < or >'),
         description: z.string().max(500).optional().describe('Optional description, up to 500 characters. No < or >'),
         connectionLimit: z
           .number()
@@ -2266,7 +1989,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.createWorkspace,
-        'The workspace: id, name, description (null when none), organizationId, isDefault, connectionLimit (null for no limit) and createdAt.',
+        'The workspace: id, name, description (null when none), organizationId, isDefault, connectionLimit (null for no limit) and createdAt.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2282,7 +2005,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2293,14 +2016,9 @@ export function createMcpServer(
       inputSchema: {
         id: z
           .string()
-          .describe(
-            'Id of the workspace to delete, from list_workspaces. This is the target; workspaceId only picks the workspace the call acts in',
-          ),
+          .describe('Id of the workspace to delete, from list_workspaces. This is the target; workspaceId only picks the workspace the call acts in'),
       },
-      outputSchema: resultSchema(
-        apiResponses.deleteWorkspace,
-        'An object with success: true once the workspace is deleted.',
-      ),
+      outputSchema: resultSchema(apiResponses.deleteWorkspace, 'An object with success: true once the workspace is deleted.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -2315,7 +2033,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2327,7 +2045,7 @@ export function createMcpServer(
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listMembers,
-        'An object with members: one { userId, email, firstName, lastName, role, organizationRoles, joinedAt } per member of the workspace.',
+        'An object with members: one { userId, email, firstName, lastName, role, organizationRoles, joinedAt } per member of the workspace.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -2343,7 +2061,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2353,12 +2071,9 @@ export function createMcpServer(
       description:
         "Remove a member from the workspace (the current one unless workspaceId names another) and revoke their API keys and connect links there. They stay in the organization and keep their other workspaces. You cannot remove yourself, and a member's last workspace cannot be removed (400): use remove_organization_member instead. Confirm with the user first, naming the member and the workspace. Needs the members.manage permission, which Admin holds. Fails with 404 when the user is not a member of this workspace. Returns { success: true }.",
       inputSchema: {
-        userId: z.string().describe('The member\'s userId from list_members'),
+        userId: z.string().describe("The member's userId from list_members"),
       },
-      outputSchema: resultSchema(
-        apiResponses.removeMember,
-        'An object with success: true once the member is removed from the workspace.',
-      ),
+      outputSchema: resultSchema(apiResponses.removeMember, 'An object with success: true once the member is removed from the workspace.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -2373,7 +2088,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2382,11 +2097,11 @@ export function createMcpServer(
       title: 'Remove Organization Member',
       description: `Remove a member from the organization of the workspace the call acts in: they leave every workspace in it, and their API keys and connect links are revoked. The organization owner cannot be removed, only the owner can remove an organization admin, and you cannot remove yourself. Confirm with the user first, naming the member and the workspaces they will lose. Needs the members.manage permission, which Admin holds. ${ORG_ADMIN_RULE} Returns { success: true }.`,
       inputSchema: {
-        userId: z.string().describe('The member\'s userId from list_members'),
+        userId: z.string().describe("The member's userId from list_members"),
       },
       outputSchema: resultSchema(
         apiResponses.removeOrganizationMember,
-        'An object with success: true once the member is removed from the organization.',
+        'An object with success: true once the member is removed from the organization.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2402,7 +2117,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2413,17 +2128,11 @@ export function createMcpServer(
         'List the invitations that include the workspace (the current one unless workspaceId names another), newest first, whatever their status. Returns { invitations, total, hasMore }. Page with offset while hasMore is true. Needs the members.manage permission, which Admin holds.',
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().default(20).describe('Invitations per page'),
-        offset: z
-          .number()
-          .int()
-          .min(0)
-          .optional()
-          .default(0)
-          .describe('Invitations to skip; increase by limit while hasMore is true'),
+        offset: z.number().int().min(0).optional().default(0).describe('Invitations to skip; increase by limit while hasMore is true'),
       },
       outputSchema: resultSchema(
         apiResponses.listInvitations,
-        `An object with invitations, total (count of all invitations) and hasMore. Each item is one invitation. ${INVITATION_RECORD}`,
+        `An object with invitations, total (count of all invitations) and hasMore. Each item is one invitation. ${INVITATION_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -2439,7 +2148,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2451,19 +2160,19 @@ export function createMcpServer(
       inputSchema: {
         email: z.string().email().describe('Email address to invite'),
         organizationRole: InvitationOrganizationRole.optional().describe(
-          'Role in the organization: org-member (the default) or org-admin. Only the organization owner may invite an org-admin',
+          'Role in the organization: org-member (the default) or org-admin. Only the organization owner may invite an org-admin'
         ),
         workspaces: z
           .array(
             z.object({
               workspaceId: z.string().describe('Workspace id from list_workspaces'),
               role: WorkspaceRole.describe('Role in that workspace: admin, editor, contributor or viewer'),
-            }),
+            })
           )
           .min(1)
           .describe('Workspaces the person joins on accepting, at least one, each with its role'),
         creditAllowance: InvitationCreditAllowance.optional().describe(
-          'AI credits the member may spend from the owner\'s pool: { mode: "MONTHLY", monthlyAmount } or { mode: "FIXED", balance }. Leave out for none. Only an organization owner or admin may set it',
+          'AI credits the member may spend from the owner\'s pool: { mode: "MONTHLY", monthlyAmount } or { mode: "FIXED", balance }. Leave out for none. Only an organization owner or admin may set it'
         ),
       },
       outputSchema: resultSchema(apiResponses.sendInvitation, INVITATION_RECORD),
@@ -2481,7 +2190,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2508,7 +2217,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Media Upload ────────────────────────────────────────────────────────
@@ -2522,47 +2231,45 @@ export function createMcpServer(
       inputSchema: {
         attachments: z
           .array(
-            z.object({
-              download_url: z.string().describe('Temporary download URL of the attached file'),
-              file_id: z.string().describe('ChatGPT file id of the attached file'),
-              mime_type: optionalAttachmentString().describe(
-                'MIME type ChatGPT reports for the file. Informational only: the stored type is detected from the file content',
-              ),
-              file_name: optionalAttachmentString().describe(
-                'Name of the attached file, with its extension. The stored file is named after it; when omitted, the last segment of download_url is used instead, and a PPT, PPTX, DOC or DOCX file whose URL has no extension is then refused',
-              ),
-            }).passthrough(),
+            z
+              .object({
+                download_url: z.string().describe('Temporary download URL of the attached file'),
+                file_id: z.string().describe('ChatGPT file id of the attached file'),
+                mime_type: optionalAttachmentString().describe(
+                  'MIME type ChatGPT reports for the file. Informational only: the stored type is detected from the file content'
+                ),
+                file_name: optionalAttachmentString().describe(
+                  'Name of the attached file, with its extension. The stored file is named after it; when omitted, the last segment of download_url is used instead, and a PPT, PPTX, DOC or DOCX file whose URL has no extension is then refused'
+                ),
+              })
+              .passthrough()
           )
           .optional()
           .describe(
-            'Files the user attached in the ChatGPT conversation: images, videos or documents, up to 250 MB each. ChatGPT fills in each file reference; put every attached file the user wants to post here',
+            'Files the user attached in the ChatGPT conversation: images, videos or documents, up to 250 MB each. ChatGPT fills in each file reference; put every attached file the user wants to post here'
           ),
         urls: z
           .array(z.string())
           .optional()
           .describe(
-            'Public https URLs of images, videos or documents to upload (e.g. ["https://example.com/photo.jpg", "https://example.com/deck.pdf"])',
+            'Public https URLs of images, videos or documents to upload (e.g. ["https://example.com/photo.jpg", "https://example.com/deck.pdf"])'
           ),
         files: z
           .array(
             z.object({
-              data: z
-                .string()
-                .describe('Base64-encoded file content'),
-              fileName: z
-                .string()
-                .describe('File name with extension (e.g. "photo.jpg" or "deck.pptx")'),
+              data: z.string().describe('Base64-encoded file content'),
+              fileName: z.string().describe('File name with extension (e.g. "photo.jpg" or "deck.pptx")'),
               mimeType: UploadMimeType.describe('MIME type of the file'),
-            }),
+            })
           )
           .optional()
           .describe(
-            'Direct file uploads as base64, 30 MB decoded per call in total. Use this for small media attached in apps other than ChatGPT; in ChatGPT use attachments',
+            'Direct file uploads as base64, 30 MB decoded per call in total. Use this for small media attached in apps other than ChatGPT; in ChatGPT use attachments'
           ),
       },
       outputSchema: resultSchema(
         UPLOAD_MEDIA_RESULT,
-        'An object with uploaded (array of { publicUrl, key } per file) and mediaUrls (the public URLs ready to pass to create_post).',
+        'An object with uploaded (array of { publicUrl, key } per file) and mediaUrls (the public URLs ready to pass to create_post).'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2575,9 +2282,7 @@ export function createMcpServer(
     async ({ attachments, urls, files }, client) => {
       try {
         if (!attachments?.length && !urls?.length && !files?.length) {
-          throw new Error(
-            'Provide at least one of: attachments (files attached in ChatGPT), urls (public URLs) or files (base64 data)',
-          );
+          throw new Error('Provide at least one of: attachments (files attached in ChatGPT), urls (public URLs) or files (base64 data)');
         }
 
         if (files?.length) requireInlineBudget(files);
@@ -2597,7 +2302,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2612,16 +2317,13 @@ export function createMcpServer(
             z.object({
               fileName: z.string().describe('File name with extension'),
               mimeType: UploadMimeType.describe('MIME type of the file'),
-            }),
+            })
           )
           .min(1)
           .max(20)
           .describe('Files to get upload URLs for, one entry per file you will PUT'),
       },
-      outputSchema: resultSchema(
-        apiResponses.getUploadUrls,
-        'An object with urls: one { uploadUrl, publicUrl, key } entry per requested file.',
-      ),
+      outputSchema: resultSchema(apiResponses.getUploadUrls, 'An object with urls: one { uploadUrl, publicUrl, key } entry per requested file.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -2636,7 +2338,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   const uploadWidgetMeta = {
@@ -2650,8 +2352,7 @@ export function createMcpServer(
     },
     'openai/widgetPrefersBorder': true,
     'openai/widgetDomain': 'https://adaptlypost.com',
-    'openai/widgetDescription':
-      "An upload box where the user adds photos, videos and documents from their own device.",
+    'openai/widgetDescription': 'An upload box where the user adds photos, videos and documents from their own device.',
   };
 
   server.registerResource(
@@ -2672,7 +2373,7 @@ export function createMcpServer(
           _meta: uploadWidgetMeta,
         },
       ],
-    }),
+    })
   );
 
   tool(
@@ -2680,19 +2381,19 @@ export function createMcpServer(
     {
       title: 'Upload From Device',
       description:
-        "Let the user add photos, videos or documents from their phone or computer. Use it when the user wants to post a file that has no public URL, such as a photo on their phone, a file attached in the chat that upload_media cannot read (in ChatGPT, pass attached files to upload_media as attachments instead), or a file you built in a sandbox whose network blocks the get_upload_urls uploadUrl. Never suggest putting the files in a public GitHub repo or a file-sharing link instead. In apps that show MCP Apps widgets, such as ChatGPT and Claude chat, it shows an upload box in the chat, and when the upload finishes the box sends a message listing the public media URLs. In apps that cannot show the box, such as Claude Cowork and Claude Code, it returns status upload_link with uploadUrl, a page the user opens in their browser to upload, and uploadId: give the user the link, wait until they say they finished, then call this tool again with that uploadId to get the media URLs. Pass the media URLs as mediaUrls to create_post, update_post or bulk_schedule_posts. Nothing is uploaded until the user picks files. Accepts JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC and DOCX, up to 250 MB per file, 50 MB per image and 100 MB per document. Uploaded files are stored at public URLs.",
+        'Let the user add photos, videos or documents from their phone or computer. Use it when the user wants to post a file that has no public URL, such as a photo on their phone, a file attached in the chat that upload_media cannot read (in ChatGPT, pass attached files to upload_media as attachments instead), or a file you built in a sandbox whose network blocks the get_upload_urls uploadUrl. Never suggest putting the files in a public GitHub repo or a file-sharing link instead. In apps that show MCP Apps widgets, such as ChatGPT and Claude chat, it shows an upload box in the chat, and when the upload finishes the box sends a message listing the public media URLs. In apps that cannot show the box, such as Claude Cowork and Claude Code, it returns status upload_link with uploadUrl, a page the user opens in their browser to upload, and uploadId: give the user the link, wait until they say they finished, then call this tool again with that uploadId to get the media URLs. Pass the media URLs as mediaUrls to create_post, update_post or bulk_schedule_posts. Nothing is uploaded until the user picks files. Accepts JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC and DOCX, up to 250 MB per file, 50 MB per image and 100 MB per document. Uploaded files are stored at public URLs.',
       inputSchema: {
         uploadId: z
           .string()
           .min(1)
           .optional()
           .describe(
-            'uploadId from an earlier call that returned an upload link. Returns the files the user uploaded through that link instead of opening a new upload.',
+            'uploadId from an earlier call that returned an upload link. Returns the files the user uploaded through that link instead of opening a new upload.'
           ),
       },
       outputSchema: resultSchema(
         UPLOAD_WIDGET_RESULT,
-        'Without uploadId: status waiting_for_upload when the upload box is shown (the media URLs arrive later in a message from the box), or status upload_link with uploadUrl, uploadId and acceptsUntil. With uploadId: status (waiting, saving, ready, failed or expired), files ({ fileName, publicUrl } each), mediaUrls, failed ({ fileName, error } each), savingCount and acceptsUntil.',
+        'Without uploadId: status waiting_for_upload when the upload box is shown (the media URLs arrive later in a message from the box), or status upload_link with uploadUrl, uploadId and acceptsUntil. With uploadId: status (waiting, saving, ready, failed or expired), files ({ fileName, publicUrl } each), mediaUrls, failed ({ fileName, error } each), savingCount and acceptsUntil.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2710,11 +2411,7 @@ export function createMcpServer(
     },
     async ({ uploadId }, client, caller) => {
       if (!uploadTicketsEnabled() || !isHttpMode) {
-        return toolError(
-          new Error(
-            'Uploading from a device is not available on this server. Ask the user for a public URL and use upload_media.',
-          ),
-        );
+        return toolError(new Error('Uploading from a device is not available on this server. Ask the user for a public URL and use upload_media.'));
       }
       if (uploadId) return uploadLinkResult(uploadId, client);
       if (caller.uploadSurface === 'widget') {
@@ -2730,16 +2427,17 @@ export function createMcpServer(
       }
       const link = createUploadLink();
       const uploadUrl = uploadLinkUrl(PUBLIC_ORIGIN, link.id);
-      const text = caller.uploadSurface === 'link'
-        ? `This app cannot show an upload box. Give the user this link to upload their files from their browser: ${uploadUrl} It accepts files until ${link.acceptsUntil}. When the user says they finished, call open_upload_widget with uploadId "${link.id}" to get the media URLs.`
-        : `The upload box is showing if this app supports it, and it sends the media URLs in a message when the user finishes. If the user cannot see the box, give them this link instead: ${uploadUrl} When they say they finished, call open_upload_widget with uploadId "${link.id}" to get the media URLs.`;
+      const text =
+        caller.uploadSurface === 'link'
+          ? `This app cannot show an upload box. Give the user this link to upload their files from their browser: ${uploadUrl} It accepts files until ${link.acceptsUntil}. When the user says they finished, call open_upload_widget with uploadId "${link.id}" to get the media URLs.`
+          : `The upload box is showing if this app supports it, and it sends the media URLs in a message when the user finishes. If the user cannot see the box, give them this link instead: ${uploadUrl} When they say they finished, call open_upload_widget with uploadId "${link.id}" to get the media URLs.`;
       return {
         content: [{ type: 'text' as const, text }],
         structuredContent: {
           result: { status: 'upload_link', uploadUrl, uploadId: link.id, acceptsUntil: link.acceptsUntil },
         },
       };
-    },
+    }
   );
 
   tool(
@@ -2749,10 +2447,7 @@ export function createMcpServer(
       description:
         'Called by the upload box that open_upload_widget shows, once per file, to authorize storing that file in AdaptlyPost media storage. Returns a ticket valid for 5 minutes. Do not call this yourself; call open_upload_widget instead.',
       inputSchema: {},
-      outputSchema: resultSchema(
-        UPLOAD_TICKET_RESULT,
-        'An object with expiresAt and uploadUrl for the upload box.',
-      ),
+      outputSchema: resultSchema(UPLOAD_TICKET_RESULT, 'An object with expiresAt and uploadUrl for the upload box.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -2776,7 +2471,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Post CRUD ──────────────────────────────────────────────────────────
@@ -2785,12 +2480,11 @@ export function createMcpServer(
     'create_post',
     {
       title: 'Create Post',
-      description:
-        `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit, title and flair from list_reddit_subreddits, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
+      description: `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit, title and flair from list_reddit_subreddits, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: createPostShape,
       outputSchema: resultSchema(
         apiResponses.createPost,
-        'An object with postId, queuedPlatforms (platforms whose publishing job was queued; empty for scheduled posts and drafts), skippedPlatforms, isScheduled, and scheduledAt, plus recurringPostId when recurrence was sent. Publishing is asynchronous: check list_post_results for outcomes.',
+        'An object with postId, queuedPlatforms (platforms whose publishing job was queued; empty for scheduled posts and drafts), skippedPlatforms, isScheduled, and scheduledAt, plus recurringPostId when recurrence was sent. Publishing is asynchronous: check list_post_results for outcomes.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -2806,7 +2500,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2818,7 +2512,7 @@ export function createMcpServer(
       inputSchema: createPostShape,
       outputSchema: resultSchema(
         apiResponses.validatePost,
-        'A validation report: valid, outcome (DRAFT, SCHEDULED or PUBLISH_NOW), scheduledAt, requiredPermissions, issues (each { code, severity ERROR or WARNING, message, platform, connectionId }), accounts (each { platform, connectionId, accountName, status READY, WARNING or BLOCKED, issues }), and notChecked (each { code, message }).',
+        'A validation report: valid, outcome (DRAFT, SCHEDULED or PUBLISH_NOW), scheduledAt, requiredPermissions, issues (each { code, severity ERROR or WARNING, message, platform, connectionId }), accounts (each { platform, connectionId, accountName, status READY, WARNING or BLOCKED, issues }), and notChecked (each { code, message }).'
       ),
       annotations: {
         readOnlyHint: true,
@@ -2834,7 +2528,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2845,14 +2539,12 @@ export function createMcpServer(
         'Get one post\'s full record by id: text, contentType, status, scheduledAt, timezone, and a platforms array with each target\'s connection, status, errorMessage, and media. Visible only within the workspace (the current one unless workspaceId names another); any other id returns "Post not found or access denied". Use this to inspect content before update_post or publish_draft. Use list_post_results instead when you only need per-platform publishing outcomes and the platformIds for retry_failed_platforms, and list_posts to find ids by status, platform, or date. Post ids come from create_post, bulk_schedule_posts, or list_posts.' +
         ` Set includeImages to also see the post's media as images (up to ${MAX_POST_IMAGES}), for questions about how it looks.`,
       inputSchema: {
-        id: z
-          .string()
-          .describe('Post ID from create_post, bulk_schedule_posts, or list_posts'),
+        id: z.string().describe('Post ID from create_post, bulk_schedule_posts, or list_posts'),
         ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.getPost,
-        'The full post record: id, status, contentType, text, scheduledAt, timezone, mediaUrls, createdAt, updatedAt, recurringPostId and occurrenceAt (set when the post is an occurrence of a recurring post; occurrenceAt is its slot in the series and stays the same when the post is rescheduled), labels (each { id, name, color }, sorted by name), and platforms (one entry per target with id, platform, connectionId or pageId, status, errorMessage, platformPostId, postUrl once published, mediaUrls, previewUrls, and the per-platform settings: firstComment with firstCommentStatus PENDING, PUBLISHED or FAILED, firstCommentId, firstCommentError, firstCommentPublishedAt, firstCommentDelayMinutes (absent when the comment posts right away), firstCommentDueAt (set once the platform publishes; a PENDING comment goes out within about a minute of that time) and firstCommentMediaUrls; threadReplies with threadReplyMediaUrls (the image URLs of each reply), threadStatus, threadReplyIds, threadError and threadPublishedAt; thumbnailUrl and thumbnailTimestampMs overrides; mediaOverrideUrls and mediaOverrideAltTexts (the platform\'s own media from platformMedia, empty when it uses the post media; mediaUrls is what that platform publishes); mediaAspectRatio and mediaAspectRatioFit; instagramCollaborators, instagramUserTags, instagramUntaggedUsernames (tags Instagram refused), instagramAiGenerated, instagramUsername and instagramAudioId, instagramAudioTitle, instagramAudioArtist, instagramAudioVolume, instagramVideoVolume; facebookTextFormatPresetId, facebookImageLayout, facebookCarouselCards and facebookAiGenerated; youtubeAiGenerated, youtubeDefaultAudioLanguage, youtubeScheduleOnYouTube and youtubeScheduledVideoId (the YouTube video id once a scheduleOnYouTube video is uploaded early); linkedinDocumentTitle and linkedinReshareOf; twitterKeepLinks, twitterQuoteOf and twitterAiGenerated; threadsAiGenerated and threadsTopicTag; pinterestAiGenerated; tumblrTags, tumblrTitle and tumblrSourceUrl; wordpressTitle, wordpressExcerpt, wordpressCategoryIds and wordpressTags; redditSubreddit, redditTitle, redditFlairId, redditLink and redditNsfw; publishManually (true for an entry the user posts by hand, which turns AWAITING_MANUAL at the post time); googleBusinessTopicType, googleBusinessCallToActionType, googleBusinessCallToActionUrl, googleBusinessEventTitle, googleBusinessEventStart, googleBusinessEventEnd and googleBusinessOffer fields), and queueId when the post was scheduled through a posting queue. postUrl links to the published post on every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page. A shareToStory story is its own entry with postType STORY. previewUrls holds one permanent preview image per media item, a still frame for videos; after publishing, mediaUrls may become platform CDN links that expire within days, so show previewUrls instead.',
+        "The full post record: id, status, contentType, text, scheduledAt, timezone, mediaUrls, createdAt, updatedAt, recurringPostId and occurrenceAt (set when the post is an occurrence of a recurring post; occurrenceAt is its slot in the series and stays the same when the post is rescheduled), labels (each { id, name, color }, sorted by name), and platforms (one entry per target with id, platform, connectionId or pageId, status, errorMessage, platformPostId, postUrl once published, mediaUrls, previewUrls, and the per-platform settings: firstComment with firstCommentStatus PENDING, PUBLISHED or FAILED, firstCommentId, firstCommentError, firstCommentPublishedAt, firstCommentDelayMinutes (absent when the comment posts right away), firstCommentDueAt (set once the platform publishes; a PENDING comment goes out within about a minute of that time) and firstCommentMediaUrls; threadReplies with threadReplyMediaUrls (the image URLs of each reply), threadStatus, threadReplyIds, threadError and threadPublishedAt; thumbnailUrl and thumbnailTimestampMs overrides; mediaOverrideUrls and mediaOverrideAltTexts (the platform's own media from platformMedia, empty when it uses the post media; mediaUrls is what that platform publishes); mediaAspectRatio and mediaAspectRatioFit; instagramCollaborators, instagramUserTags, instagramUntaggedUsernames (tags Instagram refused), instagramAiGenerated, instagramUsername and instagramAudioId, instagramAudioTitle, instagramAudioArtist, instagramAudioVolume, instagramVideoVolume; facebookTextFormatPresetId, facebookImageLayout, facebookCarouselCards and facebookAiGenerated; youtubeAiGenerated, youtubeDefaultAudioLanguage, youtubeScheduleOnYouTube and youtubeScheduledVideoId (the YouTube video id once a scheduleOnYouTube video is uploaded early); linkedinDocumentTitle and linkedinReshareOf; twitterKeepLinks, twitterQuoteOf and twitterAiGenerated; threadsAiGenerated and threadsTopicTag; pinterestAiGenerated; tumblrTags, tumblrTitle and tumblrSourceUrl; wordpressTitle, wordpressExcerpt, wordpressCategoryIds and wordpressTags; redditSubreddit, redditTitle, redditFlairId, redditLink and redditNsfw; publishManually (true for an entry the user posts by hand, which turns AWAITING_MANUAL at the post time); googleBusinessTopicType, googleBusinessCallToActionType, googleBusinessCallToActionUrl, googleBusinessEventTitle, googleBusinessEventStart, googleBusinessEventEnd and googleBusinessOffer fields), and queueId when the post was scheduled through a posting queue. postUrl links to the published post on every platform; Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page. A shareToStory story is its own entry with postType STORY. previewUrls holds one permanent preview image per media item, a still frame for videos; after publishing, mediaUrls may become platform CDN links that expire within days, so show previewUrls instead."
       ),
       annotations: {
         readOnlyHint: true,
@@ -2868,7 +2560,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2876,50 +2568,22 @@ export function createMcpServer(
     {
       title: 'List Posts',
       description:
-        'List posts in the workspace (the current one unless workspaceId names another), any status, newest first by default. Returns { posts, total, hasMore }; each post carries its status and a platforms array with per-platform status. Filters: statuses, platforms (posts targeting any of them), labelIds (posts carrying any of these labels from list_labels), and startDate/endDate, which bound scheduledAt, or createdAt for posts never scheduled. Page with offset while hasMore is true. Use this to find post ids or check what is already queued. Use get_post for one post\'s full record and list_post_results for one post\'s per-platform outcomes and retry ids.' +
+        "List posts in the workspace (the current one unless workspaceId names another), any status, newest first by default. Returns { posts, total, hasMore }; each post carries its status and a platforms array with per-platform status. Filters: statuses, platforms (posts targeting any of them), labelIds (posts carrying any of these labels from list_labels), and startDate/endDate, which bound scheduledAt, or createdAt for posts never scheduled. Page with offset while hasMore is true. Use this to find post ids or check what is already queued. Use get_post for one post's full record and list_post_results for one post's per-platform outcomes and retry ids." +
         INCLUDE_IMAGES_HINT,
       inputSchema: {
-        statuses: z
-          .array(PostStatus)
-          .optional()
-          .describe('Filter by status (e.g. ["SCHEDULED", "DRAFT"]); omit for all statuses'),
-        platforms: z
-          .array(PlatformType)
-          .optional()
-          .describe(
-            'Filter to posts targeting any of these platforms',
-          ),
-        labelIds: z
-          .array(z.string())
-          .max(100)
-          .optional()
-          .describe('Only posts carrying any of these labels. Label IDs come from list_labels'),
-        startDate: z
-          .string()
-          .optional()
-          .describe(
-            'Lower bound (ISO 8601, e.g. "2026-03-01") on scheduledAt, or createdAt for posts never scheduled',
-          ),
-        endDate: z
-          .string()
-          .optional()
-          .describe(
-            'Upper bound (ISO 8601, e.g. "2026-03-31") on scheduledAt, or createdAt for posts never scheduled',
-          ),
+        statuses: z.array(PostStatus).optional().describe('Filter by status (e.g. ["SCHEDULED", "DRAFT"]); omit for all statuses'),
+        platforms: z.array(PlatformType).optional().describe('Filter to posts targeting any of these platforms'),
+        labelIds: z.array(z.string()).max(100).optional().describe('Only posts carrying any of these labels. Label IDs come from list_labels'),
+        startDate: z.string().optional().describe('Lower bound (ISO 8601, e.g. "2026-03-01") on scheduledAt, or createdAt for posts never scheduled'),
+        endDate: z.string().optional().describe('Upper bound (ISO 8601, e.g. "2026-03-31") on scheduledAt, or createdAt for posts never scheduled'),
         sortOrder: PostSortOrder.optional().describe('Date order of the list; newest first unless OLDEST is sent'),
         limit: z.number().int().min(1).max(100).optional().default(20).describe('Posts per page'),
-        offset: z
-          .number()
-          .int()
-          .min(0)
-          .optional()
-          .default(0)
-          .describe('Posts to skip; increase by limit while hasMore is true'),
+        offset: z.number().int().min(0).optional().default(0).describe('Posts to skip; increase by limit while hasMore is true'),
         ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.listPosts,
-        'An object with posts (each with id, status, contentType, text, scheduledAt, timezone, recurringPostId and occurrenceAt for occurrences of a recurring post, labels, and platforms with per-platform status), total (count of all matches), and hasMore.',
+        'An object with posts (each with id, status, contentType, text, scheduledAt, timezone, recurringPostId and occurrenceAt for occurrences of a recurring post, labels, and platforms with per-platform status), total (count of all matches), and hasMore.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -2935,7 +2599,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2947,7 +2611,7 @@ export function createMcpServer(
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listLabels,
-        'An object with labels: one { id, name, color } per label, sorted by name. Pass id in labelIds of create_post, update_post, set_post_labels or list_posts.',
+        'An object with labels: one { id, name, color } per label, sorted by name. Pass id in labelIds of create_post, update_post, set_post_labels or list_posts.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -2963,7 +2627,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -2973,12 +2637,7 @@ export function createMcpServer(
       description:
         'Create a label in the workspace (the current one unless workspaceId names another). Pass its id in labelIds when you create or update a post. Needs posts.draft, so Contributor keys can create labels. Names are unique per workspace (409 if taken); up to 100 labels. On 409, reuse the label with that name from list_labels instead of creating another. Fails with 400 for an invalid name or color, or when the workspace already has 100 labels. Renaming and deleting labels happen in the AdaptlyPost app. Returns the label { id, name, color }.',
       inputSchema: {
-        name: z
-          .string()
-          .trim()
-          .min(1)
-          .max(40)
-          .describe('Label name, 1-40 characters, trimmed. Unique within the workspace (exact match)'),
+        name: z.string().trim().min(1).max(40).describe('Label name, 1-40 characters, trimmed. Unique within the workspace (exact match)'),
         color: z
           .string()
           .regex(/^#[0-9A-Fa-f]{6}$/)
@@ -2986,7 +2645,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.createLabel,
-        'The new label: { id, name, color }. Pass id in labelIds of create_post, update_post, set_post_labels or list_posts.',
+        'The new label: { id, name, color }. Pass id in labelIds of create_post, update_post, set_post_labels or list_posts.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3002,7 +2661,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3013,14 +2672,11 @@ export function createMcpServer(
         'Replace every label of one post with labelIds, in any status, published posts included. [] removes them all. Labels organise posts inside AdaptlyPost and are never sent to a platform, so changing them on a published post changes nothing on the network. Use it to label or relabel a post that update_post cannot edit; for a DRAFT or SCHEDULED post you are already updating, labelIds on update_post does the same. Fails with 400 when an id is not a label of the workspace or more than 10 are sent, and 404 for a post outside the workspace (the current one unless workspaceId names another). Needs the posts.draft permission. Safe to repeat. Returns the post record with its new labels.',
       inputSchema: {
         id: z.string().describe('Post ID from list_posts or create_post, any status'),
-        labelIds: z
-          .array(z.string())
-          .max(10)
-          .describe('Label IDs from list_labels. They replace every label of the post; [] removes them all'),
+        labelIds: z.array(z.string()).max(10).describe('Label IDs from list_labels. They replace every label of the post; [] removes them all'),
       },
       outputSchema: resultSchema(
         apiResponses.setPostLabels,
-        'The post record with its new labels: id, status, text, scheduledAt, labels ({ id, name, color }, sorted by name) and platforms with per-target details.',
+        'The post record with its new labels: id, status, text, scheduledAt, labels ({ id, name, color }, sorted by name) and platforms with per-target details.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3036,62 +2692,48 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
     'update_post',
     {
       title: 'Update Post',
-      description:
-        `Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with "Cannot edit post in current state", so published posts cannot be changed; use set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. To change one platform's settings, send only that platform config without platforms: any platform config sent alone (pinterestConfigs, tiktokConfigs, youtubeConfigs, redditConfigs and the rest, plus twitterKeepLinks) updates only that account of the post, changes only the fields it names and keeps every other field and every other platform. A connectionId (pageId for facebookConfigs) the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST, such as PINTEREST_CONFIG_NOT_ON_POST or X_CONFIG_NOT_ON_POST. Sending platforms is for adding or removing accounts: it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts and media untouched. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. ${YOUTUBE_SCHEDULE_RULE}.`,
+      description: `Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with "Cannot edit post in current state", so published posts cannot be changed; use set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. To change one platform's settings, send only that platform config without platforms: any platform config sent alone (pinterestConfigs, tiktokConfigs, youtubeConfigs, redditConfigs and the rest, plus twitterKeepLinks) updates only that account of the post, changes only the fields it names and keeps every other field and every other platform. A connectionId (pageId for facebookConfigs) the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST, such as PINTEREST_CONFIG_NOT_ON_POST or X_CONFIG_NOT_ON_POST. Sending platforms is for adding or removing accounts: it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts and media untouched. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: {
         id: z.string().describe('Post ID to update (DRAFT, SCHEDULED, or FAILED on every platform)'),
-        text: z
-          .string()
-          .optional()
-          .describe(`Updated text; omit to keep the current text. ${LINKEDIN_MENTION_RULE}`),
+        text: z.string().optional().describe(`Updated text; omit to keep the current text. ${LINKEDIN_MENTION_RULE}`),
         platforms: z
           .array(PlatformType)
           .optional()
           .describe(
-            'New target platforms, to add or remove accounts. Sending this replaces every target, so also resend the connection-id arrays and platform configs to keep. Omit it to leave targets unchanged, or to change one platform\'s settings by sending only that platform config',
+            "New target platforms, to add or remove accounts. Sending this replaces every target, so also resend the connection-id arrays and platform configs to keep. Omit it to leave targets unchanged, or to change one platform's settings by sending only that platform config"
           ),
         contentType: ContentType.optional().describe(
-          `New content type; must match the media on the post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${DOCUMENT_POST_RULE}`,
+          `New content type; must match the media on the post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${DOCUMENT_POST_RULE}`
         ),
         scheduledAt: z
           .string()
           .nullable()
           .optional()
           .describe(
-            'New schedule time as an absolute ISO 8601 instant; omit to keep. On a DRAFT it sets the planned date and the post stays a draft; null takes the planned date off a DRAFT (or a FAILED post, which becomes a draft) and moves it off the calendar. On a SCHEDULED post null fails with 400 (use unschedule_post), and moving it more than a minute into the past fails with 400; use publish_draft to publish now',
+            'New schedule time as an absolute ISO 8601 instant; omit to keep. On a DRAFT it sets the planned date and the post stays a draft; null takes the planned date off a DRAFT (or a FAILED post, which becomes a draft) and moves it off the calendar. On a SCHEDULED post null fails with 400 (use unschedule_post), and moving it more than a minute into the past fails with 400; use publish_draft to publish now'
           ),
-        timezone: z
-          .string()
-          .optional()
-          .describe('IANA timezone stored for display; does not shift scheduledAt'),
+        timezone: z.string().optional().describe('IANA timezone stored for display; does not shift scheduledAt'),
         mediaUrls: z
           .array(z.string())
           .optional()
-          .describe(
-            'Replacement media URLs, applied only when platforms is also sent. Use publicUrl values from upload_media or get_upload_urls',
-          ),
-        mediaAltTexts: z
-          .array(z.string().max(1000))
-          .optional()
-          .describe(`${ALT_TEXT_RULE}. Applied only when platforms is also sent`),
+          .describe('Replacement media URLs, applied only when platforms is also sent. Use publicUrl values from upload_media or get_upload_urls'),
+        mediaAltTexts: z.array(z.string().max(1000)).optional().describe(`${ALT_TEXT_RULE}. Applied only when platforms is also sent`),
         labelIds: z
           .array(z.string())
           .max(10)
           .optional()
           .describe(
-            `${LABEL_IDS_RULE}. Sending the list replaces every label of the post, an empty list removes them all, and leaving it out keeps the stored ones. It takes effect without platforms`,
+            `${LABEL_IDS_RULE}. Sending the list replaces every label of the post, an empty list removes them all, and leaving it out keeps the stored ones. It takes effect without platforms`
           ),
         ...postThumbnailFields,
-        platformTexts: platformTextsField.describe(
-          'Per-platform caption overrides; applied to the targets sent in platforms',
-        ),
+        platformTexts: platformTextsField.describe('Per-platform caption overrides; applied to the targets sent in platforms'),
         ...postExtrasFields,
         ...twitterKeepLinksField,
         ...connectionIdFields,
@@ -3101,7 +2743,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.updatePost,
-        'The updated post record: id, status (DRAFT or SCHEDULED; a FAILED post comes back as DRAFT), text, contentType, scheduledAt, timezone, labels, and platforms with per-target details.',
+        'The updated post record: id, status (DRAFT or SCHEDULED; a FAILED post comes back as DRAFT), text, contentType, scheduledAt, timezone, labels, and platforms with per-target details.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3117,7 +2759,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3129,10 +2771,7 @@ export function createMcpServer(
       inputSchema: {
         id: z.string().describe('Post ID to delete, from list_posts or create_post'),
       },
-      outputSchema: resultSchema(
-        DELETED_RESULT,
-        'An object with deleted: true once the post record is removed from AdaptlyPost.',
-      ),
+      outputSchema: resultSchema(DELETED_RESULT, 'An object with deleted: true once the post record is removed from AdaptlyPost.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -3147,7 +2786,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3161,7 +2800,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.unschedulePost,
-        'The post record as an undated draft: id, status DRAFT, scheduledAt null, text, contentType, timezone, and platforms with per-target details.',
+        'The post record as an undated draft: id, status DRAFT, scheduledAt null, text, contentType, timezone, and platforms with per-target details.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3177,7 +2816,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Publishing / Results ───────────────────────────────────────────────
@@ -3189,17 +2828,11 @@ export function createMcpServer(
       description:
         "List the posting queues of the workspace (the current one unless workspaceId names another), oldest first. A posting queue is a set of weekly posting times; a post sent with its id as queueId takes the queue's next free time instead of a scheduledAt. Returns { postingQueues } with id, createdAt, name, timezone (the IANA zone the times are read in), status (ACTIVE, or PAUSED, which holds every queued post until the queue is resumed in the app), slots (each { weekday, minuteOfDay }, minutes after midnight, so 540 is 09:00), queuedPostCount and upcomingSlots (the next times, earliest first, whether or not a post holds them). When the user says to add a post to their queue, or to the next free slot, match the queue by name and pass its id as queueId in create_post, publish_draft or bulk_schedule_posts, with queuePosition FIRST only when they want it at the front. Queues are created and edited in the AdaptlyPost app only; a workspace has at most 20. Needs the posts.read permission.",
       inputSchema: {
-        upcomingSlotsLimit: z
-          .number()
-          .int()
-          .min(0)
-          .max(200)
-          .optional()
-          .describe('How many upcoming times to list per queue, 0 to 200 (default 14)'),
+        upcomingSlotsLimit: z.number().int().min(0).max(200).optional().describe('How many upcoming times to list per queue, 0 to 200 (default 14)'),
       },
       outputSchema: resultSchema(
         apiResponses.listPostingQueues,
-        'An object with postingQueues: one { id, createdAt, name, timezone, status, slots: [{ weekday, minuteOfDay }], queuedPostCount, upcomingSlots } per queue. Pass id as queueId.',
+        'An object with postingQueues: one { id, createdAt, name, timezone, status, slots: [{ weekday, minuteOfDay }], queuedPostCount, upcomingSlots } per queue. Pass id as queueId.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3215,7 +2848,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3230,28 +2863,26 @@ export function createMcpServer(
           .string()
           .optional()
           .describe(
-            'Absolute ISO 8601 instant (e.g. "2026-03-15T10:00:00Z"). A future time schedules for that time instead of the draft\'s planned date; a past time publishes now. Omit to schedule for the planned date when it is still in the future, and to publish now otherwise',
+            'Absolute ISO 8601 instant (e.g. "2026-03-15T10:00:00Z"). A future time schedules for that time instead of the draft\'s planned date; a past time publishes now. Omit to schedule for the planned date when it is still in the future, and to publish now otherwise'
           ),
         publishNow: z
           .boolean()
           .optional()
-          .describe(
-            'Publish now even when the draft has a planned date in the future. Sending it with scheduledAt or queueId fails with 400',
-          ),
+          .describe('Publish now even when the draft has a planned date in the future. Sending it with scheduledAt or queueId fails with 400'),
         queueId: postingQueueFields.queueId.describe(
-          'A posting queue id from list_posting_queues. The draft is scheduled for the next free time of the queue for its accounts, instead of scheduledAt or its planned date. Fails with 404 posting_queue_not_found, 400 posting_queue_has_no_slots, 400 posting_queue_full or 409 posting_queue_busy (retry)',
+          'A posting queue id from list_posting_queues. The draft is scheduled for the next free time of the queue for its accounts, instead of scheduledAt or its planned date. Fails with 404 posting_queue_not_found, 400 posting_queue_has_no_slots, 400 posting_queue_full or 409 posting_queue_busy (retry)'
         ),
         queuePosition: postingQueueFields.queuePosition,
         timezone: z
           .string()
           .default('UTC')
           .describe(
-            'IANA timezone stored with the post for display (e.g. "America/New_York"); it does not shift scheduledAt. Omitting it stores UTC, replacing the timezone the draft was saved with, so resend the draft\'s timezone from get_post to keep it',
+            'IANA timezone stored with the post for display (e.g. "America/New_York"); it does not shift scheduledAt. Omitting it stores UTC, replacing the timezone the draft was saved with, so resend the draft\'s timezone from get_post to keep it'
           ),
       },
       outputSchema: resultSchema(
         apiResponses.publishDraft,
-        'An object with postId, queuedPlatforms (platforms whose publishing job was queued; empty when scheduled for later), isScheduled, and scheduledAt.',
+        'An object with postId, queuedPlatforms (platforms whose publishing job was queued; empty when scheduled for later), isScheduled, and scheduledAt.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3267,7 +2898,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3275,15 +2906,13 @@ export function createMcpServer(
     {
       title: 'List Post Results',
       description:
-        'Get one post\'s per-platform publishing outcomes: { postId, status, results[] } where each result has platformId, platform, accountName, status (PENDING, PUBLISHING, AWAITING_MANUAL, PUBLISHED, or FAILED), platformPostId, errorMessage, publishedAt, publishManually (true for a manual channel or an account the user posts to by hand) and tiktokDraftFallback (true when TikTok\'s daily cap sent the content to the TikTok inbox as a draft instead of publishing it; tell the user to finish it in the TikTok app). An AWAITING_MANUAL row waits for the user to post it by hand; once they have, pass its platformId to mark_manual_post_posted. Each platform reports separately, so read every row instead of treating the post as one pass or fail. Call this after create_post, publish_draft, or retry_failed_platforms, since publishing is asynchronous and their responses only confirm queueing; poll until no row is PENDING or PUBLISHING (AWAITING_MANUAL rows wait for the user). Take platformId from FAILED rows for retry_failed_platforms. Use get_post when you also need the content and schedule.',
+        "Get one post's per-platform publishing outcomes: { postId, status, results[] } where each result has platformId, platform, accountName, status (PENDING, PUBLISHING, AWAITING_MANUAL, PUBLISHED, or FAILED), platformPostId, errorMessage, publishedAt, publishManually (true for a manual channel or an account the user posts to by hand) and tiktokDraftFallback (true when TikTok's daily cap sent the content to the TikTok inbox as a draft instead of publishing it; tell the user to finish it in the TikTok app). An AWAITING_MANUAL row waits for the user to post it by hand; once they have, pass its platformId to mark_manual_post_posted. Each platform reports separately, so read every row instead of treating the post as one pass or fail. Call this after create_post, publish_draft, or retry_failed_platforms, since publishing is asynchronous and their responses only confirm queueing; poll until no row is PENDING or PUBLISHING (AWAITING_MANUAL rows wait for the user). Take platformId from FAILED rows for retry_failed_platforms. Use get_post when you also need the content and schedule.",
       inputSchema: {
-        id: z
-          .string()
-          .describe('Post ID from create_post, publish_draft, bulk_schedule_posts, or list_posts'),
+        id: z.string().describe('Post ID from create_post, publish_draft, bulk_schedule_posts, or list_posts'),
       },
       outputSchema: resultSchema(
         apiResponses.getPostResults,
-        'An object with postId, the overall post status, and results: one { platformId, platform, accountName, status, platformPostId, errorMessage, tiktokDraftFallback, publishManually, publishedAt } per targeted platform.',
+        'An object with postId, the overall post status, and results: one { platformId, platform, accountName, status, platformPostId, errorMessage, tiktokDraftFallback, publishManually, publishedAt } per targeted platform.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3299,7 +2928,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3322,7 +2951,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.markPostPlatformPosted,
-        'The post record with the entry PUBLISHED: id, status, text, scheduledAt, labels, and platforms with per-target details.',
+        'The post record with the entry PUBLISHED: id, status, text, scheduledAt, labels, and platforms with per-target details.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3335,13 +2964,13 @@ export function createMcpServer(
       try {
         const data = await client.post(
           `/social-posts/${encodeURIComponent(id)}/platforms/${encodeURIComponent(platformId)}/mark-posted`,
-          postUrl ? { postUrl } : {},
+          postUrl ? { postUrl } : {}
         );
         return toolResult(data);
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3355,13 +2984,11 @@ export function createMcpServer(
         platformIds: z
           .array(z.string())
           .optional()
-          .describe(
-            'platformId values from list_post_results or platform names such as "BLUESKY". Omit to retry every FAILED row',
-          ),
+          .describe('platformId values from list_post_results or platform names such as "BLUESKY". Omit to retry every FAILED row'),
       },
       outputSchema: resultSchema(
         RETRY_RESULT,
-        'An object with postId, queuedPlatforms (platforms re-queued for publishing), and isScheduled: false. Outcomes arrive asynchronously in list_post_results.',
+        'An object with postId, queuedPlatforms (platforms re-queued for publishing), and isScheduled: false. Outcomes arrive asynchronously in list_post_results.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3379,7 +3006,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Bulk Scheduling ────────────────────────────────────────────────────
@@ -3388,12 +3015,11 @@ export function createMcpServer(
     'bulk_schedule_posts',
     {
       title: 'Bulk Schedule Posts',
-      description:
-        `Schedule a batch of posts in one call to the same platforms and accounts. Each item supplies its own text, contentType, scheduledAt, and optional media; platforms, connection-id arrays, timezone, and platform configs are shared by every item, though an item may carry its own tiktokConfigs, youtubeConfigs, instagramConfigs, facebookConfigs, threadsConfigs, pinterestConfigs, googleBusinessConfigs, tumblrConfigs, wordpressConfigs, twitterConfigs or redditConfigs to replace the shared ones, plus its own firstComments, threadReplies, platformThumbnails, platformMedia and platformAspectRatios. twitterKeepLinks and linkedinConfigs are not available in bulk. Call validate_bulk_posts with the same input first to see the problems of every item without creating anything. Items are processed independently: each is validated and created like create_post, so one bad item fails alone while the rest are scheduled. Returns { totalScheduled, totalFailed, results[] } with a postId or errorMessage per item, in input order; read every row. An item with a past scheduledAt publishes immediately rather than being rejected. With queueId (from list_posting_queues) each item takes the next free time of that posting queue, in input order, and may leave out scheduledAt. Call list_accounts first; TikTok needs tiktokConfigs with privacyLevel, and Pinterest takes pinterestConfigs with a boardId from list_pinterest_boards or a boardName, not both; an item whose boardName matches no board or several fails alone. Reddit needs redditConfigs with a subreddit from list_reddit_subreddits and a title. Use create_post for a single post or a draft; this tool has no draft mode. These posts publish publicly to the user's social accounts: show the user every item's text, media and time plus the accounts, and get their confirmation before calling. Each call creates new posts, so calling again after an error or timeout can publish duplicates; check list_posts first. ${YOUTUBE_SCHEDULE_RULE}.`,
+      description: `Schedule a batch of posts in one call to the same platforms and accounts. Each item supplies its own text, contentType, scheduledAt, and optional media; platforms, connection-id arrays, timezone, and platform configs are shared by every item, though an item may carry its own tiktokConfigs, youtubeConfigs, instagramConfigs, facebookConfigs, threadsConfigs, pinterestConfigs, googleBusinessConfigs, tumblrConfigs, wordpressConfigs, twitterConfigs or redditConfigs to replace the shared ones, plus its own firstComments, threadReplies, platformThumbnails, platformMedia and platformAspectRatios. twitterKeepLinks and linkedinConfigs are not available in bulk. Call validate_bulk_posts with the same input first to see the problems of every item without creating anything. Items are processed independently: each is validated and created like create_post, so one bad item fails alone while the rest are scheduled. Returns { totalScheduled, totalFailed, results[] } with a postId or errorMessage per item, in input order; read every row. An item with a past scheduledAt publishes immediately rather than being rejected. With queueId (from list_posting_queues) each item takes the next free time of that posting queue, in input order, and may leave out scheduledAt. Call list_accounts first; TikTok needs tiktokConfigs with privacyLevel, and Pinterest takes pinterestConfigs with a boardId from list_pinterest_boards or a boardName, not both; an item whose boardName matches no board or several fails alone. Reddit needs redditConfigs with a subreddit from list_reddit_subreddits and a title. Use create_post for a single post or a draft; this tool has no draft mode. These posts publish publicly to the user's social accounts: show the user every item's text, media and time plus the accounts, and get their confirmation before calling. Each call creates new posts, so calling again after an error or timeout can publish duplicates; check list_posts first. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: bulkPostsShape,
       outputSchema: resultSchema(
         BULK_SCHEDULE_RESULT,
-        'An object with totalScheduled, totalFailed, and results: one { postId, success, isScheduled, scheduledAt, errorMessage } per input item, in input order.',
+        'An object with totalScheduled, totalFailed, and results: one { postId, success, isScheduled, scheduledAt, errorMessage } per input item, in input order.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3409,7 +3035,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3421,7 +3047,7 @@ export function createMcpServer(
       inputSchema: bulkPostsShape,
       outputSchema: resultSchema(
         apiResponses.validateBulkPosts,
-        'An object with valid (true when every item is valid), totalValid, totalInvalid, and results: one { index, report } per item, where report has the validate_post shape.',
+        'An object with valid (true when every item is valid), totalValid, totalInvalid, and results: one { index, report } per item, where report has the validate_post shape.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3437,7 +3063,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Recurring Posts ────────────────────────────────────────────────────
@@ -3449,22 +3075,13 @@ export function createMcpServer(
       description:
         'List the recurring posts (series) in the workspace (the current one unless workspaceId names another), created by passing recurrence to create_post. Returns { recurringPosts, total, hasMore }; each series has id, status (ACTIVE, PAUSED or ENDED), pauseReason when paused, frequency, interval, weekdays, startsAt, timezone, endsOn or maxOccurrences, nextOccurrenceAt, occurrenceCount, and the content and platforms every occurrence copies. Only the next occurrence of an ACTIVE series exists as a SCHEDULED post, created about 24 hours ahead; list_posts shows it with recurringPostId set. A series pauses itself after 3 failed posts in a row, when the subscription lapses, when its creator loses workspace access, when one of its accounts is disconnected, or when a platform rejects the content; pauseReason and lastError say which. Page with offset while hasMore is true. Editing a series or skipping one date is only possible in the AdaptlyPost app.',
       inputSchema: {
-        statuses: z
-          .array(RecurringPostStatus)
-          .optional()
-          .describe('Filter by status (e.g. ["ACTIVE", "PAUSED"]); omit for all statuses'),
+        statuses: z.array(RecurringPostStatus).optional().describe('Filter by status (e.g. ["ACTIVE", "PAUSED"]); omit for all statuses'),
         limit: z.number().int().min(1).max(100).optional().default(20).describe('Recurring posts per page'),
-        offset: z
-          .number()
-          .int()
-          .min(0)
-          .optional()
-          .default(0)
-          .describe('Recurring posts to skip; increase by limit while hasMore is true'),
+        offset: z.number().int().min(0).optional().default(0).describe('Recurring posts to skip; increase by limit while hasMore is true'),
       },
       outputSchema: resultSchema(
         apiResponses.listRecurringPosts,
-        'An object with recurringPosts (each with id, status, pauseReason, lastError, frequency, interval, weekdays, startsAt, timezone, endsOn, maxOccurrences, nextOccurrenceAt, occurrenceCount, contentType, text, mediaUrls, platformTypes, and platforms), total (count of all matches), and hasMore.',
+        'An object with recurringPosts (each with id, status, pauseReason, lastError, frequency, interval, weekdays, startsAt, timezone, endsOn, maxOccurrences, nextOccurrenceAt, occurrenceCount, contentType, text, mediaUrls, platformTypes, and platforms), total (count of all matches), and hasMore.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3480,7 +3097,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3490,13 +3107,11 @@ export function createMcpServer(
       description:
         'Get one recurring post (series) by id: status, pauseReason and lastError when paused, the schedule (frequency, interval, weekdays, startsAt, timezone, endsOn, maxOccurrences), nextOccurrenceAt (the next slot not yet created as a post; absent once ENDED), occurrenceCount (posts created so far), and the content and platforms each occurrence copies. Ids outside the workspace (the current one unless workspaceId names another) return "Recurring post not found". Ids come from list_recurring_posts, the recurringPostId returned by create_post, or the recurringPostId on a post from get_post or list_posts.',
       inputSchema: {
-        id: z
-          .string()
-          .describe('Recurring post ID from list_recurring_posts, create_post, or a post\'s recurringPostId'),
+        id: z.string().describe("Recurring post ID from list_recurring_posts, create_post, or a post's recurringPostId"),
       },
       outputSchema: resultSchema(
         apiResponses.getRecurringPost,
-        'The recurring post: id, userId, status, pauseReason, lastError, frequency, interval, weekdays, startsAt, timezone, endsOn, maxOccurrences, nextOccurrenceAt, occurrenceCount, contentType, text, mediaUrls, mediaAltTexts, thumbnailUrl, platformTypes, platforms, createdAt, and updatedAt.',
+        'The recurring post: id, userId, status, pauseReason, lastError, frequency, interval, weekdays, startsAt, timezone, endsOn, maxOccurrences, nextOccurrenceAt, occurrenceCount, contentType, text, mediaUrls, mediaAltTexts, thumbnailUrl, platformTypes, platforms, createdAt, and updatedAt.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3512,7 +3127,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3526,7 +3141,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.pauseRecurringPost,
-        'The paused recurring post: id, status PAUSED, pauseReason USER, the schedule, occurrenceCount, and the content and platforms.',
+        'The paused recurring post: id, status PAUSED, pauseReason USER, the schedule, occurrenceCount, and the content and platforms.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3542,7 +3157,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3556,7 +3171,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.resumeRecurringPost,
-        'The resumed recurring post: id, status (ACTIVE, or ENDED when no slot is left), nextOccurrenceAt, the schedule, occurrenceCount, and the content and platforms.',
+        'The resumed recurring post: id, status (ACTIVE, or ENDED when no slot is left), nextOccurrenceAt, the schedule, occurrenceCount, and the content and platforms.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -3572,7 +3187,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3584,10 +3199,7 @@ export function createMcpServer(
       inputSchema: {
         id: z.string().describe('Recurring post ID to delete, from list_recurring_posts'),
       },
-      outputSchema: resultSchema(
-        DELETED_RESULT,
-        'An object with deleted: true once the recurring post is removed.',
-      ),
+      outputSchema: resultSchema(DELETED_RESULT, 'An object with deleted: true once the recurring post is removed.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -3602,7 +3214,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── RSS Feeds ──────────────────────────────────────────────────────────
@@ -3616,13 +3228,13 @@ export function createMcpServer(
       .string()
       .optional()
       .describe(
-        'The Facebook page to post to, as the pageId from list_accounts. A FACEBOOK target without it is refused with 400; other platforms ignore it',
+        'The Facebook page to post to, as the pageId from list_accounts. A FACEBOOK target without it is refused with 400; other platforms ignore it'
       ),
     boardId: z
       .string()
       .optional()
       .describe(
-        'PINTEREST only: the board every pin from this feed goes to, as a board id from list_pinterest_boards for this connectionId. A board from another account is refused with 400. Leave it out to pin to a public board named AdaptlyPost, created on the account the first time it is needed. Other platforms ignore it',
+        'PINTEREST only: the board every pin from this feed goes to, as a board id from list_pinterest_boards for this connectionId. A board from another account is refused with 400. Leave it out to pin to a public board named AdaptlyPost, created on the account the first time it is needed. Other platforms ignore it'
       ),
   });
 
@@ -3632,11 +3244,9 @@ export function createMcpServer(
       .array(rssFeedTarget)
       .min(1)
       .max(20)
-      .describe(
-        'Accounts every new item is posted to, one entry per account. A Pinterest entry can name the board its pins go to with boardId',
-      ),
+      .describe('Accounts every new item is posted to, one entry per account. A Pinterest entry can name the board its pins go to with boardId'),
     postMode: RssFeedPostMode.describe(
-      'DRAFT creates a draft and needs posts.draft; SCHEDULE schedules the post publishDelayMinutes after the item is found and needs posts.schedule; PUBLISH publishes it right away and needs posts.publish',
+      'DRAFT creates a draft and needs posts.draft; SCHEDULE schedules the post publishDelayMinutes after the item is found and needs posts.schedule; PUBLISH publishes it right away and needs posts.publish'
     ),
     publishDelayMinutes: z
       .number()
@@ -3646,40 +3256,29 @@ export function createMcpServer(
       .optional()
       .describe('Minutes between finding an item and its post going out. Required when postMode is SCHEDULE'),
     contentMode: RssFeedContentMode.describe(
-      'TEMPLATE fills template; AI writes one caption per platform from the article, appends the link, spends 1 AI credit per platform per item and needs ai.generate',
+      'TEMPLATE fills template; AI writes one caption per platform from the article, appends the link, spends 1 AI credit per platform per item and needs ai.generate'
     ),
     template: z
       .string()
       .max(2000)
       .optional()
       .describe(
-        'Post text with {title}, {link}, {description}, {author} and {feed} (default "{title}\\n\\n{link}"). The description, then the title, is shortened to fit each platform; the link is never cut',
+        'Post text with {title}, {link}, {description}, {author} and {feed} (default "{title}\\n\\n{link}"). The description, then the title, is shortened to fit each platform; the link is never cut'
       ),
     aiInstructions: z
       .string()
       .max(1000)
       .optional()
       .describe('Extra instructions for AI captions, such as tone or hashtags. Used when contentMode is AI'),
-    includeImage: z
-      .boolean()
-      .optional()
-      .describe("Attach the item's image, or the article's preview image (default true)"),
+    includeImage: z.boolean().optional().describe("Attach the item's image, or the article's preview image (default true)"),
     twitterKeepLinks: z
       .boolean()
       .optional()
       .describe(
-        'Keep links in X posts clickable (default false). Works on every plan; each X post that keeps a link costs 20 credits. Without it, links on X go out as plain text',
+        'Keep links in X posts clickable (default false). Works on every plan; each X post that keeps a link costs 20 credits. Without it, links on X go out as plain text'
       ),
-    includeKeywords: z
-      .array(z.string())
-      .max(50)
-      .optional()
-      .describe('Post only items whose title or summary contains one of these'),
-    excludeKeywords: z
-      .array(z.string())
-      .max(50)
-      .optional()
-      .describe('Skip items whose title or summary contains one of these'),
+    includeKeywords: z.array(z.string()).max(50).optional().describe('Post only items whose title or summary contains one of these'),
+    excludeKeywords: z.array(z.string()).max(50).optional().describe('Skip items whose title or summary contains one of these'),
     maxPostsPerCheck: z
       .number()
       .int()
@@ -3688,15 +3287,7 @@ export function createMcpServer(
       .optional()
       .describe('New items posted per check (default 3). New items are posted oldest first; the rest wait for the next check'),
     checkIntervalMinutes: z
-      .union([
-        z.literal(15),
-        z.literal(30),
-        z.literal(60),
-        z.literal(180),
-        z.literal(360),
-        z.literal(720),
-        z.literal(1440),
-      ])
+      .union([z.literal(15), z.literal(30), z.literal(60), z.literal(180), z.literal(360), z.literal(720), z.literal(1440)])
       .optional()
       .describe('Minutes between checks of the feed (default 60)'),
   };
@@ -3711,10 +3302,7 @@ export function createMcpServer(
       description:
         'List the RSS and Atom feeds connected to the workspace (the current one unless workspaceId names another), newest first; a workspace holds at most 20. Each new item of a feed becomes a post on its targets. A feed pauses itself after 5 failed fetches in a row (FETCH_FAILURES), 3 items in a row that failed to post (CONSECUTIVE_FAILURES), when its owner loses the permission its post mode needs (ACCESS_LOST), when the plan no longer covers publishing (SUBSCRIPTION_INACTIVE) or when every target account was disconnected (CONNECTION_REMOVED); pauseReason and lastError say which. Needs the posts.read permission. Takes only the optional workspaceId.',
       inputSchema: {},
-      outputSchema: resultSchema(
-        apiResponses.listRssFeeds,
-        `An object with rssFeeds: one record per feed. ${RSS_FEED_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.listRssFeeds, `An object with rssFeeds: one record per feed. ${RSS_FEED_RECORD}`),
       annotations: {
         readOnlyHint: true,
         openWorldHint: false,
@@ -3729,7 +3317,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3739,10 +3327,7 @@ export function createMcpServer(
       description:
         'Get one RSS feed by id: its settings, targets, status, pauseReason and lastError, and when it was last checked and last posted. Use list_rss_feed_items to see what it did with each item. Ids outside the workspace return 404. Needs the posts.read permission.',
       inputSchema: rssFeedIdField,
-      outputSchema: resultSchema(
-        apiResponses.getRssFeed,
-        RSS_FEED_RECORD,
-      ),
+      outputSchema: resultSchema(apiResponses.getRssFeed, RSS_FEED_RECORD),
       annotations: {
         readOnlyHint: true,
         openWorldHint: false,
@@ -3757,7 +3342,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3772,7 +3357,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.previewRssFeed,
-        'An object with url, title, siteUrl and items: one { title, link, summary, publishedAt, imageUrl, text } per item, where text is the item rendered with template.',
+        'An object with url, title, siteUrl and items: one { title, link, summary, publishedAt, imageUrl, text } per item, where text is the item rendered with template.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3788,7 +3373,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3799,16 +3384,10 @@ export function createMcpServer(
         "Connect an RSS or Atom feed so each new item becomes a post on the target accounts. The feed is fetched and every item already in it is recorded, so only items that appear later are posted; postLatestItem also posts the newest one on the first check. The feed is then checked every checkIntervalMinutes and posts as the member who saved it, as a draft, a scheduled post or straight away (postMode). With postMode SCHEDULE or PUBLISH, posts go out on the user's accounts without further confirmation, so confirm the feed, the accounts, the mode and the text with the user first. Try preview_rss_feed first to show what the posts will say. Fails with 400 for invalid settings, a URL that is not a feed, a feed already connected or the 20-feed workspace limit, and 503 when the feed cannot be reached. Needs posts.draft, plus the permission of the post mode.",
       inputSchema: {
         url: z.string().url().describe('Public http(s) URL of an RSS or Atom feed'),
-        postLatestItem: z
-          .boolean()
-          .optional()
-          .describe('Also post the newest item on the first check (default false)'),
+        postLatestItem: z.boolean().optional().describe('Also post the newest item on the first check (default false)'),
         ...rssFeedSettingsFields,
       },
-      outputSchema: resultSchema(
-        apiResponses.createRssFeed,
-        `The new feed. ${RSS_FEED_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.createRssFeed, `The new feed. ${RSS_FEED_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -3823,7 +3402,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3839,10 +3418,7 @@ export function createMcpServer(
         postMode: rssFeedSettingsFields.postMode.optional(),
         contentMode: rssFeedSettingsFields.contentMode.optional(),
       },
-      outputSchema: resultSchema(
-        apiResponses.updateRssFeed,
-        `The updated feed. ${RSS_FEED_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.updateRssFeed, `The updated feed. ${RSS_FEED_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -3857,7 +3433,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3867,10 +3443,7 @@ export function createMcpServer(
       description:
         'Delete an RSS feed: it stops being checked for good. Posts it already created stay. Prefer pause_rss_feed when the user may want it back. Ids outside the workspace return 404. Needs the posts.draft permission. Returns { deleted: true }. Irreversible.',
       inputSchema: rssFeedIdField,
-      outputSchema: resultSchema(
-        DELETED_RESULT,
-        'An object with deleted: true once the feed is removed.',
-      ),
+      outputSchema: resultSchema(DELETED_RESULT, 'An object with deleted: true once the feed is removed.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -3885,7 +3458,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3893,14 +3466,14 @@ export function createMcpServer(
     {
       title: 'List RSS Feed Items',
       description:
-        "List the items an RSS feed has seen, newest first, leaving out the ones already in the feed when it was added. Each item has a status: PROCESSING, POSTED (postId links it to its post, for get_post), FILTERED (keyword rules), SKIPPED (published more than 14 days before the feed was added) or FAILED (error says why). Returns { items } with id, createdAt, title, link, publishedAt, status, postId and error per item. Use it to answer why an article was or was not posted. Needs the posts.read permission.",
+        'List the items an RSS feed has seen, newest first, leaving out the ones already in the feed when it was added. Each item has a status: PROCESSING, POSTED (postId links it to its post, for get_post), FILTERED (keyword rules), SKIPPED (published more than 14 days before the feed was added) or FAILED (error says why). Returns { items } with id, createdAt, title, link, publishedAt, status, postId and error per item. Use it to answer why an article was or was not posted. Needs the posts.read permission.',
       inputSchema: {
         ...rssFeedIdField,
         limit: z.number().int().min(1).max(100).optional().describe('Items to return, newest first (default 20)'),
       },
       outputSchema: resultSchema(
         RSS_FEED_ITEMS_RESULT,
-        'An object with items: one { id, createdAt, title, link, publishedAt, status, postId, error } per item.',
+        'An object with items: one { id, createdAt, title, link, publishedAt, status, postId, error } per item.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -3916,7 +3489,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3926,10 +3499,7 @@ export function createMcpServer(
       description:
         'Pause an RSS feed: it stops being checked until resume_rss_feed. Posts it already created stay, scheduled ones included; cancel those with delete_post. Ids outside the workspace return 404. Needs the posts.draft permission. Returns the feed with status PAUSED and pauseReason USER.',
       inputSchema: rssFeedIdField,
-      outputSchema: resultSchema(
-        apiResponses.pauseRssFeed,
-        `The paused feed. ${RSS_FEED_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.pauseRssFeed, `The paused feed. ${RSS_FEED_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -3944,7 +3514,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3952,12 +3522,9 @@ export function createMcpServer(
     {
       title: 'Resume RSS Feed',
       description:
-        "Resume a paused RSS feed: the pause reason is cleared and the feed is checked within a minute, posting new items according to its post mode, so confirm with the user first. It then posts as the member resuming it, who needs the permission of its post mode. When pauseReason is ACCESS_LOST, SUBSCRIPTION_INACTIVE or CONNECTION_REMOVED, fix the cause first or the feed pauses again. Ids outside the workspace return 404. Needs the posts.draft permission.",
+        'Resume a paused RSS feed: the pause reason is cleared and the feed is checked within a minute, posting new items according to its post mode, so confirm with the user first. It then posts as the member resuming it, who needs the permission of its post mode. When pauseReason is ACCESS_LOST, SUBSCRIPTION_INACTIVE or CONNECTION_REMOVED, fix the cause first or the feed pauses again. Ids outside the workspace return 404. Needs the posts.draft permission.',
       inputSchema: rssFeedIdField,
-      outputSchema: resultSchema(
-        apiResponses.resumeRssFeed,
-        `The resumed feed. ${RSS_FEED_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.resumeRssFeed, `The resumed feed. ${RSS_FEED_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -3972,7 +3539,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -3982,10 +3549,7 @@ export function createMcpServer(
       description:
         "Move an RSS feed's next check to now; the feed is fetched within a minute and any new items are posted according to its post mode. Use it when the user just published an article and does not want to wait for the interval. Read list_rss_feed_items a minute later to see the result. Ids outside the workspace return 404. Needs the posts.draft permission.",
       inputSchema: rssFeedIdField,
-      outputSchema: resultSchema(
-        apiResponses.checkRssFeedNow,
-        `The feed with its new nextCheckAt. ${RSS_FEED_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.checkRssFeedNow, `The feed with its new nextCheckAt. ${RSS_FEED_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4000,7 +3564,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Analytics ──────────────────────────────────────────────────────────
@@ -4009,12 +3573,11 @@ export function createMcpServer(
     'get_analytics_overview',
     {
       title: 'Get Analytics Overview',
-      description:
-        `Workspace-wide performance for a date window: views, likes, comments, shares, followers, posts published, average views per post and engagement rate, each as { value, previousValue, deltaPercent } against the window of the same length just before it. Use this for "how did we do this month" questions and for follower counts. Metrics are summed over the selected platforms; partialMetrics names metrics some selected platform cannot report, and a metric no platform reports is null. ${ANALYTICS_COVERAGE} Analytics refresh every few hours (lastSyncedAt says when); if the user just published, call trigger_analytics_sync first. Use get_analytics_timeseries for a trend, get_platform_breakdown to compare platforms, and list_post_analytics for individual posts.`,
+      description: `Workspace-wide performance for a date window: views, likes, comments, shares, followers, posts published, average views per post and engagement rate, each as { value, previousValue, deltaPercent } against the window of the same length just before it. Use this for "how did we do this month" questions and for follower counts. Metrics are summed over the selected platforms; partialMetrics names metrics some selected platform cannot report, and a metric no platform reports is null. ${ANALYTICS_COVERAGE} Analytics refresh every few hours (lastSyncedAt says when); if the user just published, call trigger_analytics_sync first. Use get_analytics_timeseries for a trend, get_platform_breakdown to compare platforms, and list_post_analytics for individual posts.`,
       inputSchema: analyticsRangeFields,
       outputSchema: resultSchema(
         apiResponses.getAnalyticsOverview,
-        'An object with views, likes, comments, shares, followers, postsCount, avgViewsPerPost and engagementRate (each { value, previousValue, deltaPercent }), partialMetrics, accountActivityConnectionIds (accounts such as LinkedIn personal profiles and Google Business locations counted by their account-wide activity on each day of the window instead of the posts published in it; they have no rows in list_post_analytics), and lastSyncedAt.',
+        'An object with views, likes, comments, shares, followers, postsCount, avgViewsPerPost and engagementRate (each { value, previousValue, deltaPercent }), partialMetrics, accountActivityConnectionIds (accounts such as LinkedIn personal profiles and Google Business locations counted by their account-wide activity on each day of the window instead of the posts published in it; they have no rows in list_post_analytics), and lastSyncedAt.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4030,7 +3593,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4042,12 +3605,12 @@ export function createMcpServer(
       inputSchema: {
         ...analyticsRangeFields,
         granularity: AnalyticsGranularity.optional().describe(
-          'How much time each point in the series covers: one day, one week or one month. Omit for one point per day',
+          'How much time each point in the series covers: one day, one week or one month. Omit for one point per day'
         ),
       },
       outputSchema: resultSchema(
         apiResponses.getAnalyticsTimeseries,
-        'An object with points: one { date, views, likes, comments, shares, followers, postsCount, engagementRate } per bucket, in date order.',
+        'An object with points: one { date, views, likes, comments, shares, followers, postsCount, engagementRate } per bucket, in date order.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4063,7 +3626,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4079,7 +3642,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.getAnalyticsPlatformBreakdown,
-        'An object with platforms: one { platform, followers, views, likes, comments, shares, postsCount, avgViewsPerPost, engagementRate, supportedMetrics, accountActivityConnectionIds } per platform, where accountActivityConnectionIds lists the accounts counted by their account-wide daily activity instead of the posts published in the window.',
+        'An object with platforms: one { platform, followers, views, likes, comments, shares, postsCount, avgViewsPerPost, engagementRate, supportedMetrics, accountActivityConnectionIds } per platform, where accountActivityConnectionIds lists the accounts counted by their account-wide daily activity instead of the posts published in the window.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4095,7 +3658,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4108,23 +3671,14 @@ export function createMcpServer(
         ' For "learn my visual style", list a window by PUBLISHED_AT with includeImages and read the images next to their metrics.',
       inputSchema: {
         ...analyticsRangeFields,
-        sortBy: AnalyticsSortMetric.optional().describe(
-          'Metric to sort by, descending. PUBLISHED_AT (default) lists newest first',
-        ),
+        sortBy: AnalyticsSortMetric.optional().describe('Metric to sort by, descending. PUBLISHED_AT (default) lists newest first'),
         page: z.number().int().min(1).optional().default(1).describe('Page of results to return; move to the next one while hasMore is true'),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(100)
-          .optional()
-          .default(20)
-          .describe('Posts per page'),
+        limit: z.number().int().min(1).max(100).optional().default(20).describe('Posts per page'),
         ...includeImagesField,
       },
       outputSchema: resultSchema(
         apiResponses.listPostAnalytics,
-        'An object with posts (each { id, postId, postPlatformId, platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName, metrics }), total, page, limit, and hasMore.',
+        'An object with posts (each { id, postId, postPlatformId, platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName, metrics }), total, page, limit, and hasMore.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4140,7 +3694,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4158,7 +3712,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.listTopPosts,
-        'An object with posts: one { id, postId, postPlatformId, platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName, metrics } per post, best first.',
+        'An object with posts: one { id, postId, postPlatformId, platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName, metrics } per post, best first.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4174,7 +3728,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4182,7 +3736,7 @@ export function createMcpServer(
     {
       title: 'List Discovered Posts',
       description:
-        "Posts found on the connected accounts that were not published through AdaptlyPost (published natively or with another tool), inside the window: text, thumbnail, permalink, account and publish time. They are read-only; their metrics are in list_post_analytics. Use it to show what an account posted outside AdaptlyPost or to fill in the calendar. Needs the analytics.read permission." +
+        'Posts found on the connected accounts that were not published through AdaptlyPost (published natively or with another tool), inside the window: text, thumbnail, permalink, account and publish time. They are read-only; their metrics are in list_post_analytics. Use it to show what an account posted outside AdaptlyPost or to fill in the calendar. Needs the analytics.read permission.' +
         INCLUDE_IMAGES_HINT,
       inputSchema: {
         ...analyticsRangeFields,
@@ -4191,7 +3745,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.listDiscoveredPosts,
-        'An object with posts: one { id, platform, publishedAt, text, thumbnailUrl, permalink, connectionId, accountName } per post.',
+        'An object with posts: one { id, platform, publishedAt, text, thumbnailUrl, permalink, connectionId, accountName } per post.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4207,7 +3761,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4219,7 +3773,7 @@ export function createMcpServer(
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.getAnalyticsSyncStatus,
-        'An object with accountGroupId, syncInProgress, lastSyncedAt, historyHorizonAt, and platforms: one { platform, connectionId, accountName, status, lastSyncedAt, lastErrorMessage, historyHorizonAt, lastDiscoveryAt, needsAnalyticsReconnect } per connected account.',
+        'An object with accountGroupId, syncInProgress, lastSyncedAt, historyHorizonAt, and platforms: one { platform, connectionId, accountName, status, lastSyncedAt, lastErrorMessage, historyHorizonAt, lastDiscoveryAt, needsAnalyticsReconnect } per connected account.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4235,7 +3789,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4247,7 +3801,7 @@ export function createMcpServer(
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.triggerAnalyticsSync,
-        'An object with queued (true when a sync was started), message, and cooldownSecondsRemaining (seconds until the next allowed sync, null when queued).',
+        'An object with queued (true when a sync was started), message, and cooldownSecondsRemaining (seconds until the next allowed sync, null when queued).'
       ),
       annotations: {
         readOnlyHint: false,
@@ -4263,7 +3817,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── Inbox ──────────────────────────────────────────────────────────────
@@ -4276,16 +3830,13 @@ export function createMcpServer(
     }
   };
 
-  const inboxPath = (collection: string, id: string, suffix = '') =>
-    `/inbox/${collection}/${encodeURIComponent(id)}${suffix}`;
+  const inboxPath = (collection: string, id: string, suffix = '') => `/inbox/${collection}/${encodeURIComponent(id)}${suffix}`;
 
-  const INBOX_SYNC =
-    'The inbox syncs every 10 minutes per account; refresh_inbox asks for a sync now.';
+  const INBOX_SYNC = 'The inbox syncs every 10 minutes per account; refresh_inbox asks for a sync now.';
 
   const INBOX_READ_RULE = 'Needs the inbox.read permission, which every role holds.';
 
-  const INBOX_REPLY_RULE =
-    'Needs the inbox.reply permission, which Admin and Editor hold (403 permission_denied otherwise), and an active plan.';
+  const INBOX_REPLY_RULE = 'Needs the inbox.reply permission, which Admin and Editor hold (403 permission_denied otherwise), and an active plan.';
 
   const INBOX_RECONNECT_RULE =
     'A 403 with code inbox_reconnect_required means the account lacks the platform permission for this channel or action (some channels still wait on platform review) or its token expired: tell the user to reconnect the account in AdaptlyPost and do not retry.';
@@ -4314,28 +3865,18 @@ export function createMcpServer(
   });
 
   const inboxListFields = {
-    accountIds: z
-      .array(z.string())
-      .max(50)
-      .optional()
-      .describe('Only these accounts, by the id from list_accounts. Omit for every account'),
+    accountIds: z.array(z.string()).max(50).optional().describe('Only these accounts, by the id from list_accounts. Omit for every account'),
     platforms: z.array(PlatformType).optional().describe('Only these platforms'),
-    statuses: z
-      .array(InboxStatus)
-      .optional()
-      .describe('Only items with these inbox statuses. Omit for every status'),
+    statuses: z.array(InboxStatus).optional().describe('Only items with these inbox statuses. Omit for every status'),
     since: z
       .string()
       .optional()
       .describe(
-        'ISO 8601 date-time. Only items created on the platform at or after it; for conversations, only those with a message at or after it. Omit for items of any date',
+        'ISO 8601 date-time. Only items created on the platform at or after it; for conversations, only those with a message at or after it. Omit for items of any date'
       ),
     search: z.string().max(200).optional().describe('Free text to search the items for'),
     limit: z.number().int().min(1).max(100).optional().describe('Items per page (default 25)'),
-    cursor: z
-      .string()
-      .optional()
-      .describe('nextCursor from the previous page. Omit for the first page; nextCursor is null on the last page'),
+    cursor: z.string().optional().describe('nextCursor from the previous page. Omit for the first page; nextCursor is null on the last page'),
   };
 
   const inboxStatusFields = (what: string, source: string) => ({
@@ -4354,7 +3895,7 @@ export function createMcpServer(
       inputSchema: {},
       outputSchema: resultSchema(
         INBOX_SUMMARY_RESULT,
-        'An object with unread { comments, mentions, conversations, reviews } and accounts: one { accountId, platform, accountName, avatarUrl, needsReconnect, lastSyncedAt, lastErrorCode, comments, mentions, messages, reviews } per account, each channel AVAILABLE, RECONNECT_REQUIRED or UNSUPPORTED.',
+        'An object with unread { comments, mentions, conversations, reviews } and accounts: one { accountId, platform, accountName, avatarUrl, needsReconnect, lastSyncedAt, lastErrorCode, comments, mentions, messages, reviews } per account, each channel AVAILABLE, RECONNECT_REQUIRED or UNSUPPORTED.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -4363,7 +3904,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (_args, client) => respond(() => client.get('/inbox/summary')),
+    async (_args, client) => respond(() => client.get('/inbox/summary'))
   );
 
   tool(
@@ -4372,10 +3913,7 @@ export function createMcpServer(
       title: 'Refresh Inbox',
       description: `Queue an inbox sync for every connected account now instead of waiting for the next 10-minute run. It returns at once with { queued: true }; new items show up in the list tools a minute or so later, so do not poll in a tight loop. Nothing is sent to anyone. ${INBOX_READ_RULE} Takes only the optional workspaceId.`,
       inputSchema: {},
-      outputSchema: resultSchema(
-        apiResponses.refreshInbox,
-        'An object with queued: true.',
-      ),
+      outputSchema: resultSchema(apiResponses.refreshInbox, 'An object with queued: true.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4383,7 +3921,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (_args, client) => respond(() => client.post('/inbox/refresh')),
+    async (_args, client) => respond(() => client.post('/inbox/refresh'))
   );
 
   tool(
@@ -4398,7 +3936,7 @@ export function createMcpServer(
       },
       outputSchema: resultSchema(
         apiResponses.listInboxComments,
-        `An object with comments, total, hasMore and nextCursor (null on the last page). Each comment is ${INBOX_COMMENT_RECORD}`,
+        `An object with comments, total, hasMore and nextCursor (null on the last page). Each comment is ${INBOX_COMMENT_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -4407,7 +3945,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.get('/inbox/comments', input)),
+    async (input, client) => respond(() => client.get('/inbox/comments', input))
   );
 
   tool(
@@ -4418,7 +3956,7 @@ export function createMcpServer(
       inputSchema: inboxIdField('comment', 'list_inbox_comments'),
       outputSchema: resultSchema(
         apiResponses.getInboxComment,
-        `An object with comment, parent (null for a top-level comment) and replies. Each is ${INBOX_COMMENT_RECORD}`,
+        `An object with comment, parent (null for a top-level comment) and replies. Each is ${INBOX_COMMENT_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -4427,7 +3965,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.get(inboxPath('comments', id))),
+    async ({ id }, client) => respond(() => client.get(inboxPath('comments', id)))
   );
 
   tool(
@@ -4439,10 +3977,7 @@ export function createMcpServer(
         ...inboxIdField('comment', 'list_inbox_comments'),
         ...inboxReplyTextField(COMMENT_REPLY_LIMITS),
       },
-      outputSchema: resultSchema(
-        apiResponses.replyToInboxComment,
-        `The new reply. ${INBOX_COMMENT_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.replyToInboxComment, `The new reply. ${INBOX_COMMENT_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4450,7 +3985,7 @@ export function createMcpServer(
         idempotentHint: false,
       },
     },
-    async ({ id, text }, client) => respond(() => client.post(inboxPath('comments', id, '/reply'), { text })),
+    async ({ id, text }, client) => respond(() => client.post(inboxPath('comments', id, '/reply'), { text }))
   );
 
   tool(
@@ -4459,10 +3994,7 @@ export function createMcpServer(
       title: 'Hide Comment',
       description: `Hide a comment on the platform so other people no longer see it, where capabilities.canHide is true. Confirm with the user first, naming the comment. A comment that cannot be hidden answers 400 inbox_action_unsupported; stop there. unhide_inbox_comment reverses it. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: inboxIdField('comment', 'list_inbox_comments'),
-      outputSchema: resultSchema(
-        apiResponses.hideInboxComment,
-        `The comment with isHidden: true. ${INBOX_COMMENT_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.hideInboxComment, `The comment with isHidden: true. ${INBOX_COMMENT_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4470,7 +4002,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.post(inboxPath('comments', id, '/hide'))),
+    async ({ id }, client) => respond(() => client.post(inboxPath('comments', id, '/hide')))
   );
 
   tool(
@@ -4479,10 +4011,7 @@ export function createMcpServer(
       title: 'Unhide Comment',
       description: `Show a hidden comment on the platform again, where capabilities.canHide is true. A comment that cannot be unhidden answers 400 inbox_action_unsupported; stop there. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: inboxIdField('comment', 'list_inbox_comments'),
-      outputSchema: resultSchema(
-        apiResponses.unhideInboxComment,
-        `The comment with isHidden: false. ${INBOX_COMMENT_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.unhideInboxComment, `The comment with isHidden: false. ${INBOX_COMMENT_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4490,7 +4019,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.post(inboxPath('comments', id, '/unhide'))),
+    async ({ id }, client) => respond(() => client.post(inboxPath('comments', id, '/unhide')))
   );
 
   tool(
@@ -4499,10 +4028,7 @@ export function createMcpServer(
       title: 'Like Comment',
       description: `Like a comment from the account, on Facebook, Bluesky, Mastodon (a favourite) and LinkedIn. Instagram, YouTube and Threads do not allow it, and a comment whose capabilities.canLike is false answers 400 inbox_action_unsupported; stop there. The like is public. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: inboxIdField('comment', 'list_inbox_comments'),
-      outputSchema: resultSchema(
-        apiResponses.likeInboxComment,
-        `The comment with likedByAccount: true. ${INBOX_COMMENT_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.likeInboxComment, `The comment with likedByAccount: true. ${INBOX_COMMENT_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4510,7 +4036,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.post(inboxPath('comments', id, '/like'))),
+    async ({ id }, client) => respond(() => client.post(inboxPath('comments', id, '/like')))
   );
 
   tool(
@@ -4519,10 +4045,7 @@ export function createMcpServer(
       title: 'Unlike Comment',
       description: `Take back the account's like on a comment, on Facebook, Bluesky, Mastodon and LinkedIn. A comment whose capabilities.canLike is false answers 400 inbox_action_unsupported; stop there. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: inboxIdField('comment', 'list_inbox_comments'),
-      outputSchema: resultSchema(
-        apiResponses.unlikeInboxComment,
-        `The comment with likedByAccount: false. ${INBOX_COMMENT_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.unlikeInboxComment, `The comment with likedByAccount: false. ${INBOX_COMMENT_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4530,7 +4053,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.delete(inboxPath('comments', id, '/like'))),
+    async ({ id }, client) => respond(() => client.delete(inboxPath('comments', id, '/like')))
   );
 
   tool(
@@ -4539,10 +4062,7 @@ export function createMcpServer(
       title: 'Delete Comment',
       description: `Delete a comment on the platform and from the inbox, where capabilities.canDelete is true. Facebook and LinkedIn allow any comment on the Page's or organization's posts, Instagram any comment on the account's media, and YouTube, Threads, Bluesky and Mastodon only the account's own comments and replies. Anything else answers 400 inbox_action_unsupported; stop there. Returns { deleted: true }. It cannot be undone, so confirm with the user first, quoting the comment. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: inboxIdField('comment', 'list_inbox_comments'),
-      outputSchema: resultSchema(
-        DELETED_RESULT,
-        'An object with deleted: true.',
-      ),
+      outputSchema: resultSchema(DELETED_RESULT, 'An object with deleted: true.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4550,7 +4070,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.delete(inboxPath('comments', id))),
+    async ({ id }, client) => respond(() => client.delete(inboxPath('comments', id)))
   );
 
   tool(
@@ -4561,7 +4081,7 @@ export function createMcpServer(
       inputSchema: inboxStatusFields('comment', 'list_inbox_comments'),
       outputSchema: resultSchema(
         apiResponses.updateInboxCommentsStatus,
-        `An object with comments (the updated comments) and unreadCount. ${INBOX_COMMENT_RECORD}`,
+        `An object with comments (the updated comments) and unreadCount. ${INBOX_COMMENT_RECORD}`
       ),
       annotations: {
         readOnlyHint: false,
@@ -4570,7 +4090,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.post('/inbox/comments/status', input)),
+    async (input, client) => respond(() => client.post('/inbox/comments/status', input))
   );
 
   tool(
@@ -4581,7 +4101,7 @@ export function createMcpServer(
       inputSchema: inboxListFields,
       outputSchema: resultSchema(
         apiResponses.listInboxMentions,
-        `An object with mentions, total, hasMore and nextCursor (null on the last page). Each mention is ${INBOX_MENTION_RECORD}`,
+        `An object with mentions, total, hasMore and nextCursor (null on the last page). Each mention is ${INBOX_MENTION_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -4590,7 +4110,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.get('/inbox/mentions', input)),
+    async (input, client) => respond(() => client.get('/inbox/mentions', input))
   );
 
   tool(
@@ -4601,13 +4121,10 @@ export function createMcpServer(
       inputSchema: {
         ...inboxIdField('mention', 'list_inbox_mentions'),
         ...inboxReplyTextField(
-          'The limit is the platform\'s reply limit: Threads 500 characters, Bluesky 300, Mastodon 500, Facebook 8000, Instagram 2200. Empty or too long text answers 400 inbox_reply_invalid, whose message names the limit',
+          "The limit is the platform's reply limit: Threads 500 characters, Bluesky 300, Mastodon 500, Facebook 8000, Instagram 2200. Empty or too long text answers 400 inbox_reply_invalid, whose message names the limit"
         ),
       },
-      outputSchema: resultSchema(
-        apiResponses.replyToInboxMention,
-        `The mention with the new reply in replies. ${INBOX_MENTION_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.replyToInboxMention, `The mention with the new reply in replies. ${INBOX_MENTION_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4615,7 +4132,7 @@ export function createMcpServer(
         idempotentHint: false,
       },
     },
-    async ({ id, text }, client) => respond(() => client.post(inboxPath('mentions', id, '/reply'), { text })),
+    async ({ id, text }, client) => respond(() => client.post(inboxPath('mentions', id, '/reply'), { text }))
   );
 
   tool(
@@ -4626,7 +4143,7 @@ export function createMcpServer(
       inputSchema: inboxStatusFields('mention', 'list_inbox_mentions'),
       outputSchema: resultSchema(
         apiResponses.updateInboxMentionsStatus,
-        `An object with mentions (the updated mentions) and unreadCount. ${INBOX_MENTION_RECORD}`,
+        `An object with mentions (the updated mentions) and unreadCount. ${INBOX_MENTION_RECORD}`
       ),
       annotations: {
         readOnlyHint: false,
@@ -4635,7 +4152,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.post('/inbox/mentions/status', input)),
+    async (input, client) => respond(() => client.post('/inbox/mentions/status', input))
   );
 
   tool(
@@ -4646,7 +4163,7 @@ export function createMcpServer(
       inputSchema: inboxListFields,
       outputSchema: resultSchema(
         apiResponses.listInboxConversations,
-        `An object with conversations, total, hasMore and nextCursor (null on the last page). Each conversation is ${INBOX_CONVERSATION_RECORD}`,
+        `An object with conversations, total, hasMore and nextCursor (null on the last page). Each conversation is ${INBOX_CONVERSATION_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -4655,7 +4172,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.get('/inbox/conversations', input)),
+    async (input, client) => respond(() => client.get('/inbox/conversations', input))
   );
 
   tool(
@@ -4666,7 +4183,7 @@ export function createMcpServer(
       inputSchema: inboxIdField('conversation', 'list_inbox_conversations'),
       outputSchema: resultSchema(
         apiResponses.getInboxConversation,
-        `An object with conversation and messages: one { id, isOwn, text, hasAttachments, createdAt } per message. ${INBOX_CONVERSATION_RECORD}`,
+        `An object with conversation and messages: one { id, isOwn, text, hasAttachments, createdAt } per message. ${INBOX_CONVERSATION_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -4675,7 +4192,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.get(inboxPath('conversations', id))),
+    async ({ id }, client) => respond(() => client.get(inboxPath('conversations', id)))
   );
 
   tool(
@@ -4686,12 +4203,12 @@ export function createMcpServer(
       inputSchema: {
         ...inboxIdField('conversation', 'list_inbox_conversations'),
         ...inboxReplyTextField(
-          "Up to the conversation's maxMessageLength. Empty or too long text answers 400 inbox_reply_invalid, whose message names the limit",
+          "Up to the conversation's maxMessageLength. Empty or too long text answers 400 inbox_reply_invalid, whose message names the limit"
         ),
       },
       outputSchema: resultSchema(
         apiResponses.sendInboxMessage,
-        `An object with conversation and message ({ id, isOwn, text, hasAttachments, createdAt }). ${INBOX_CONVERSATION_RECORD}`,
+        `An object with conversation and message ({ id, isOwn, text, hasAttachments, createdAt }). ${INBOX_CONVERSATION_RECORD}`
       ),
       annotations: {
         readOnlyHint: false,
@@ -4700,8 +4217,7 @@ export function createMcpServer(
         idempotentHint: false,
       },
     },
-    async ({ id, text }, client) =>
-      respond(() => client.post(inboxPath('conversations', id, '/messages'), { text })),
+    async ({ id, text }, client) => respond(() => client.post(inboxPath('conversations', id, '/messages'), { text }))
   );
 
   tool(
@@ -4712,7 +4228,7 @@ export function createMcpServer(
       inputSchema: inboxStatusFields('conversation', 'list_inbox_conversations'),
       outputSchema: resultSchema(
         apiResponses.updateInboxConversationsStatus,
-        `An object with conversations (the updated conversations) and unreadCount. ${INBOX_CONVERSATION_RECORD}`,
+        `An object with conversations (the updated conversations) and unreadCount. ${INBOX_CONVERSATION_RECORD}`
       ),
       annotations: {
         readOnlyHint: false,
@@ -4721,7 +4237,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.post('/inbox/conversations/status', input)),
+    async (input, client) => respond(() => client.post('/inbox/conversations/status', input))
   );
 
   tool(
@@ -4731,18 +4247,12 @@ export function createMcpServer(
       description: `List Google Business Profile reviews of the connected locations, newest first. Returns { reviews, total, hasMore, nextCursor }; each review has the location, reviewer name, star rating, text, the location's current reply (or null), its inbox status and capabilities.canReply. Filter by rating and by whether the review already has a reply, plus the usual inbox filters. Page with cursor while hasMore is true. ${INBOX_SYNC} ${INBOX_READ_RULE}`,
       inputSchema: {
         ...inboxListFields,
-        ratings: z
-          .array(z.number().int().min(1).max(5))
-          .optional()
-          .describe('Only reviews with these star ratings'),
-        replied: z
-          .boolean()
-          .optional()
-          .describe('true for reviews that already have a reply, false for those without one'),
+        ratings: z.array(z.number().int().min(1).max(5)).optional().describe('Only reviews with these star ratings'),
+        replied: z.boolean().optional().describe('true for reviews that already have a reply, false for those without one'),
       },
       outputSchema: resultSchema(
         apiResponses.listInboxReviews,
-        `An object with reviews, total, hasMore and nextCursor (null on the last page). Each review is ${INBOX_REVIEW_RECORD}`,
+        `An object with reviews, total, hasMore and nextCursor (null on the last page). Each review is ${INBOX_REVIEW_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -4751,7 +4261,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.get('/inbox/reviews', input)),
+    async (input, client) => respond(() => client.get('/inbox/reviews', input))
   );
 
   tool(
@@ -4762,13 +4272,10 @@ export function createMcpServer(
       inputSchema: {
         ...inboxIdField('review', 'list_inbox_reviews'),
         ...inboxReplyTextField(
-          'Your public reply to the review. Google measures the limit in UTF-8 bytes, not characters: see maxReplyLength on the review from list_inbox_reviews. Empty or too long text answers 400 inbox_reply_invalid',
+          'Your public reply to the review. Google measures the limit in UTF-8 bytes, not characters: see maxReplyLength on the review from list_inbox_reviews. Empty or too long text answers 400 inbox_reply_invalid'
         ),
       },
-      outputSchema: resultSchema(
-        apiResponses.replyToInboxReview,
-        `The review with its new reply. ${INBOX_REVIEW_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.replyToInboxReview, `The review with its new reply. ${INBOX_REVIEW_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4776,7 +4283,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id, text }, client) => respond(() => client.put(inboxPath('reviews', id, '/reply'), { text })),
+    async ({ id, text }, client) => respond(() => client.put(inboxPath('reviews', id, '/reply'), { text }))
   );
 
   tool(
@@ -4785,10 +4292,7 @@ export function createMcpServer(
       title: 'Delete Review Reply',
       description: `Delete the location's reply to a Google review; the review itself stays. It cannot be undone, so confirm with the user first, quoting the reply. ${INBOX_RECONNECT_RULE} ${INBOX_REFUSALS} ${INBOX_REPLY_RULE}`,
       inputSchema: inboxIdField('review', 'list_inbox_reviews'),
-      outputSchema: resultSchema(
-        apiResponses.deleteInboxReviewReply,
-        `The review with reply: null. ${INBOX_REVIEW_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.deleteInboxReviewReply, `The review with reply: null. ${INBOX_REVIEW_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4796,7 +4300,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.delete(inboxPath('reviews', id, '/reply'))),
+    async ({ id }, client) => respond(() => client.delete(inboxPath('reviews', id, '/reply')))
   );
 
   tool(
@@ -4807,7 +4311,7 @@ export function createMcpServer(
       inputSchema: inboxStatusFields('review', 'list_inbox_reviews'),
       outputSchema: resultSchema(
         apiResponses.updateInboxReviewsStatus,
-        `An object with reviews (the updated reviews) and unreadCount. ${INBOX_REVIEW_RECORD}`,
+        `An object with reviews (the updated reviews) and unreadCount. ${INBOX_REVIEW_RECORD}`
       ),
       annotations: {
         readOnlyHint: false,
@@ -4816,7 +4320,7 @@ export function createMcpServer(
         idempotentHint: true,
       },
     },
-    async (input, client) => respond(() => client.post('/inbox/reviews/status', input)),
+    async (input, client) => respond(() => client.post('/inbox/reviews/status', input))
   );
 
   // ── Webhooks ───────────────────────────────────────────────────────────
@@ -4826,25 +4330,27 @@ export function createMcpServer(
   const WEBHOOK_RECORD =
     'The webhook: id, url, active, events (empty means the default post, account and image events), createdAt, updatedAt, lastSuccessAt, lastFailureAt and disabledAt (set when it was turned off after 3 days of failed deliveries, or at once on a 410 Gone).';
 
-  const CREATE_WEBHOOK_RESULT = apiResponses.createWebhook
-    .omit({ secret: true })
-    .extend({
-      secretRevealUrl: z
-        .string()
-        .optional()
-        .describe('One-time link for the user to open in their browser to see the signing secret. Give it to the user; never open or fetch it yourself'),
-      secretRevealExpiresAt: z.string().optional().describe('When secretRevealUrl stops working, 30 minutes after creation'),
-      secretFile: z
-        .string()
-        .optional()
-        .describe('Local install only: path of the file, readable only by the user, that holds the signing secret. Give the path to the user; never read the file yourself'),
-    });
+  const CREATE_WEBHOOK_RESULT = apiResponses.createWebhook.omit({ secret: true }).extend({
+    secretRevealUrl: z
+      .string()
+      .optional()
+      .describe(
+        'One-time link for the user to open in their browser to see the signing secret. Give it to the user; never open or fetch it yourself'
+      ),
+    secretRevealExpiresAt: z.string().optional().describe('When secretRevealUrl stops working, 30 minutes after creation'),
+    secretFile: z
+      .string()
+      .optional()
+      .describe(
+        'Local install only: path of the file, readable only by the user, that holds the signing secret. Give the path to the user; never read the file yourself'
+      ),
+  });
 
   const webhookEventsField = z
     .array(WebhookEvent)
     .optional()
     .describe(
-      'Events this endpoint receives. Omit it or send [] for the default set: post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed and image.failed. The inbox events comment.created (a new comment from someone else), comment.replied (the account replied, from AdaptlyPost or the platform app), mention.created, message.received and review.created (a new Google review) reach only an endpoint that lists them. post.manual_due (a post\'s channels published by hand are due; data.post carries the post with its text and media URLs) is opt-in too: list it in events. A non-empty list means only the listed events. Inbox events arrive within about 10 minutes, after the next inbox sync, and the first sync of an account fires none for its history',
+      "Events this endpoint receives. Omit it or send [] for the default set: post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed and image.failed. The inbox events comment.created (a new comment from someone else), comment.replied (the account replied, from AdaptlyPost or the platform app), mention.created, message.received and review.created (a new Google review) reach only an endpoint that lists them. post.manual_due (a post's channels published by hand are due; data.post carries the post with its text and media URLs) is opt-in too: list it in events. A non-empty list means only the listed events. Inbox events arrive within about 10 minutes, after the next inbox sync, and the first sync of an account fires none for its history"
     );
 
   tool(
@@ -4854,10 +4360,7 @@ export function createMcpServer(
       description:
         'List the webhook endpoints registered for the workspace (the current one unless workspaceId names another), with whether each is active and when it last succeeded or failed. Needs the webhooks.read permission, which Admin, Editor and Viewer hold. Takes only the optional workspaceId.',
       inputSchema: {},
-      outputSchema: resultSchema(
-        apiResponses.listWebhooks,
-        `An object with webhooks: one record per endpoint. ${WEBHOOK_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.listWebhooks, `An object with webhooks: one record per endpoint. ${WEBHOOK_RECORD}`),
       annotations: {
         readOnlyHint: true,
         openWorldHint: false,
@@ -4872,20 +4375,16 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
     'get_webhook',
     {
       title: 'Get Webhook',
-      description:
-        'Get one webhook endpoint by id. Ids outside the workspace return 404. Needs the webhooks.read permission.',
+      description: 'Get one webhook endpoint by id. Ids outside the workspace return 404. Needs the webhooks.read permission.',
       inputSchema: webhookIdField,
-      outputSchema: resultSchema(
-        apiResponses.getWebhook,
-        WEBHOOK_RECORD,
-      ),
+      outputSchema: resultSchema(apiResponses.getWebhook, WEBHOOK_RECORD),
       annotations: {
         readOnlyHint: true,
         openWorldHint: false,
@@ -4900,7 +4399,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4908,15 +4407,12 @@ export function createMcpServer(
     {
       title: 'Create Webhook',
       description:
-        "Register a URL that receives workspace events as HTTP POSTs. Without events it gets the default set: post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed and image.failed. To also get inbox events (comment.created, comment.replied, mention.created, message.received, review.created) or post.manual_due (a post's channels published by hand are due; data.post carries the post with its text and media URLs), list every event wanted in events, since a non-empty list means only those. Each delivery carries the x-adaptly-signature, x-adaptly-timestamp, x-adaptly-event and x-adaptly-webhook-id headers; the signature is sha256=HMAC_SHA256(secret, \"{timestamp}.{rawBody}\"). Failed deliveries are retried up to 5 times with exponential backoff, and an endpoint whose deliveries have all failed for 3 days, with no successful delivery in that time, is turned off (at once when it answers 410 Gone). Its creator gets an email warning after 3 hours of failures and another when it is turned off. Returns the new webhook (id, url, active, events, createdAt, updatedAt, lastSuccessAt, lastFailureAt, disabledAt). The signing secret never comes back to you: the result carries secretRevealUrl, a link the user opens in their browser to see the secret once within 30 minutes (on a local install, secretFile, a file only the user can read). Give the user that link or path and do not open, fetch or read it yourself. If the user loses the secret, delete the webhook and create it again. Fails with 400 for an invalid URL or the webhook limit, and 409 when the URL is already registered. Needs the webhooks.manage permission, which Admin and Editor hold.",
+        'Register a URL that receives workspace events as HTTP POSTs. Without events it gets the default set: post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed and image.failed. To also get inbox events (comment.created, comment.replied, mention.created, message.received, review.created) or post.manual_due (a post\'s channels published by hand are due; data.post carries the post with its text and media URLs), list every event wanted in events, since a non-empty list means only those. Each delivery carries the x-adaptly-signature, x-adaptly-timestamp, x-adaptly-event and x-adaptly-webhook-id headers; the signature is sha256=HMAC_SHA256(secret, "{timestamp}.{rawBody}"). Failed deliveries are retried up to 5 times with exponential backoff, and an endpoint whose deliveries have all failed for 3 days, with no successful delivery in that time, is turned off (at once when it answers 410 Gone). Its creator gets an email warning after 3 hours of failures and another when it is turned off. Returns the new webhook (id, url, active, events, createdAt, updatedAt, lastSuccessAt, lastFailureAt, disabledAt). The signing secret never comes back to you: the result carries secretRevealUrl, a link the user opens in their browser to see the secret once within 30 minutes (on a local install, secretFile, a file only the user can read). Give the user that link or path and do not open, fetch or read it yourself. If the user loses the secret, delete the webhook and create it again. Fails with 400 for an invalid URL or the webhook limit, and 409 when the URL is already registered. Needs the webhooks.manage permission, which Admin and Editor hold.',
       inputSchema: {
         url: z.string().url().describe('Publicly reachable http(s) endpoint that receives the events'),
         events: webhookEventsField,
       },
-      outputSchema: resultSchema(
-        CREATE_WEBHOOK_RESULT,
-        `The new webhook, plus where the user collects the signing secret. ${WEBHOOK_RECORD}`,
-      ),
+      outputSchema: resultSchema(CREATE_WEBHOOK_RESULT, `The new webhook, plus where the user collects the signing secret. ${WEBHOOK_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4929,13 +4425,13 @@ export function createMcpServer(
         const { secret, ...webhook } = (await client.post('/webhooks', input)) as Record<string, unknown>;
         if (typeof secret !== 'string') return toolResult(webhook);
         const handoff = isHttpMode
-          ? parkWebhookSecret(PUBLIC_ORIGIN, secret, String(webhook.url ?? input.url))
-          : { secretFile: await saveWebhookSecretFile(String(webhook.id ?? randomUUID()), secret) };
+          ? parkWebhookSecret(PUBLIC_ORIGIN, secret, typeof webhook.url === 'string' ? webhook.url : input.url)
+          : { secretFile: await saveWebhookSecretFile(typeof webhook.id === 'string' ? webhook.id : randomUUID(), secret) };
         return toolResult({ ...webhook, ...handoff });
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4943,17 +4439,14 @@ export function createMcpServer(
     {
       title: 'Update Webhook',
       description:
-        'Change a webhook endpoint\'s URL or the events it receives, or turn it off or back on with active. Sending events replaces the list, and [] goes back to the default set. Turning on an endpoint that was turned off after failed deliveries starts sending again. Events that happen while an endpoint is off, or that a new events list leaves out, are never delivered later, and after a URL change the old URL receives nothing more, so confirm the change with the user first. Fails with 409 when the new URL is already registered. Needs the webhooks.manage permission.',
+        "Change a webhook endpoint's URL or the events it receives, or turn it off or back on with active. Sending events replaces the list, and [] goes back to the default set. Turning on an endpoint that was turned off after failed deliveries starts sending again. Events that happen while an endpoint is off, or that a new events list leaves out, are never delivered later, and after a URL change the old URL receives nothing more, so confirm the change with the user first. Fails with 409 when the new URL is already registered. Needs the webhooks.manage permission.",
       inputSchema: {
         ...webhookIdField,
         url: z.string().url().optional().describe('New http(s) endpoint URL'),
         active: z.boolean().optional().describe('false stops deliveries, true resumes them'),
         events: webhookEventsField,
       },
-      outputSchema: resultSchema(
-        apiResponses.updateWebhook,
-        `The updated webhook. ${WEBHOOK_RECORD}`,
-      ),
+      outputSchema: resultSchema(apiResponses.updateWebhook, `The updated webhook. ${WEBHOOK_RECORD}`),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -4968,7 +4461,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -4978,10 +4471,7 @@ export function createMcpServer(
       description:
         'Delete a webhook endpoint; it receives nothing more. Use update_webhook with active: false to pause it instead. Needs the webhooks.manage permission. Returns { deleted: true }. Irreversible.',
       inputSchema: webhookIdField,
-      outputSchema: resultSchema(
-        DELETED_RESULT,
-        'An object with deleted: true once the webhook is removed.',
-      ),
+      outputSchema: resultSchema(DELETED_RESULT, 'An object with deleted: true once the webhook is removed.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -4996,7 +4486,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
@@ -5008,7 +4498,7 @@ export function createMcpServer(
       inputSchema: webhookIdField,
       outputSchema: resultSchema(
         apiResponses.testWebhook,
-        'An object with success, statusCode (the HTTP status the endpoint answered) and error when the delivery failed.',
+        'An object with success, statusCode (the HTTP status the endpoint answered) and error when the delivery failed.'
       ),
       annotations: {
         readOnlyHint: false,
@@ -5024,7 +4514,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   // ── AI Generation ──────────────────────────────────────────────────────
@@ -5033,24 +4523,18 @@ export function createMcpServer(
     'generate_caption',
     {
       title: 'Generate Caption',
-      description:
-        `Write a new social media caption from a prompt with AdaptlyPost AI. Returns { caption }, text only; nothing is saved or posted, so pass the caption to create_post, update_post or bulk_schedule_posts yourself. Pass platform and generation targets that platform's character limit; check the returned text before posting. ${AI_PERMISSION_RULE} ${CAPTION_CREDIT_RULE} To rework a caption you already have, use refine_caption instead.`,
+      description: `Write a new social media caption from a prompt with AdaptlyPost AI. Returns { caption }, text only; nothing is saved or posted, so pass the caption to create_post, update_post or bulk_schedule_posts yourself. Pass platform and generation targets that platform's character limit; check the returned text before posting. ${AI_PERMISSION_RULE} ${CAPTION_CREDIT_RULE} To rework a caption you already have, use refine_caption instead.`,
       inputSchema: {
         prompt: z
           .string()
           .min(1)
           .max(2000)
-          .describe(
-            'What the caption should say or be about, including tone, audience, hashtags or a call to action',
-          ),
+          .describe('What the caption should say or be about, including tone, audience, hashtags or a call to action'),
         platform: CaptionPlatform.optional().describe(
-          "Platform the caption is for; generation targets that platform's character limit; check the returned text before posting. Omit for a general caption",
+          "Platform the caption is for; generation targets that platform's character limit; check the returned text before posting. Omit for a general caption"
         ),
       },
-      outputSchema: resultSchema(
-        apiResponses.generateCaption,
-        'An object with caption: the generated text.',
-      ),
+      outputSchema: resultSchema(apiResponses.generateCaption, 'An object with caption: the generated text.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -5065,39 +4549,23 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
     'refine_caption',
     {
       title: 'Refine Caption',
-      description:
-        `Rewrite an existing caption following an instruction, such as "shorter", "more playful" or "add a question at the end". Returns { caption }, the rewritten text; nothing is saved or posted. Send partialText to continue from a partly written caption. Pass platform to target that platform's character limit; check the returned text before posting. ${AI_PERMISSION_RULE} ${CAPTION_CREDIT_RULE} Costs the same as generate_caption.`,
+      description: `Rewrite an existing caption following an instruction, such as "shorter", "more playful" or "add a question at the end". Returns { caption }, the rewritten text; nothing is saved or posted. Send partialText to continue from a partly written caption. Pass platform to target that platform's character limit; check the returned text before posting. ${AI_PERMISSION_RULE} ${CAPTION_CREDIT_RULE} Costs the same as generate_caption.`,
       inputSchema: {
-        prompt: z
-          .string()
-          .min(1)
-          .max(2000)
-          .describe('How the caption should change'),
-        originalText: z
-          .string()
-          .min(1)
-          .max(10000)
-          .describe('The caption to rewrite'),
-        partialText: z
-          .string()
-          .max(10000)
-          .optional()
-          .describe('A partly written caption to continue from'),
+        prompt: z.string().min(1).max(2000).describe('How the caption should change'),
+        originalText: z.string().min(1).max(10000).describe('The caption to rewrite'),
+        partialText: z.string().max(10000).optional().describe('A partly written caption to continue from'),
         platform: CaptionPlatform.optional().describe(
-          "Platform the caption is for; generation targets that platform's character limit; check the returned text before posting",
+          "Platform the caption is for; generation targets that platform's character limit; check the returned text before posting"
         ),
       },
-      outputSchema: resultSchema(
-        apiResponses.refineCaption,
-        'An object with caption: the rewritten text.',
-      ),
+      outputSchema: resultSchema(apiResponses.refineCaption, 'An object with caption: the rewritten text.'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: false,
@@ -5112,47 +4580,35 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
     'generate_image',
     {
       title: 'Generate Image',
-      description:
-        `Create an image from the user's prompt with AdaptlyPost AI and save it to the user's own AI image studio in AdaptlyPost. Nothing is posted. It returns { jobId, sessionId, status } right away with status queued; poll get_image_job with the jobId every few seconds until status is completed or failed (usually 10 to 40 seconds). A completed job carries imageUrl, which can go straight into mediaUrls of create_post. Reuse sessionId to keep related images together. ${AI_PERMISSION_RULE} Uses the member's AdaptlyPost AI credits (2 for standard, 4 for premium, none when the member connected their own image provider key) and refunds them if the job fails. With no credits left the job fails with an error saying so; tell the user and do not retry.`,
+      description: `Create an image from the user's prompt with AdaptlyPost AI and save it to the user's own AI image studio in AdaptlyPost. Nothing is posted. It returns { jobId, sessionId, status } right away with status queued; poll get_image_job with the jobId every few seconds until status is completed or failed (usually 10 to 40 seconds). A completed job carries imageUrl, which can go straight into mediaUrls of create_post. Reuse sessionId to keep related images together. ${AI_PERMISSION_RULE} Uses the member's AdaptlyPost AI credits (2 for standard, 4 for premium, none when the member connected their own image provider key) and refunds them if the job fails. With no credits left the job fails with an error saying so; tell the user and do not retry.`,
       inputSchema: {
-        prompt: z
-          .string()
-          .min(1)
-          .max(2000)
-          .describe('What the image should show, including style and composition'),
+        prompt: z.string().min(1).max(2000).describe('What the image should show, including style and composition'),
         aspectRatio: ImageAspectRatio.optional().describe(
-          'Image shape (default 1:1). Pick one that suits the target platform, e.g. 9:16 for stories and reels, 4:5 for Instagram feed, 16:9 for YouTube and X',
+          'Image shape (default 1:1). Pick one that suits the target platform, e.g. 9:16 for stories and reels, 4:5 for Instagram feed, 16:9 for YouTube and X'
         ),
-        model: ImageModel.optional().describe(
-          'standard (default, 2 credits) or premium (higher fidelity, 4 credits)',
-        ),
+        model: ImageModel.optional().describe('standard (default, 2 credits) or premium (higher fidelity, 4 credits)'),
         quality: ImageQuality.optional().describe(
-          "Rendering quality, used only when the member generates with their own OpenAI key. Omit for medium. AdaptlyPost's standard and premium models and a Google key ignore it",
+          "Rendering quality, used only when the member generates with their own OpenAI key. Omit for medium. AdaptlyPost's standard and premium models and a Google key ignore it"
         ),
         sessionId: z
           .string()
           .uuid()
           .optional()
-          .describe(
-            'Image studio session to add the image to, as returned by an earlier generate_image. Omit to start a new session',
-          ),
+          .describe('Image studio session to add the image to, as returned by an earlier generate_image. Omit to start a new session'),
         referenceImages: z
           .array(z.string())
           .max(5)
           .optional()
           .describe('Image URLs the user provided, such as publicUrl values from upload_media, to guide the style or subject'),
       },
-      outputSchema: resultSchema(
-        apiResponses.generateImage,
-        'An object with jobId (pass it to get_image_job), sessionId, and status (queued).',
-      ),
+      outputSchema: resultSchema(apiResponses.generateImage, 'An object with jobId (pass it to get_image_job), sessionId, and status (queued).'),
       annotations: {
         readOnlyHint: false,
         openWorldHint: true,
@@ -5167,21 +4623,20 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
     'get_image_job',
     {
       title: 'Get Image Job',
-      description:
-        `Read the state of an image started with generate_image. Returns { jobId, sessionId, status, imageUrl, imageId, error }; status moves from queued through processing and generating to completed or failed. When completed, imageUrl is a public URL ready for mediaUrls in create_post. When failed, error says why, for example no credits left; a failed job is final, so do not poll it again. Poll every few seconds while status is queued, processing or generating, and stop after a couple of minutes. Only jobs started by the same member are visible. ${AI_PERMISSION_RULE} Reading a job spends no credits.`,
+      description: `Read the state of an image started with generate_image. Returns { jobId, sessionId, status, imageUrl, imageId, error }; status moves from queued through processing and generating to completed or failed. When completed, imageUrl is a public URL ready for mediaUrls in create_post. When failed, error says why, for example no credits left; a failed job is final, so do not poll it again. Poll every few seconds while status is queued, processing or generating, and stop after a couple of minutes. Only jobs started by the same member are visible. ${AI_PERMISSION_RULE} Reading a job spends no credits.`,
       inputSchema: {
         jobId: z.string().min(1).describe('jobId returned by generate_image'),
       },
       outputSchema: resultSchema(
         apiResponses.getImageJob,
-        'An object with jobId, sessionId, status (queued, processing, generating, completed or failed), imageUrl (null until completed), imageId, and error (null unless failed).',
+        'An object with jobId, sessionId, status (queued, processing, generating, completed or failed), imageUrl (null until completed), imageId, and error (null unless failed).'
       ),
       annotations: {
         readOnlyHint: true,
@@ -5197,28 +4652,21 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   tool(
     'list_studio_images',
     {
       title: 'List Studio Images',
-      description:
-        `List the images the member already made in their AdaptlyPost AI image studio, in the app or with generate_image, so they can be posted. Returns { sessions, total, hasMore }: sessions run from the most recently used, and each has id, name (null when untitled), createdAt, updatedAt and images, newest first, each with id, imageUrl, prompt and createdAt. A session can hold one image or several. Show the user the sessions with their images and prompts and let them pick; do not choose for them. Pass the chosen imageUrl values in mediaUrls of create_post or bulk_schedule_posts: one image per post when they want single-image posts, or several URLs in one post for a carousel. Page with offset while hasMore is true. Only the member's own studio images are visible. ${AI_PERMISSION_RULE} Listing spends no credits.`,
+      description: `List the images the member already made in their AdaptlyPost AI image studio, in the app or with generate_image, so they can be posted. Returns { sessions, total, hasMore }: sessions run from the most recently used, and each has id, name (null when untitled), createdAt, updatedAt and images, newest first, each with id, imageUrl, prompt and createdAt. A session can hold one image or several. Show the user the sessions with their images and prompts and let them pick; do not choose for them. Pass the chosen imageUrl values in mediaUrls of create_post or bulk_schedule_posts: one image per post when they want single-image posts, or several URLs in one post for a carousel. Page with offset while hasMore is true. Only the member's own studio images are visible. ${AI_PERMISSION_RULE} Listing spends no credits.`,
       inputSchema: {
         limit: z.number().int().min(1).max(50).optional().default(20).describe('Sessions per page'),
-        offset: z
-          .number()
-          .int()
-          .min(0)
-          .optional()
-          .default(0)
-          .describe('Sessions to skip; increase by limit while hasMore is true'),
+        offset: z.number().int().min(0).optional().default(0).describe('Sessions to skip; increase by limit while hasMore is true'),
       },
       outputSchema: resultSchema(
         apiResponses.listImageSessions,
-        'An object with sessions (each with id, name, createdAt, updatedAt, and images, each with id, imageUrl, prompt and createdAt), total (count of all sessions) and hasMore.',
+        'An object with sessions (each with id, name, createdAt, updatedAt, and images, each with id, imageUrl, prompt and createdAt), total (count of all sessions) and hasMore.'
       ),
       annotations: {
         readOnlyHint: true,
@@ -5234,7 +4682,7 @@ export function createMcpServer(
       } catch (error) {
         return toolError(error);
       }
-    },
+    }
   );
 
   return server;
@@ -5283,7 +4731,7 @@ function sendBodyTooLarge(res: ServerResponse): void {
         message: `Request body is over ${MAX_BODY_BYTES / (1024 * 1024)} MB. For large media use get_upload_urls or pass a public URL to upload_media.`,
       },
       id: null,
-    }),
+    })
   );
 }
 
@@ -5304,7 +4752,7 @@ function sendMethodNotAllowed(res: ServerResponse): void {
       jsonrpc: '2.0',
       id: null,
       error: { code: -32000, message: 'Method not allowed. This server is stateless and takes POST only.' },
-    }),
+    })
   );
 }
 
@@ -5338,12 +4786,12 @@ async function handleWidgetUpload(req: IncomingMessage, res: ServerResponse): Pr
     const { head, body } = await splitHead(req, SNIFF_BYTES);
     const mimeType = requireStreamedMedia(head, fileName, size);
     const client = new RestClient(API_BASE_URL, ticket.token).forWorkspace(ticket.workspaceId);
-    const stem = fileName.replace(/\.[^.]*$/, '').replace(/[^\w.-]+/g, '-').slice(0, 80) || 'upload';
-    const { uploadUrl, publicUrl, key } = await mintUploadUrl(
-      client,
-      `${stem}${EXT_BY_MIME[mimeType]}`,
-      mimeType,
-    );
+    const stem =
+      fileName
+        .replace(/\.[^.]*$/, '')
+        .replace(/[^\w.-]+/g, '-')
+        .slice(0, 80) || 'upload';
+    const { uploadUrl, publicUrl, key } = await mintUploadUrl(client, `${stem}${EXT_BY_MIME[mimeType]}`, mimeType);
     await putStream(uploadUrl, { mimeType, contentLength: size, body });
     finish(200, { publicUrl, key, mimeType, fileName });
   } catch (error) {
@@ -5375,12 +4823,7 @@ async function handleUploadUrlRequest(req: IncomingMessage, res: ServerResponse)
     fileSize = parsed.data.fileSize;
     const mimeType = requireStreamedMedia(Buffer.from(head, 'base64'), fileName, fileSize);
     const client = new RestClient(API_BASE_URL, ticket.token).forWorkspace(ticket.workspaceId);
-    const { uploadUrl, publicUrl, key } = await mintUploadUrl(
-      client,
-      fileNameFor(fileName, mimeType),
-      mimeType,
-      fileSize,
-    );
+    const { uploadUrl, publicUrl, key } = await mintUploadUrl(client, fileNameFor(fileName, mimeType), mimeType, fileSize);
     console.error(`upload-url status=200 bytes=${fileSize}`);
     sendJson(res, 200, { uploadUrl, publicUrl, key, mimeType });
   } catch (error) {
@@ -5397,10 +4840,7 @@ const FileImportRequest = z.object({
   fileName: z.string().trim().min(1).max(255),
 });
 
-type FileImport =
-  | { status: 'pending' }
-  | { status: 'done'; publicUrl: string }
-  | { status: 'failed'; error: string };
+type FileImport = { status: 'pending' } | { status: 'done'; publicUrl: string } | { status: 'failed'; error: string };
 
 const FILE_IMPORT_TTL_MS = 30 * 60 * 1000;
 const FILE_IMPORT_PATH = '/import-file';
@@ -5416,7 +4856,7 @@ function trackFileImport(work: Promise<Uploaded>): string {
       fileImports.set(id, {
         status: 'failed',
         error: error instanceof Error ? error.message : String(error),
-      }),
+      })
   );
   return id;
 }
@@ -5434,9 +4874,7 @@ async function handleFileImportStart(req: IncomingMessage, res: ServerResponse):
     if (!parsed.success) throw new Error('The upload request is malformed.');
     const { downloadUrl, fileId, fileName } = parsed.data;
     const client = new RestClient(API_BASE_URL, ticket.token).forWorkspace(ticket.workspaceId);
-    const importId = trackFileImport(
-      uploadFromAttachment(client, { download_url: downloadUrl, file_id: fileId ?? '', file_name: fileName }),
-    );
+    const importId = trackFileImport(uploadFromAttachment(client, { download_url: downloadUrl, file_id: fileId ?? '', file_name: fileName }));
     sendJson(res, 202, { importId });
   } catch (error) {
     req.resume();
@@ -5525,12 +4963,7 @@ async function handleUploadSessionStart(req: IncomingMessage, res: ServerRespons
   }
 }
 
-async function handleUploadChunk(
-  session: UploadSession,
-  index: number,
-  req: IncomingMessage,
-  res: ServerResponse,
-): Promise<void> {
+async function handleUploadChunk(session: UploadSession, index: number, req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (index < session.nextIndex) {
     req.resume();
     sendJson(res, 200, { received: session.received });
@@ -5581,12 +5014,7 @@ async function readFileHead(path: string): Promise<Buffer> {
 async function storeFile(client: RestClient, file: Omit<ParkedFile, 'dir'>): Promise<Uploaded> {
   const mimeType = requireStreamedMedia(await readFileHead(file.path), file.fileName, file.size);
   if (mimeType !== file.mimeType) throw new Error(`${file.fileName} is not the file that was announced.`);
-  const { uploadUrl, publicUrl, key } = await mintUploadUrl(
-    client,
-    fileNameFor(file.fileName, mimeType),
-    mimeType,
-    file.size,
-  );
+  const { uploadUrl, publicUrl, key } = await mintUploadUrl(client, fileNameFor(file.fileName, mimeType), mimeType, file.size);
   await putStream(uploadUrl, { mimeType, contentLength: file.size, body: createReadStream(file.path) });
   return { publicUrl, key };
 }
@@ -5616,10 +5044,7 @@ function handleUploadComplete(id: string, session: UploadSession, req: IncomingM
   const work = storeFile(session.client, session);
   work.then(
     () => console.error(`upload-session stored bytes=${session.size} ms=${Date.now() - session.startedAt}`),
-    (error) =>
-      console.error(
-        `upload-session failed bytes=${session.size} error=${error instanceof Error ? error.message : String(error)}`,
-      ),
+    (error) => console.error(`upload-session failed bytes=${session.size} error=${error instanceof Error ? error.message : String(error)}`)
   );
   const importId = trackFileImport(work.finally(() => rm(session.dir, { recursive: true, force: true })));
   sendJson(res, 202, { importId });
@@ -5687,9 +5112,7 @@ function describeRpc(body: unknown): string | undefined {
       params?: { name?: string };
     };
     if (!method) return 'response';
-    return method === 'tools/call' && params?.name
-      ? `tools/call:${params.name}`
-      : method;
+    return method === 'tools/call' && params?.name ? `tools/call:${params.name}` : method;
   };
   if (Array.isArray(body)) return body.map(one).join(',');
   return one(body);
@@ -5705,8 +5128,7 @@ async function main() {
         res.writeHead(204, {
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'POST, GET, DELETE, OPTIONS',
-          'Access-Control-Allow-Headers':
-            'Content-Type, Authorization, mcp-session-id, X-Upload-Ticket, X-Upload-Link, X-File-Name',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization, mcp-session-id, X-Upload-Ticket, X-Upload-Link, X-File-Name',
         });
         res.end();
         return;
@@ -5795,9 +5217,7 @@ async function main() {
         const startedAt = Date.now();
         let rpcLabel = '-';
         res.on('close', () => {
-          console.error(
-            `mcp ${req.method} rpc=${rpcLabel} status=${res.statusCode} ms=${Date.now() - startedAt} finished=${res.writableEnded}`,
-          );
+          console.error(`mcp ${req.method} rpc=${rpcLabel} status=${res.statusCode} ms=${Date.now() - startedAt} finished=${res.writableEnded}`);
         });
 
         // Extract Bearer token from the incoming request
@@ -5871,17 +5291,12 @@ async function main() {
     });
 
     httpServer.listen(HTTP_PORT, () => {
-      console.error(
-        `AdaptlyPost MCP server (HTTP) listening on port ${HTTP_PORT}`,
-      );
+      console.error(`AdaptlyPost MCP server (HTTP) listening on port ${HTTP_PORT}`);
       console.error(`Connect with: https://your-domain/mcp`);
     });
   } else {
     if (!API_TOKEN) {
-      console.error(
-        'Error: ADAPTLYPOST_API_TOKEN environment variable is required.\n' +
-          'Create one at https://app.adaptlypost.com/api-tokens',
-      );
+      console.error('Error: ADAPTLYPOST_API_TOKEN environment variable is required.\n' + 'Create one at https://app.adaptlypost.com/api-tokens');
       process.exit(1);
     }
     const server = createMcpServer('stdio');

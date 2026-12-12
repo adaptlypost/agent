@@ -1,4 +1,4 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export type SetupPageConfig = {
   key: string;
@@ -12,50 +12,37 @@ export type SetupPageConfig = {
   apiKeyExample: string;
 };
 
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const code = (value: string) => `<pre><code>${escapeHtml(value)}</code></pre>`;
 
 export const isSetupPageRequest = (req: IncomingMessage) =>
-  (req.method === "GET" || req.method === "HEAD") &&
-  !req.headers.authorization &&
-  !(req.headers.accept ?? "").includes("text/event-stream");
+  (req.method === 'GET' || req.method === 'HEAD') && !req.headers.authorization && !(req.headers.accept ?? '').includes('text/event-stream');
 
 const renderSetupPage = (c: SetupPageConfig) => {
   const json = (value: unknown) => JSON.stringify(value, null, 2);
   const sections: Array<[string, string]> = [
     [
-      "Claude.ai and Claude Desktop",
+      'Claude.ai and Claude Desktop',
       `<p>Open Settings &gt; Connectors, add a custom connector with the URL <code>${c.mcpUrl}</code>, and sign in.</p>`,
     ],
-    ["Claude Code", code(`claude mcp add --transport http ${c.key} ${c.mcpUrl}`)],
+    ['Claude Code', code(`claude mcp add --transport http ${c.key} ${c.mcpUrl}`)],
+    ['ChatGPT', `<p>Add a custom connector in Settings &gt; Apps &amp; Connectors with the URL <code>${c.mcpUrl}</code> and sign in.</p>`],
+    ['Cursor', `<p><code>~/.cursor/mcp.json</code></p>${code(json({ mcpServers: { [c.key]: { url: c.mcpUrl } } }))}`],
+    ['Windsurf', `<p><code>~/.codeium/windsurf/mcp_config.json</code></p>${code(json({ mcpServers: { [c.key]: { serverUrl: c.mcpUrl } } }))}`],
+    ['VS Code', code(json({ servers: { [c.key]: { type: 'http', url: c.mcpUrl } } }))],
     [
-      "ChatGPT",
-      `<p>Add a custom connector in Settings &gt; Apps &amp; Connectors with the URL <code>${c.mcpUrl}</code> and sign in.</p>`,
-    ],
-    ["Cursor", `<p><code>~/.cursor/mcp.json</code></p>${code(json({ mcpServers: { [c.key]: { url: c.mcpUrl } } }))}`],
-    [
-      "Windsurf",
-      `<p><code>~/.codeium/windsurf/mcp_config.json</code></p>${code(json({ mcpServers: { [c.key]: { serverUrl: c.mcpUrl } } }))}`,
-    ],
-    ["VS Code", code(json({ servers: { [c.key]: { type: "http", url: c.mcpUrl } } }))],
-    [
-      "Codex",
+      'Codex',
       `<p><code>~/.codex/config.toml</code>, then <code>codex mcp login ${c.key}</code></p>${code(`[mcp_servers.${c.key}]\nurl = "${c.mcpUrl}"`)}`,
     ],
     [
-      "Headless agents and clients without OAuth",
+      'Headless agents and clients without OAuth',
       `<p>Create an API token at <a href="${c.apiTokensUrl}">${c.apiTokensUrl}</a> and send it as a bearer header.</p>${code(
         json({
           mcpServers: {
-            [c.key]: { type: "http", url: c.mcpUrl, headers: { Authorization: `Bearer ${c.apiKeyExample}` } },
+            [c.key]: { type: 'http', url: c.mcpUrl, headers: { Authorization: `Bearer ${c.apiKeyExample}` } },
           },
-        }),
+        })
       )}`,
     ],
   ];
@@ -92,7 +79,7 @@ a { color: inherit; }
 <h2>Server URL</h2>
 <p class="url"><code>${c.mcpUrl}</code></p>
 <p class="muted">Streamable HTTP. Most clients need only this URL: the first call opens a browser to sign in with your ${escapeHtml(c.title)} account, so there is nothing to install and no key to paste.</p>
-${sections.map(([heading, body]) => `<h2>${escapeHtml(heading)}</h2>\n${body}`).join("\n")}
+${sections.map(([heading, body]) => `<h2>${escapeHtml(heading)}</h2>\n${body}`).join('\n')}
 <h2>More</h2>
 <p>Every tool, example prompts and setup for more clients: <a href="${c.repoUrl}#readme">${c.repoUrl}</a>. Product: <a href="${c.websiteUrl}">${c.websiteUrl}</a>.</p>
 </main>
@@ -104,9 +91,9 @@ ${sections.map(([heading, body]) => `<h2>${escapeHtml(heading)}</h2>\n${body}`).
 export const sendSetupPage = (config: SetupPageConfig, req: IncomingMessage, res: ServerResponse) => {
   const html = renderSetupPage(config);
   res.writeHead(200, {
-    "Content-Type": "text/html; charset=utf-8",
-    "Content-Length": Buffer.byteLength(html),
-    "Cache-Control": "public, max-age=300",
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(html),
+    'Cache-Control': 'public, max-age=300',
   });
-  res.end(req.method === "HEAD" ? undefined : html);
+  res.end(req.method === 'HEAD' ? undefined : html);
 };

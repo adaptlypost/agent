@@ -28,7 +28,10 @@
     "generate:api-schemas": "node scripts/generate-api-schemas.mjs",
     "generate:lhm": "bun scripts/generate-lhm-manifest.mjs",
     "check:lhm": "bun scripts/generate-lhm-manifest.mjs --check",
-    "lint": "eslint src/"
+    "lint": "oxlint --max-warnings 0",
+    "lint:fix": "oxlint --fix",
+    "format": "bun fmt",
+    "check-format": "bun fmt --check"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
@@ -38,6 +41,8 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "5.9.3"
   },
   "keywords": [

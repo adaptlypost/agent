@@ -8,10 +8,7 @@ export interface OauthConfig {
   oauthRequired: boolean;
 }
 
-export function oauthConfigFromEnv(defaults: {
-  resourceUrl: string;
-  resourceName: string;
-}): OauthConfig {
+export function oauthConfigFromEnv(defaults: { resourceUrl: string; resourceName: string }): OauthConfig {
   return {
     authkitDomain: (process.env.WORKOS_AUTHKIT_DOMAIN ?? '').replace(/\/$/, ''),
     resourceUrl: process.env.MCP_RESOURCE_URL ?? defaults.resourceUrl,
@@ -20,16 +17,9 @@ export function oauthConfigFromEnv(defaults: {
   };
 }
 
-const metadataPaths = new Set([
-  '/.well-known/oauth-protected-resource',
-  '/.well-known/oauth-protected-resource/mcp',
-]);
+const metadataPaths = new Set(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp']);
 
-export function handleProtectedResourceMetadata(
-  config: OauthConfig,
-  req: IncomingMessage,
-  res: ServerResponse,
-): boolean {
+export function handleProtectedResourceMetadata(config: OauthConfig, req: IncomingMessage, res: ServerResponse): boolean {
   const path = (req.url ?? '').split('?')[0];
   if (!metadataPaths.has(path)) return false;
 
@@ -49,16 +39,12 @@ export function handleProtectedResourceMetadata(
       authorization_servers: [config.authkitDomain],
       bearer_methods_supported: ['header'],
       resource_name: config.resourceName,
-    }),
+    })
   );
   return true;
 }
 
-export function sendUnauthorized(
-  config: OauthConfig,
-  res: ServerResponse,
-  description: string,
-) {
+export function sendUnauthorized(config: OauthConfig, res: ServerResponse, description: string) {
   const metadataUrl = `${new URL(config.resourceUrl).origin}/.well-known/oauth-protected-resource/mcp`;
   res.writeHead(401, {
     'Content-Type': 'application/json',
@@ -73,13 +59,9 @@ let jwksIssuer: string | null = null;
 async function getJwks(config: OauthConfig) {
   if (jwks) return { jwks, issuer: jwksIssuer };
 
-  const metadataRes = await fetch(
-    `${config.authkitDomain}/.well-known/oauth-authorization-server`,
-  );
+  const metadataRes = await fetch(`${config.authkitDomain}/.well-known/oauth-authorization-server`);
   if (!metadataRes.ok) {
-    throw new Error(
-      `Failed to load authorization server metadata: ${metadataRes.status}`,
-    );
+    throw new Error(`Failed to load authorization server metadata: ${metadataRes.status}`);
   }
   const metadata = (await metadataRes.json()) as {
     issuer?: string;
@@ -98,10 +80,7 @@ export function looksLikeJwt(token: string): boolean {
   return token.split('.').length === 3;
 }
 
-export async function verifyOauthJwt(
-  config: OauthConfig,
-  token: string,
-): Promise<{ valid: true } | { valid: false; error: string }> {
+export async function verifyOauthJwt(config: OauthConfig, token: string): Promise<{ valid: true } | { valid: false; error: string }> {
   if (!config.authkitDomain) {
     return { valid: false, error: 'OAuth is not configured on this server' };
   }

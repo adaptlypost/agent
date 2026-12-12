@@ -19,9 +19,7 @@ export function uploadTicketsEnabled(): boolean {
   return ticketKey() !== undefined;
 }
 
-export async function sealUploadTicket(
-  ticket: UploadTicket,
-): Promise<{ ticket: string; expiresAt: string }> {
+export async function sealUploadTicket(ticket: UploadTicket): Promise<{ ticket: string; expiresAt: string }> {
   const key = ticketKey();
   if (!key) throw new Error('Uploading from a device is not available on this server.');
   const expiresAt = new Date(Date.now() + TICKET_TTL_SECONDS * 1000);
@@ -51,7 +49,9 @@ export async function openUploadTicket(sealed: string): Promise<UploadTicket | u
 export function decodeFileName(header: string | string[] | undefined): string {
   const raw = Array.isArray(header) ? header[0] : header;
   try {
-    const name = decodeURIComponent(raw ?? '').replace(/[\\/]/g, '').trim();
+    const name = decodeURIComponent(raw ?? '')
+      .replace(/[\\/]/g, '')
+      .trim();
     return name.slice(0, 120) || 'upload';
   } catch {
     return 'upload';

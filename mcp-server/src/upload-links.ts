@@ -101,15 +101,16 @@ async function saveParked(link: UploadLink, store: Store): Promise<void> {
 
 function statusOf(link: UploadLink): UploadLinkStatus {
   const savingCount = link.parked.length + (link.saving ? 1 : 0);
-  const status = savingCount > 0
-    ? 'saving'
-    : link.files.length > 0
-      ? 'ready'
-      : link.failed.length > 0
-        ? 'failed'
-        : Date.now() >= link.acceptsUntil
-        ? 'expired'
-        : 'waiting';
+  const status =
+    savingCount > 0
+      ? 'saving'
+      : link.files.length > 0
+        ? 'ready'
+        : link.failed.length > 0
+          ? 'failed'
+          : Date.now() >= link.acceptsUntil
+            ? 'expired'
+            : 'waiting';
   return {
     status,
     files: [...link.files],
@@ -120,11 +121,7 @@ function statusOf(link: UploadLink): UploadLinkStatus {
   };
 }
 
-export async function claimUploadLink(
-  id: string,
-  store: Store,
-  waitMs: number,
-): Promise<UploadLinkStatus | undefined> {
+export async function claimUploadLink(id: string, store: Store, waitMs: number): Promise<UploadLinkStatus | undefined> {
   const link = links.get(id);
   if (!link) return undefined;
   if (!link.saving && link.parked.length) {

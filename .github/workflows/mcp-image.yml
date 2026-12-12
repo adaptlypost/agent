@@ -27,13 +27,21 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.5
 
       - name: typecheck
         working-directory: mcp-server
         run: |
           bun install
           bunx tsc --noEmit
+
+      - name: lint with zero warnings
+        working-directory: mcp-server
+        run: bun run lint
+
+      - name: the code is formatted
+        working-directory: mcp-server
+        run: bun run check-format
 
       - name: the tool list matches what was submitted for review
         working-directory: mcp-server

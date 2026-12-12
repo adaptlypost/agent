@@ -4,18 +4,14 @@ import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';
 type JsonSchema = Record<string, unknown>;
 type ListedTool = { inputSchema?: JsonSchema; outputSchema?: JsonSchema };
 
-const isObject = (value: unknown): value is JsonSchema =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isObject = (value: unknown): value is JsonSchema => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const resolvePointer = (root: JsonSchema, ref: string): unknown =>
   ref
     .slice(2)
     .split('/')
     .map((part) => part.replace(/~1/g, '/').replace(/~0/g, '~'))
-    .reduce<unknown>(
-      (node, key) => (isObject(node) || Array.isArray(node) ? (node as JsonSchema)[key] : undefined),
-      root,
-    );
+    .reduce<unknown>((node, key) => (isObject(node) || Array.isArray(node) ? (node as JsonSchema)[key] : undefined), root);
 
 const inlineRefs = (node: unknown, root: JsonSchema, seen: ReadonlySet<string>): unknown => {
   if (Array.isArray(node)) return node.map((item) => inlineRefs(item, root, seen));

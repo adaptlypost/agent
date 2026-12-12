@@ -12,11 +12,7 @@ type ParkedSecret = { secret: string; webhookUrl: string; expiresAt: number };
 
 const parked = new Map<string, ParkedSecret>();
 
-export function parkWebhookSecret(
-  origin: string,
-  secret: string,
-  webhookUrl: string,
-): { secretRevealUrl: string; secretRevealExpiresAt: string } {
+export function parkWebhookSecret(origin: string, secret: string, webhookUrl: string): { secretRevealUrl: string; secretRevealExpiresAt: string } {
   const id = randomBytes(24).toString('base64url');
   const expiresAt = Date.now() + REVEAL_WINDOW_MS;
   parked.set(id, { secret, webhookUrl, expiresAt });
@@ -78,7 +74,7 @@ function sendPage(res: ServerResponse, status: number, html: string): void {
 const GONE_HTML = page(
   'Link expired',
   `  <h1>This link expired</h1>
-  <p>The signing secret is shown once and only for 30 minutes. Delete the webhook and create it again to get a new secret.</p>`,
+  <p>The signing secret is shown once and only for 30 minutes. Delete the webhook and create it again to get a new secret.</p>`
 );
 
 export function routeWebhookSecret(req: IncomingMessage, res: ServerResponse): void {
@@ -102,8 +98,8 @@ export function routeWebhookSecret(req: IncomingMessage, res: ServerResponse): v
         'Webhook signing secret',
         `  <h1>Webhook signing secret</h1>
   <p>For the AdaptlyPost webhook that posts to ${webhookUrl}. The secret shows once: after you reveal it, this link stops working.</p>
-  <form method="post"><button type="submit">Reveal secret</button></form>`,
-      ),
+  <form method="post"><button type="submit">Reveal secret</button></form>`
+      )
     );
     return;
   }
@@ -116,7 +112,7 @@ export function routeWebhookSecret(req: IncomingMessage, res: ServerResponse): v
       `  <h1>Webhook signing secret</h1>
   <p>For the AdaptlyPost webhook that posts to ${webhookUrl}. Store it now in your endpoint's secret store; this page will not show it again.</p>
   <code>${escapeHtml(entry.secret)}</code>
-  <p style="margin-top:12px">Check each delivery with sha256=HMAC_SHA256(secret, "{x-adaptly-timestamp}.{rawBody}") against the x-adaptly-signature header.</p>`,
-    ),
+  <p style="margin-top:12px">Check each delivery with sha256=HMAC_SHA256(secret, "{x-adaptly-timestamp}.{rawBody}") against the x-adaptly-signature header.</p>`
+    )
   );
 }

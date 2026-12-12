@@ -68,10 +68,10 @@ npx skills add adaptlypost/agent
 
 ### Environment Variables
 
-| Variable | Required | Description |
-|---|---|---|
+| Variable                | Required         | Description                                                                     |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------- |
 | `ADAPTLYPOST_API_TOKEN` | Yes (stdio mode) | API token from [adaptlypost.com/api-tokens](https://adaptlypost.com/api-tokens) |
-| `ADAPTLYPOST_API_URL` | No | Custom API base URL (defaults to production) |
+| `ADAPTLYPOST_API_URL`   | No               | Custom API base URL (defaults to production)                                    |
 
 ## Roles and permissions
 

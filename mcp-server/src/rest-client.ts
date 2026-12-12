@@ -23,11 +23,9 @@ export interface ApiErrorBody {
 
 const FINAL = 'Do not retry, do not look for another key.';
 
-const roleName = (role?: string) =>
-  role ? role.charAt(0).toUpperCase() + role.slice(1) : 'this role';
+const roleName = (role?: string) => (role ? role.charAt(0).toUpperCase() + role.slice(1) : 'this role');
 
-const messageOf = (body: ApiErrorBody, fallback: string) =>
-  Array.isArray(body.message) ? body.message.join('; ') : (body.message ?? fallback);
+const messageOf = (body: ApiErrorBody, fallback: string) => (Array.isArray(body.message) ? body.message.join('; ') : (body.message ?? fallback));
 
 const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
@@ -40,20 +38,15 @@ const waitFor = (retryAfter: string | null) =>
 
 const withCode = (status: number, code?: string) => (code ? `${status}, ${code}` : `${status}`);
 
-function describe(
-  status: number,
-  body: ApiErrorBody,
-  fallback: string,
-  retryAfter: string | null,
-): string {
+const queryValue = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : JSON.stringify(value);
+
+function describe(status: number, body: ApiErrorBody, fallback: string, retryAfter: string | null): string {
   const apiMessage = messageOf(body, fallback);
 
   if (body.code === PERMISSION_DENIED) {
     const denied = `Permission denied (${status}, ${PERMISSION_DENIED}): the key's role "${body.role ?? 'unknown'}" lacks ${body.requiredPermission ?? 'the required permission'}.`;
-    if (
-      body.requiredPermission === 'posts.schedule' ||
-      body.requiredPermission === 'posts.publish'
-    ) {
+    if (body.requiredPermission === 'posts.schedule' || body.requiredPermission === 'posts.publish') {
       return `${denied} This key is ${roleName(body.role)}; save with saveAsDraft: true (a scheduledAt is kept as the draft's planned date) and ask a workspace member to publish. ${FINAL}`;
     }
     return `${denied} ${sentence(apiMessage)} ${FINAL}`;
@@ -123,7 +116,7 @@ export class RestClient {
   constructor(
     private baseUrl: string,
     private apiToken: string,
-    private workspaceId?: string,
+    private workspaceId?: string
   ) {}
 
   credentials(): { token: string; workspaceId?: string } {
@@ -131,16 +124,10 @@ export class RestClient {
   }
 
   forWorkspace(workspaceId: string | undefined): RestClient {
-    return workspaceId
-      ? new RestClient(this.baseUrl, this.apiToken, workspaceId)
-      : this;
+    return workspaceId ? new RestClient(this.baseUrl, this.apiToken, workspaceId) : this;
   }
 
-  private async request<T = unknown>(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<T> {
+  private async request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
     const url = `${this.baseUrl}${path}`;
 
     const response = await fetch(url, {
@@ -172,10 +159,7 @@ export class RestClient {
     return (await response.json()) as T;
   }
 
-  async get<T = unknown>(
-    path: string,
-    params?: Record<string, unknown>,
-  ): Promise<T> {
+  async get<T = unknown>(path: string, params?: Record<string, unknown>): Promise<T> {
     let queryString = '';
     if (params) {
       const searchParams = new URLSearchParams();
@@ -183,10 +167,10 @@ export class RestClient {
         if (value === undefined || value === null) continue;
         if (Array.isArray(value)) {
           for (const v of value) {
-            searchParams.append(key, String(v));
+            searchParams.append(key, queryValue(v));
           }
         } else {
-          searchParams.append(key, String(value));
+          searchParams.append(key, queryValue(value));
         }
       }
       const qs = searchParams.toString();

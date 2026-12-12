@@ -1,0 +1,37 @@
+.github/workflows/mcp-image.yml
+  s_645be8adecd724::t_64403820fd4454 28-37,45-46,50,54,62
+Dockerfile
+  s_645be8adecd724::t_eeafb76134f154 1,5-12,14-15
+mcp-server/Dockerfile
+  s_645be8adecd724::t_da0f2359757335 1,5-12,14
+mcp-server/bunfig.toml
+  s_645be8adecd724::t_10c7644859e1a6 5
+mcp-server/package.json
+  s_645be8adecd724::t_39adddb6d53233 15
+mcp-server/pnpm-lock.yaml
+  s_645be8adecd724::t_bb7e1bb4ef0a07 1-1624
+mcp-server/pnpm-workspace.yaml
+  s_645be8adecd724::t_5a90479e34540a 1-5
+mcp-server/scripts/generate-api-schemas.mjs
+  s_645be8adecd724::t_7c3838285cbec1 100
+mcp-server/scripts/generate-lhm-manifest.mjs
+  s_645be8adecd724::t_0634bf96686001 45
+mcp-server/src/api-schemas.ts
+  s_645be8adecd724::t_e241f80ef65101 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "af203beaa3c656018591074600d22d2806065177",
+  "prompts": {},
+  "sessions": {
+    "s_645be8adecd724": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3928954-f37d-41c3-8984-c1ed7915c876",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

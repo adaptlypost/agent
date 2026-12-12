@@ -5297,6 +5297,17 @@ function sendMethodNotFound(res: ServerResponse, id: JsonRpcRequest['id']): void
   sendJson(res, 200, { jsonrpc: '2.0', id: id ?? null, error: { code: -32601, message: 'Method not found' } });
 }
 
+function sendMethodNotAllowed(res: ServerResponse): void {
+  res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST' });
+  res.end(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32000, message: 'Method not allowed. This server is stateless and takes POST only.' },
+    }),
+  );
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
@@ -5804,6 +5815,11 @@ async function main() {
             sendUnauthorized(oauthConfig, res, verdict.error);
             return;
           }
+        }
+
+        if (req.method !== 'POST') {
+          sendMethodNotAllowed(res);
+          return;
         }
 
         const token = bearerToken || API_TOKEN;

@@ -12,6 +12,7 @@
   },
   "author": "AdaptlyPost <contact@adaptlypost.com> (https://adaptlypost.com)",
   "license": "MIT",
+  "packageManager": "pnpm@12.26.0",
   "type": "module",
   "bin": {
     "adaptlypost-mcp": "./src/index.ts"

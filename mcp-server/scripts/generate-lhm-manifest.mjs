@@ -42,7 +42,7 @@ const generated = `${JSON.stringify(manifest, null, 2)}\n`;
 
 if (check) {
   if (generated !== current) {
-    console.error('lhm.plugin.json does not match the HTTP server. Run `bun run generate:lhm` in mcp-server.');
+    console.error('lhm.plugin.json does not match the HTTP server. Run `pnpm generate:lhm` in mcp-server.');
     process.exit(1);
   }
   console.log(`lhm.plugin.json matches the HTTP server: ${tools.length} tools, ${resources.length} resources`);

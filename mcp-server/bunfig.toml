@@ -2,4 +2,4 @@
 printWidth = 150
 singleQuote = true
 trailingComma = "es5"
-ignorePatterns = ["src/api-schemas.ts"]
+ignorePatterns = ["src/api-schemas.ts", "pnpm-lock.yaml"]

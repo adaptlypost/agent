@@ -25,6 +25,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: mcp-server/package.json
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: mcp-server/pnpm-lock.yaml
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
@@ -32,16 +42,16 @@ jobs:
       - name: typecheck
         working-directory: mcp-server
         run: |
-          bun install
-          bunx tsc --noEmit
+          pnpm install --frozen-lockfile
+          pnpm exec tsc --noEmit
 
       - name: lint with zero warnings
         working-directory: mcp-server
-        run: bun run lint
+        run: pnpm lint
 
       - name: the code is formatted
         working-directory: mcp-server
-        run: bun run check-format
+        run: pnpm check-format
 
       - name: the tool list matches what was submitted for review
         working-directory: mcp-server
@@ -49,7 +59,7 @@ jobs:
 
       - name: the LobeHub manifest matches the HTTP server's tool list
         working-directory: mcp-server
-        run: bun run check:lhm
+        run: pnpm check:lhm
 
       - uses: docker/setup-buildx-action@v3
 

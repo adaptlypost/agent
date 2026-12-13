@@ -166,8 +166,10 @@ If the user already approved a new post word for word, you can call `create_post
   Show `preview_rss_feed` first. `DRAFT` mode is the safe default.
 - **Webhook secrets** never reach you. `create_webhook` returns `secretRevealUrl`, a one-time link valid for
   30 minutes. Give it to the user to open in their browser; do not open or fetch it yourself.
-- **No duplicate content** across several accounts on the same network, and do not flood the tools with
-  repeated calls.
+- **One account per post on X, Pinterest, TikTok, YouTube, Reddit and Google Business Profile.** Those
+  networks forbid the same post on several accounts, so make a separate post with its own text for each
+  account there. Facebook pages, Instagram, LinkedIn, Threads, Bluesky, Mastodon, Telegram, Tumblr and
+  WordPress take several accounts in one post. Do not flood the tools with repeated calls.
 
 ## Network requirements that fail posts
 

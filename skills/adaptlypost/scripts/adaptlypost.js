@@ -536,6 +536,23 @@ function buildRedditConfig(parsed) {
   });
 }
 
+const SNAPCHAT_POST_TYPES = ["STORY", "SPOTLIGHT"];
+const SNAPCHAT_STORY_DURATIONS = ["ONE_DAY", "TWO_DAYS", "THREE_DAYS", "ONE_WEEK"];
+
+function buildSnapchatConfig(parsed) {
+  const postType = parsed["snapchat-type"] && String(parsed["snapchat-type"]).toUpperCase();
+  if (postType !== undefined && !SNAPCHAT_POST_TYPES.includes(postType)) {
+    error(`--snapchat-type takes ${SNAPCHAT_POST_TYPES.join(", ")}, got: ${parsed["snapchat-type"]}`);
+    process.exit(1);
+  }
+  const storyDuration = parsed["snapchat-story-duration"] && String(parsed["snapchat-story-duration"]).toUpperCase();
+  if (storyDuration !== undefined && !SNAPCHAT_STORY_DURATIONS.includes(storyDuration)) {
+    error(`--snapchat-story-duration takes ${SNAPCHAT_STORY_DURATIONS.join(", ")}, got: ${parsed["snapchat-story-duration"]}`);
+    process.exit(1);
+  }
+  return withoutEmpty({ postType, storyDuration });
+}
+
 function applyQueue(parsed, body) {
   if (parsed.queue === true) {
     error("--queue needs a posting queue id from queues");
@@ -996,6 +1013,7 @@ const COMMANDS = {
     attachConfigs(body, "tumblrConnectionIds", "tumblrConfigs", "connectionId", buildTumblrConfig(args, parsed));
     attachConfigs(body, "wordpressConnectionIds", "wordpressConfigs", "connectionId", buildWordPressConfig(args, parsed));
     attachConfigs(body, "redditConnectionIds", "redditConfigs", "connectionId", buildRedditConfig(parsed));
+    attachConfigs(body, "snapchatConnectionIds", "snapchatConfigs", "connectionId", buildSnapchatConfig(parsed));
 
     if (parsed["dry-run"]) {
       const report = await request("POST", "/api/v1/social-posts/validate", body);
@@ -1503,6 +1521,7 @@ const CONNECTION_FIELDS = {
   TUMBLR: "tumblrConnectionIds",
   WORDPRESS: "wordpressConnectionIds",
   REDDIT: "redditConnectionIds",
+  SNAPCHAT: "snapchatConnectionIds",
   MANUAL: "manualChannelIds",
   FACEBOOK: "pageIds",
 };

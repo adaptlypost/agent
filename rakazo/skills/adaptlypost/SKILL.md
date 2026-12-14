@@ -1,8 +1,8 @@
 ---
 name: adaptlypost
-description: Draft, schedule, publish and review social media posts on the Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
+description: Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-10"
+  last-updated: "2026-12-14"
 ---
 
 # AdaptlyPost
@@ -99,7 +99,7 @@ Every call acts as the signed-in member, with the role they hold in that workspa
    `redditConnectionIds`, and so on). A `MANUAL` account is a manual channel, a place the user posts to by
    hand such as a Substack; see Posted by hand below.
    Skip accounts whose `status` is `unauthorized` and tell the user to reconnect them in the app.
-2. **Draft.** Keep to each network's length in characters: X 280, Bluesky 300, Threads 500, Mastodon 500,
+2. **Draft.** Keep to each network's length in characters: Snapchat Spotlight 160, X 280, Bluesky 300, Threads 500, Mastodon 500,
    Pinterest 500, Google Business Profile 1,500, Instagram 2,200, TikTok 2,200 (4,000 on a photo post), LinkedIn 3,000, Telegram 4,096,
    YouTube 5,000, Facebook 63,206, WordPress 100,000. Use
    `platformTexts` when one network needs a shorter or different version. For anything unusual (several
@@ -168,8 +168,8 @@ If the user already approved a new post word for word, you can call `create_post
   30 minutes. Give it to the user to open in their browser; do not open or fetch it yourself.
 - **One account per post on X, Pinterest, TikTok, YouTube, Reddit and Google Business Profile.** Those
   networks forbid the same post on several accounts, so make a separate post with its own text for each
-  account there. Facebook pages, Instagram, LinkedIn, Threads, Bluesky, Mastodon, Telegram, Tumblr and
-  WordPress take several accounts in one post. Do not flood the tools with repeated calls.
+  account there. Facebook pages, Instagram, LinkedIn, Threads, Bluesky, Mastodon, Telegram, Tumblr,
+  WordPress and Snapchat take several accounts in one post. Do not flood the tools with repeated calls.
 
 ## Network requirements that fail posts
 
@@ -205,6 +205,20 @@ If the user already approved a new post word for word, you can call `create_post
   and a `link` to a private address with 400 `REDDIT_LINK_NOT_PUBLIC`; fix the config and send it again.
   Text up to 30,000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or
   WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics.
+- **Snapchat** accounts go in `snapchatConnectionIds`, and a post can go to several of them. Each post is
+  exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5
+  minutes); no text-only posts or carousels. `snapchatConfigs` entries are
+  `{ connectionId, postType?, storyDuration? }`. `postType` `STORY` (the default) posts a Public Story,
+  which carries no text, so Snapchat drops the caption. `storyDuration` keeps a story up for `ONE_DAY` (the
+  default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`. `SPOTLIGHT` posts the video to Spotlight with the post
+  text, up to 160 characters, as its description, and Snapchat reviews it before it goes live. An account
+  without a config posts a one-day story. A Spotlight on a post without a video fails with 400
+  `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, and sending it again fails the same way. Ask the user whether to
+  switch that account to `STORY` or attach a video. Posts go to the account's Snapchat Public Profile, the
+  only kind Snapchat lets AdaptlyPost post to. AdaptlyPost connects Snapchat through bundle.social, so when
+  the user connects an account in the app or through a connect link, Snapchat asks them to approve
+  bundle.social. `get_post` shows `snapchatPostType` and `snapchatStoryDuration`. No first comments,
+  threads or analytics.
 - **Instagram, TikTok and YouTube** need media. Instagram and Facebook take `postType` `FEED`, `REEL` or
   `STORY` in `instagramConfigs` and `facebookConfigs`; `REEL` needs a video and `STORY` an image, video or
   carousel (each item becomes its own story). `shareToStory: true` on a `FEED` or `REEL` post also posts
@@ -365,7 +379,7 @@ part after `linkedin.com/company/`) and returns that mention ready to paste. Lin
 vanity name only, so ask the user for the page URL when you don't know it.
 
 Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `LINKEDIN`, `FACEBOOK`,
-`PINTEREST`, `THREADS`, `BLUESKY`, `MASTODON`, `GOOGLE_BUSINESS`, `TUMBLR`, `TELEGRAM`, `WORDPRESS`. Content types: `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`,
+`PINTEREST`, `THREADS`, `BLUESKY`, `MASTODON`, `GOOGLE_BUSINESS`, `TUMBLR`, `TELEGRAM`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`. Content types: `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`,
 `DOCUMENT`.
 
 ## Changing the plan
@@ -400,7 +414,7 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   (have the user reconnect the channel first if it was disconnected).
 - **Bulk**: `bulk_schedule_posts` takes up to 100 posts that share the same platforms, accounts and
   configs; an item can carry its own `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`,
-  `youtubeConfigs`, `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs` or `redditConfigs` to replace the shared
+  `youtubeConfigs`, `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs` or `snapchatConfigs` to replace the shared
   ones, plus its own `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and
   `platformAspectRatios`. `twitterKeepLinks`, `linkedinConfigs` and `labelIds` are not available in bulk; add labels to those
   posts afterwards with `update_post`.
@@ -520,7 +534,7 @@ Instagram, Bluesky, Mastodon) and Google Business Profile reviews. TikTok and X 
 Read [references/analytics.md](references/analytics.md) before answering performance questions. Analytics
 cover posts published inside the window and refresh every few hours. Facebook, Instagram, Threads, TikTok,
 Pinterest, Bluesky, YouTube, X, LinkedIn and Google Business Profile report numbers; Mastodon, Telegram,
-Tumblr, WordPress and Reddit report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
+Tumblr, WordPress, Reddit and Snapchat report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
 
 ## Output style
 

@@ -1,6 +1,6 @@
 # AdaptlyPost
 
-AdaptlyPost schedules and publishes social posts across Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit. This extension connects Gemini CLI to an AdaptlyPost workspace
+AdaptlyPost schedules and publishes social posts across Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat. This extension connects Gemini CLI to an AdaptlyPost workspace
 over MCP.
 
 ## Signing in
@@ -17,6 +17,7 @@ configured by hand, and no API token is stored in this extension.
 - "how did last month compare to the one before on engagement?"
 - "show the unread comments and messages in my inbox"
 - "post this to r/SideProject with the title 'We shipped dark mode'"
+- "post this video to our Snapchat Spotlight"
 - "add this post to my Weekday mornings queue"
 
 ## Notes

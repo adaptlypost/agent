@@ -31,6 +31,11 @@ now, and new items show up a minute or so later. Do not poll it in a loop.
 
 - Read before you write. `get_inbox_comment` returns the comment with its parent and replies;
   `get_inbox_conversation` returns the messages. Check `replied` so you do not answer twice.
+- `postPublishedAt` on a comment says when the commented post went live. When the post is an Instagram or
+  Facebook video and its caption does not say what the clip is about, call `get_inbox_comment` with
+  `includePostVideo: true`. `comment.postVideoUrl` is then the video file: an expiring URL, or null when the
+  post is not a single video or Meta returns no URL. All comments on a post share the video, so ask once per
+  `platformPostId`.
 - Replies and messages go out without asking the user first. Confirm hides and deletes.
 - Each reply or message call sends a new one. After an error or a timeout, read the item again before
   trying once more.

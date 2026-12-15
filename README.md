@@ -308,7 +308,7 @@ The inbox holds comments on the account's posts (Facebook, Instagram, Threads, Y
 | `get_inbox_summary` | Unread counts per channel, and per account which channels work, need a reconnect or are unsupported | No |
 | `refresh_inbox` | Sync the inbox now instead of waiting for the next 10-minute run | Yes |
 | `list_inbox_comments` | Comments on the account's posts, newest first, filtered by account, platform, status, date, text or post | No |
-| `get_inbox_comment` | One comment with its parent and the replies under it | No |
+| `get_inbox_comment` | One comment with its parent and the replies under it, and with `includePostVideo` the video file of the commented Instagram or Facebook post | No |
 | `reply_to_inbox_comment` | Post a public reply to a comment from the account | Yes |
 | `hide_inbox_comment` | Hide a comment on the platform | Yes |
 | `unhide_inbox_comment` | Show a hidden comment again | Yes |

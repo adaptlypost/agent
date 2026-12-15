@@ -3879,7 +3879,7 @@ export function createMcpServer(transport: ServerTransport, apiClient?: RestClie
     '404 inbox_item_not_found means the id is unknown in this workspace. 429 inbox_rate_limited means the platform rate limited the call: wait a while before trying again. 503 inbox_platform_error means the platform failed: try again later.';
 
   const INBOX_COMMENT_RECORD =
-    'An InboxComment: id, accountId, platform, accountName, postId (the AdaptlyPost post id, null when the post was not published through AdaptlyPost), platformPostId, postText, postPermalink, platformCommentId, parentPlatformCommentId (null for a top-level comment), isReply, author { id, name, username, avatarUrl }, text, permalink, likeCount, createdAt, status (UNREAD, READ or DONE), isHidden, isOwn, replied (the account has a reply under it, sent from AdaptlyPost or the platform app), repliedAt, likedByAccount and capabilities { canReply, canHide, canDelete, canLike }.';
+    'An InboxComment: id, accountId, platform, accountName, postId (the AdaptlyPost post id, null when the post was not published through AdaptlyPost), platformPostId, postText, postPermalink, postPublishedAt (when the commented post was published), platformCommentId, parentPlatformCommentId (null for a top-level comment), isReply, author { id, name, username, avatarUrl }, text, permalink, likeCount, createdAt, status (UNREAD, READ or DONE), isHidden, isOwn, replied (the account has a reply under it, sent from AdaptlyPost or the platform app), repliedAt, likedByAccount and capabilities { canReply, canHide, canDelete, canLike }.';
 
   const INBOX_MENTION_RECORD =
     'An InboxMention: id, accountId, platform, accountName, platformMentionId, author { id, name, username, avatarUrl }, text, permalink, thumbnailUrl, createdAt, status, replied, repliedAt, capabilities { canReply } and replies (each { id, text, permalink, createdAt }).';
@@ -3986,11 +3986,19 @@ export function createMcpServer(transport: ServerTransport, apiClient?: RestClie
     'get_inbox_comment',
     {
       title: 'Get Inbox Comment',
-      description: `Get one inbox comment with its parent comment (when it is a reply) and the replies under it, to read a conversation before answering. 404 inbox_item_not_found when the id is unknown in this workspace. ${INBOX_READ_RULE}`,
-      inputSchema: inboxIdField('comment', 'list_inbox_comments'),
+      description: `Get one inbox comment with its parent comment (when it is a reply) and the replies under it, to read a conversation before answering. Set includePostVideo to also get the video file of the commented Instagram or Facebook post, for example when its caption does not say what the clip is about. 404 inbox_item_not_found when the id is unknown in this workspace. ${INBOX_READ_RULE}`,
+      inputSchema: {
+        ...inboxIdField('comment', 'list_inbox_comments'),
+        includePostVideo: z
+          .boolean()
+          .optional()
+          .describe(
+            'true to return the video file of the commented Instagram or Facebook post as comment.postVideoUrl. All comments on a post share the video, so ask once per platformPostId. The call can take up to 8 seconds longer. Default false'
+          ),
+      },
       outputSchema: resultSchema(
         apiResponses.getInboxComment,
-        `An object with comment, parent (null for a top-level comment) and replies. Each is ${INBOX_COMMENT_RECORD}`
+        `An object with comment, parent (null for a top-level comment) and replies. With includePostVideo, comment also has postVideoUrl: an expiring URL, or null when the post is not a single video or Meta returns no URL. Each is ${INBOX_COMMENT_RECORD}`
       ),
       annotations: {
         readOnlyHint: true,
@@ -3999,7 +4007,7 @@ export function createMcpServer(transport: ServerTransport, apiClient?: RestClie
         idempotentHint: true,
       },
     },
-    async ({ id }, client) => respond(() => client.get(inboxPath('comments', id)))
+    async ({ id, includePostVideo }, client) => respond(() => client.get(inboxPath('comments', id), { includePostVideo }))
   );
 
   tool(

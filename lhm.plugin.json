@@ -1,7 +1,7 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
@@ -10839,7 +10839,7 @@
     {
       "name": "get_inbox_comment",
       "title": "Get Inbox Comment",
-      "description": "Get one inbox comment with its parent comment (when it is a reply) and the replies under it, to read a conversation before answering. 404 inbox_item_not_found when the id is unknown in this workspace. Needs the inbox.read permission, which every role holds.",
+      "description": "Get one inbox comment with its parent comment (when it is a reply) and the replies under it, to read a conversation before answering. Set includePostVideo to also get the video file of the commented Instagram or Facebook post, for example when its caption does not say what the clip is about. 404 inbox_item_not_found when the id is unknown in this workspace. Needs the inbox.read permission, which every role holds.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -10847,6 +10847,10 @@
             "type": "string",
             "minLength": 1,
             "description": "The comment id, from list_inbox_comments"
+          },
+          "includePostVideo": {
+            "type": "boolean",
+            "description": "true to return the video file of the commented Instagram or Facebook post as comment.postVideoUrl. All comments on a post share the video, so ask once per platformPostId. The call can take up to 8 seconds longer. Default false"
           },
           "workspaceId": {
             "type": "string",

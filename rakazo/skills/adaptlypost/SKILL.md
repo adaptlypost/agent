@@ -2,7 +2,7 @@
 name: adaptlypost
 description: Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-14"
+  last-updated: "2026-12-16"
 ---
 
 # AdaptlyPost

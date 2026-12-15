@@ -9,7 +9,7 @@ description: >
   reading and answering comments, mentions, direct messages and Google Business Profile reviews,
   plus workspace and team setup: workspaces, members and invitations, posting queues, posts the user publishes by hand,
   and moving accounts between workspaces.
-last-updated: 2026-12-14
+last-updated: 2026-12-16
 allowed-tools: Bash(./scripts/adaptlypost.js:*)
 ---
 
@@ -142,7 +142,7 @@ Call `GET /api/v1/me` to read the key's role, its exact `permissions` and `can {
 | `./scripts/adaptlypost.js inbox` | Inbox summary: unread comments, mentions, conversations and reviews, and per account whether each channel is `AVAILABLE`, `RECONNECT_REQUIRED` or `UNSUPPORTED` |
 | `./scripts/adaptlypost.js inbox:refresh` | Sync the inbox now instead of waiting for the next 10-minute run. Returns `{ queued: true }`; new items show up a minute or so later |
 | `./scripts/adaptlypost.js inbox:comments [--accounts id1,id2] [--platforms A,B] [--status UNREAD,READ,DONE] [--since 2026-11-01T00:00:00Z] [--search "text"] [--limit n] [--cursor c] [--post-id id] [--platform-post-id id]` | Comments on the account's posts, newest first. `--post-id` is an AdaptlyPost post id, `--platform-post-id` the platform's own. Page with `--cursor` set to the last `nextCursor` while `hasMore` is true |
-| `./scripts/adaptlypost.js inbox:comment --id <id>` | One comment with its `parent` and `replies` |
+| `./scripts/adaptlypost.js inbox:comment --id <id> [--post-video]` | One comment with its `parent` and `replies`. `--post-video` adds `comment.postVideoUrl`, the video file of the commented Instagram or Facebook post: an expiring URL, or null when the post is not a single video or Meta returns no URL |
 | `./scripts/adaptlypost.js inbox:comments:reply --id <id> --text "..."` | Post a public reply from the account. Confirm the text with the user first |
 | `./scripts/adaptlypost.js inbox:comments:hide --id <id>` / `inbox:comments:unhide --id <id>` | Hide a comment on the platform, or show it again. Confirm a hide first |
 | `./scripts/adaptlypost.js inbox:comments:like --id <id>` / `inbox:comments:unlike --id <id>` | Like a comment, or take the like back. Facebook, Bluesky, Mastodon and LinkedIn only |
@@ -894,7 +894,7 @@ POST   /api/v1/webhooks/<id>/test
 GET    /api/v1/inbox/summary
 POST   /api/v1/inbox/refresh
 GET    /api/v1/inbox/comments?accountIds=...&platforms=INSTAGRAM&statuses=UNREAD&since=...&search=...&limit=25&cursor=...&postId=...&platformPostId=...
-GET    /api/v1/inbox/comments/<id>
+GET    /api/v1/inbox/comments/<id>?includePostVideo=true
 POST   /api/v1/inbox/comments/<id>/reply        Body: { "text": "..." }
 POST   /api/v1/inbox/comments/<id>/hide
 POST   /api/v1/inbox/comments/<id>/unhide
@@ -923,7 +923,7 @@ Every list query parameter is optional: `accountIds` (ids from Social Accounts, 
 
 Shapes (dates ISO 8601 UTC):
 
-- **Comment**: `id`, `accountId`, `platform`, `accountName`, `postId` (null when the post was not published through AdaptlyPost), `platformPostId`, `postText`, `postPermalink`, `platformCommentId`, `parentPlatformCommentId` (null for a top-level comment), `isReply`, `author { id, name, username, avatarUrl }`, `text`, `permalink`, `likeCount`, `createdAt`, `status`, `isHidden`, `isOwn`, `replied` (the account has a reply under it, sent from AdaptlyPost or the platform app), `repliedAt`, `likedByAccount`, `capabilities { canReply, canHide, canDelete, canLike }`. `GET /inbox/comments/<id>` returns `{ comment, parent, replies }`.
+- **Comment**: `id`, `accountId`, `platform`, `accountName`, `postId` (null when the post was not published through AdaptlyPost), `platformPostId`, `postText`, `postPermalink`, `postPublishedAt` (when the commented post was published), `platformCommentId`, `parentPlatformCommentId` (null for a top-level comment), `isReply`, `author { id, name, username, avatarUrl }`, `text`, `permalink`, `likeCount`, `createdAt`, `status`, `isHidden`, `isOwn`, `replied` (the account has a reply under it, sent from AdaptlyPost or the platform app), `repliedAt`, `likedByAccount`, `capabilities { canReply, canHide, canDelete, canLike }`. `GET /inbox/comments/<id>` returns `{ comment, parent, replies }`. With `includePostVideo=true`, `comment` also has `postVideoUrl`: an expiring URL, or null when the post is not a single video or Meta returns no URL. All comments on a post share the video, so ask once per `platformPostId`.
 - **Mention**: `id`, `accountId`, `platform`, `accountName`, `platformMentionId`, `author`, `text`, `permalink`, `thumbnailUrl`, `createdAt`, `status`, `replied`, `repliedAt`, `capabilities { canReply }`, `replies [{ id, text, permalink, createdAt }]`.
 - **Conversation**: `id`, `accountId`, `platform`, `accountName`, `participant { id, name, username, avatarUrl }`, `lastMessageText`, `lastMessageAt`, `lastMessageIsOwn`, `status`, `repliedAt`, `replyWindowEndsAt` (Facebook and Instagram 24-hour window, else null), `maxMessageLength`, `capabilities { canReply }`. `GET /inbox/conversations/<id>` returns `{ conversation, messages }`, each message `{ id, isOwn, text, hasAttachments, createdAt }`; sending returns `{ conversation, message }`.
 - **Review**: `id`, `accountId`, `platform` (`GOOGLE_BUSINESS`), `accountName`, `platformReviewId`, `reviewer { name, avatarUrl, isAnonymous }`, `rating` (1 to 5), `text`, `reply { text, updatedAt }` or null, `createdAt`, `updatedAt`, `status`, `repliedAt`, `maxReplyLength`, `capabilities { canReply }`.
@@ -1064,7 +1064,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 | `get_inbox_summary` | Unread inbox counts, and per account which channels work, need a reconnect or are unsupported |
 | `refresh_inbox` | Sync the inbox now |
 | `list_inbox_comments` | Comments on the account's posts, with filters and a cursor |
-| `get_inbox_comment` | One comment with its parent and replies |
+| `get_inbox_comment` | One comment with its parent and replies. `includePostVideo` adds the video file of the commented Instagram or Facebook post |
 | `reply_to_inbox_comment` | Post a public reply to a comment. Confirm the text first |
 | `hide_inbox_comment` | Hide a comment on the platform |
 | `unhide_inbox_comment` | Show a hidden comment again |

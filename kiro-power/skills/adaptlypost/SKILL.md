@@ -12,7 +12,7 @@ description: >
   invite or remove a teammate. Trigger it for short asks too: "post this", "schedule it for Tuesday 9am",
   "reply to that review", "invite sam".
 metadata:
-  last-updated: "2026-12-14"
+  last-updated: "2026-12-16"
 ---
 
 # AdaptlyPost

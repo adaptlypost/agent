@@ -1339,7 +1339,8 @@ const COMMANDS = {
 
   "inbox:comment": async (args) => {
     const id = requireId(args, "inbox:comment");
-    output(await request("GET", inboxPath("comments", id)));
+    const query = parseArgs(args)["post-video"] === undefined ? "" : "?includePostVideo=true";
+    output(await request("GET", inboxPath("comments", id, query)));
   },
 
   "inbox:comments:reply": async (args) => {

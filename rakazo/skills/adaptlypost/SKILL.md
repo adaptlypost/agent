@@ -2,7 +2,7 @@
 name: adaptlypost
 description: Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-16"
+  last-updated: "2026-12-17"
 ---
 
 # AdaptlyPost
@@ -90,6 +90,7 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 | 403 `workspace_access_denied` | Wrong `workspaceId` | Pick one from `list_workspaces` |
 | 403 `inbox_reconnect_required` | The account lacks the platform permission for that inbox channel or action, or its token expired | Tell the user to reconnect the account in AdaptlyPost. Do not retry |
 | 429 | Too many calls in a short time | Wait the number of seconds the error gives (`Retry-After`) before the next call. Do not loop |
+| `awaitingApproval: true` from `create_post` or `publish_draft` | The workspace requires approval. The post was saved as a draft for an Admin or Editor to approve in AdaptlyPost; nothing was scheduled or published. A Contributor can submit posts this way | Tell the user it waits for approval. Do not retry or call `publish_draft` again. Approval happens in the app or on a client review link, not through a tool |
 
 ## The core loop
 
@@ -118,7 +119,8 @@ Every call acts as the signed-in member, with the role they hold in that workspa
    the draft has a planned date; sending it with `scheduledAt` or `queueId` fails with 400. `queueId` puts
    the draft in a posting queue instead (see Posting queues below). Tell the user which one will
    happen before you call it. Content published now reaches the networks within moments and cannot be
-   recalled.
+   recalled. In a workspace that requires approval, `create_post` and `publish_draft` return
+   `awaitingApproval: true` instead and nothing goes out until an Admin or Editor approves it.
 5. **Verify.** Publishing is asynchronous. Call `list_post_results` and report each network separately
    until no row is PENDING or PUBLISHING. One network can fail while the others succeed. A TikTok row with
    `tiktokDraftFallback: true` went to the TikTok inbox as a draft because of TikTok's daily cap; tell the
@@ -404,7 +406,9 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   `update_published_post` for the text of its live copies, one platform entry at a time. Omitted fields
   keep their values. Sending `platforms` replaces every target, so resend every connection array and
   config you want to keep. `mediaUrls` and `mediaAltTexts` only take effect together with `platforms`;
-  `platformMedia` and `labelIds` take effect without it.
+  `platformMedia` and `labelIds` take effect without it. In a workspace that requires approval, changing the content
+  of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new
+  version is approved.
 - **Labels** organise posts inside AdaptlyPost, for example one label per brand or client, and never reach
   a network. Call `list_labels` and pass the ids of the labels the user named as `labelIds` (up to 10) on
   `create_post`, `validate_post` or `update_post`. On `update_post` the list replaces every label, `[]`
@@ -436,7 +440,9 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   posts afterwards with `update_post`.
   Run `validate_bulk_posts` with the same input first and fix every item it flags. It has no draft mode,
   so show the whole batch as a table (time, network, text, media) and get one explicit "yes" first. Read
-  every result row; one bad item fails alone.
+  every result row; one bad item fails alone. In a workspace that requires approval every item is saved as a draft
+  for an Admin or Editor to approve: its row shows `success: true` and `isScheduled: false` with no `awaitingApproval`
+  flag. Tell the user the batch waits for approval; do not retry.
 - **Posting queues** are sets of weekly posting times the user sets up in the app. When the user says to
   add a post to their queue or the next free slot, call `list_posting_queues`, match the queue by name and
   pass its `id` as `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts`, with no
@@ -531,6 +537,10 @@ giving text. For a caption the user already wrote, just use their text.
 - **Captions.** `generate_caption` writes one from a `prompt`; `refine_caption` rewrites `originalText`
   from an instruction ("shorter", "add a question"). Pass `platform` to keep it within that network's
   length. Both return `{ caption }` and save nothing. Show it, then put it in a draft as usual.
+  When the workspace has a brand kit (set up in the AdaptlyPost app), both write with it: the brand's name,
+  audience and voice, none of its words to avoid, up to 3 of its hashtags where the network uses them, and
+  its website only when the prompt asks for a link. Send `useBrandKit: false` when the user wants a caption
+  without it, for example for another brand.
 - **Credits.** Each caption costs 2 of the member's AI credits. A member who connected their own AI provider key in the app pays no
   credits. With no credits left a caption call fails with the reason in the error: tell the user to top up or upgrade, or, for a team member, to ask the organization owner or an
   admin for a larger AI credit allowance. Do not retry.

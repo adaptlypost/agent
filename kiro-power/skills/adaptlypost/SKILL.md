@@ -12,7 +12,7 @@ description: >
   invite or remove a teammate. Trigger it for short asks too: "post this", "schedule it for Tuesday 9am",
   "reply to that review", "invite sam".
 metadata:
-  last-updated: "2026-12-16"
+  last-updated: "2026-12-17"
 ---
 
 # AdaptlyPost
@@ -97,6 +97,7 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 | 403 `workspace_access_denied` | Wrong `workspaceId` | Pick one from `list_workspaces` |
 | 403 `inbox_reconnect_required` | The account lacks the platform permission for that inbox channel or action, or its token expired | Tell the user to reconnect the account in AdaptlyPost. Do not retry |
 | 429 | Too many calls in a short time | Wait the number of seconds the error gives (`Retry-After`) before the next call. Do not loop |
+| `awaitingApproval: true` from `create_post` or `publish_draft` | The workspace requires approval. The post was saved as a draft for an Admin or Editor to approve in AdaptlyPost; nothing was scheduled or published. A Contributor can submit posts this way | Tell the user it waits for approval. Do not retry or call `publish_draft` again. Approval happens in the app or on a client review link, not through a tool |
 
 ## The core loop
 
@@ -122,7 +123,8 @@ Every call acts as the signed-in member, with the role they hold in that workspa
    (undated, or its planned date already past) publishes now. `publishNow: true` publishes now even when
    the draft has a planned date; sending it with `scheduledAt` fails with 400. Tell the user which one will
    happen before you call it. Content published now reaches the networks within moments and cannot be
-   recalled.
+   recalled. In a workspace that requires approval, `create_post` and `publish_draft` return
+   `awaitingApproval: true` instead and nothing goes out until an Admin or Editor approves it.
 5. **Verify.** Publishing is asynchronous. Call `list_post_results` and report each network separately
    until no row is PENDING or PUBLISHING. One network can fail while the others succeed. A TikTok row with
    `tiktokDraftFallback: true` went to the TikTok inbox as a draft because of TikTok's daily cap; tell the
@@ -368,7 +370,9 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   account, and every other field and platform stays as stored. Sending `platforms` replaces every target,
   so use it only to add or remove accounts, and resend every connection array and config you want to
   keep. `mediaUrls` and `mediaAltTexts` only take effect together with `platforms`;
-  `platformMedia` and `labelIds` take effect without it.
+  `platformMedia` and `labelIds` take effect without it. In a workspace that requires approval, changing the content
+  of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new
+  version is approved.
 - **Labels** organise posts inside AdaptlyPost, for example one label per brand or client, and never reach
   a network. Call `list_labels` and pass the ids of the labels the user named as `labelIds` (up to 10) on
   `create_post`, `validate_post` or `update_post`. On `update_post` the list replaces every label, `[]`
@@ -397,7 +401,9 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   `platformAspectRatios`.
   Run `validate_bulk_posts` with the same input first and fix every item it flags. It has no draft mode,
   so show the whole batch as a table (time, network, text, media) and get one explicit "yes" first. Read
-  every result row; one bad item fails alone.
+  every result row; one bad item fails alone. In a workspace that requires approval every item is saved as a draft
+  for an Admin or Editor to approve: its row shows `success: true` and `isScheduled: false` with no `awaitingApproval`
+  flag. Tell the user the batch waits for approval; do not retry.
 - **Find posts** with `list_posts` (filter by `statuses`, `platforms`, `labelIds`, `startDate`, `endDate`; page with
   `offset` while `hasMore` is true). Use `get_post` for one full record.
 
@@ -472,11 +478,17 @@ giving text. For a caption the user already wrote, just use their text.
 - **Captions.** `generate_caption` writes one from a `prompt`; `refine_caption` rewrites `originalText`
   from an instruction ("shorter", "add a question"). Pass `platform` to keep it within that network's
   length. Both return `{ caption }` and save nothing. Show it, then put it in a draft as usual.
+  When the workspace has a brand kit (set up in the AdaptlyPost app), both write with it: the brand's name,
+  audience and voice, none of its words to avoid, up to 3 of its hashtags where the network uses them, and
+  its website only when the prompt asks for a link. Send `useBrandKit: false` when the user wants a caption
+  without it, for example for another brand.
 - **Images.** `generate_image` does not return the image. It returns a `jobId` right away. Call
   `get_image_job` every few seconds until `status` is `completed` or `failed`, usually 10 to 40 seconds,
   and stop after a couple of minutes. A completed job's `imageUrl` is public and goes straight into
   `mediaUrls`; no `upload_media` needed. Pick `aspectRatio` for the target network (9:16 for stories and
   reels, 4:5 for the Instagram feed). Reuse `sessionId` to keep related images together.
+  With a brand kit, images take its colours as accents and its image guidelines; send `useBrandStyle: false`
+  to leave the kit out.
 - **Studio images.** When the user wants to post images they already made in the AdaptlyPost image
   studio, call `list_studio_images`. Show the sessions and their images, let the user pick, then pass the
   chosen `imageUrl` values in `mediaUrls`: one image per post for single posts, several URLs in one post

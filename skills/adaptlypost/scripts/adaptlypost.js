@@ -157,6 +157,14 @@ function summarizeReport(report) {
   );
 }
 
+function noteAwaitingApproval(data) {
+  if (data && data.awaitingApproval) {
+    info(
+      "Waiting for an Admin or Editor to approve it in AdaptlyPost: nothing was scheduled or published. Do not retry or publish it again",
+    );
+  }
+}
+
 // ── Output ──────────────────────────────────────────────────────────────────
 
 function output(data) {
@@ -1046,6 +1054,7 @@ const COMMANDS = {
       return;
     }
     const data = await request("POST", "/api/v1/social-posts", body);
+    noteAwaitingApproval(data);
     output(data);
   },
 
@@ -1161,6 +1170,7 @@ const COMMANDS = {
       `/api/v1/social-posts/${parsed.id}/publish`,
       body,
     );
+    noteAwaitingApproval(data);
     output(data);
   },
 

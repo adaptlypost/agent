@@ -1,0 +1,79 @@
+kiro-power/plugin.json
+  s_609d18f27504f7::t_9c65f300067078 4
+kiro-power/skills/adaptlypost/SKILL.md
+  s_a015e844939747::t_7dad715f755f52 42,147-148,363-364
+skills/adaptlypost/scripts/adaptlypost.js
+  s_a015e844939747::t_14d237d367aba7 1180-1207
+package.json
+  s_609d18f27504f7::t_6a414cad16d046 3
+rakazo/skills/adaptlypost/SKILL.md
+  s_a015e844939747::t_0914f69a81c32b 34,143-144,395-396
+mcp-server/src/index.ts
+  s_a015e844939747::t_e94b5916093504 1419,2743,2950,2956,2975-3017
+  s_60071b492e8d85::t_56ca134476ddd0 2580
+  s_a015e844939747::t_1eb7e251602203 2588
+mcp-server/src/api-schemas.ts
+  s_a015e844939747::t_2b0d46b7a8b520 94-95,100,164,168
+README.md
+  s_a015e844939747::t_9d92b15d55d3e2 196,242
+  s_cf8a6821410bc5::t_12e78bb237b9f7 486
+  s_a015e844939747::t_3611151e04fc7f 3,175,363,404,484-485
+rakazo/plugin.json
+  s_609d18f27504f7::t_0a436be456e016 4
+mcp-server/declared-tools.txt
+  s_a015e844939747::t_96b003117ceb6a 40
+mcp-server/package.json
+  s_609d18f27504f7::t_35ea0118c2abc1 3
+lhm.plugin.json
+  s_a015e844939747::t_51f432ab4199ab 4021,5437,5465-5518
+  s_609d18f27504f7::t_dd19dbbc690ff6 4
+  s_60071b492e8d85::t_5ff929f1c95e3d 3773
+gemini-extension.json
+  s_609d18f27504f7::t_d0a8a84da61628 3
+skills/adaptlypost/SKILL.md
+  s_a015e844939747::t_96697596a35fe2 130,546,599-611,1002,1044,1148
+GEMINI.md
+  s_a015e844939747::t_205f73e1478634 22,40-42
+mcp-server/README.md
+  s_a015e844939747::t_2479733cf42af3 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b437a536d8f0668c664d6617d7c603a2eb7529f",
+  "prompts": {},
+  "sessions": {
+    "s_60071b492e8d85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cb51ef7-6738-4f44-a165-e01228d829dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_609d18f27504f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4a59d7a-e77e-486e-8654-245d576ee42f",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_a015e844939747": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05ab695e-03ec-4663-90e1-7d7b31857c64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_cf8a6821410bc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "787e2ac0-09e4-4c93-8562-96a577f236f3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

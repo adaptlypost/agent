@@ -39,6 +39,7 @@ that **Check for updates** in Kiro's Powers panel refreshes it.
 | Check before posting | `validate_post`, `validate_bulk_posts` |
 | Write | `create_post`, `update_post`, `bulk_schedule_posts` |
 | Go live | `publish_draft`, `retry_failed_platforms` |
+| Edit a live post | `update_published_post` |
 | Take back | `unschedule_post`, `delete_post` |
 | Check | `get_post`, `list_posts`, `list_post_results` |
 | Recurring posts | `create_post` with `recurrence`, then `list_recurring_posts`, `get_recurring_post`, `pause_recurring_post`, `resume_recurring_post`, `delete_recurring_post` |
@@ -143,7 +144,8 @@ If the user already approved a new post word for word, you can call `create_post
 - **A file you cannot send yourself** (pasted in the chat, on the user's device, or blocked by a sandbox
   proxy) goes through `open_upload_widget`, never a public repo, gist or file-sharing link. See
   [references/media.md](references/media.md).
-- **Confirm deletes and retries** for each post id. A retry republishes immediately.
+- **Confirm deletes, retries and edits of live posts** for each post id. A retry republishes immediately, and
+  `update_published_post` changes what people already see: show the current text and the new text first.
 - **Confirm inbox hides and deletes.** Replies and messages go out without asking first. Confirm hiding or
   deleting a comment and deleting a review reply. See [references/inbox.md](references/inbox.md).
 - **Confirm recurring posts like any other.** Show the frequency, the first date and when it ends. A
@@ -358,7 +360,8 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
 ## Changing the plan
 
 - **Edit** a DRAFT or SCHEDULED post with `update_post`. A post that failed on every platform can be edited
-  too and becomes a draft again, ready for `publish_draft`; a post that published anywhere cannot be edited. Omitted fields
+  too and becomes a draft again, ready for `publish_draft`. `update_post` cannot edit a post that published anywhere; use
+  `update_published_post` for the text of its live copies, one platform entry at a time. Omitted fields
   keep their values. To change one platform's settings, send only that config (for example
   `pinterestConfigs` with the new `boardId`) without `platforms`: only the fields you send change on that
   account, and every other field and platform stays as stored. Sending `platforms` replaces every target,

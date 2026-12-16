@@ -19,6 +19,7 @@ configured by hand, and no API token is stored in this extension.
 - "post this to r/SideProject with the title 'We shipped dark mode'"
 - "post this video to our Snapchat Spotlight"
 - "add this post to my Weekday mornings queue"
+- "fix the typo in this morning's LinkedIn post"
 
 ## Notes
 
@@ -36,6 +37,9 @@ configured by hand, and no API token is stored in this extension.
   and deletes with the user. A 403 with
   `code: inbox_reconnect_required` means the account must be reconnected in AdaptlyPost;
   do not retry it.
+- Editing a live post with `update_published_post` changes what people already see. Show the
+  account, the platform, the current text and the new text, and call it only after the user
+  confirms, the same as for a delete.
 - Moving an account to another workspace: run `preview_account_move`, name the account and
   the target workspace, and call `move_account` only after the user confirms.
 - Read the tool descriptions for the filters each one accepts rather than guessing

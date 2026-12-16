@@ -37,6 +37,7 @@ unschedule_post
 list_posting_queues
 publish_draft
 list_post_results
+update_published_post
 mark_manual_post_posted
 retry_failed_platforms
 bulk_schedule_posts

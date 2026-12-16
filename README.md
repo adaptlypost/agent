@@ -1,6 +1,6 @@
 # AdaptlyPost agent
 
-Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, all 16 platforms AdaptlyPost supports, and read how those posts performed. 98 MCP tools cover posting, scheduling, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
+Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, all 16 platforms AdaptlyPost supports, and read how those posts performed. 99 MCP tools cover posting, scheduling, editing live posts, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
 
 ## Connect in 30 seconds
 
@@ -172,6 +172,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 - "Post this video to YouTube, Instagram and TikTok, and use the 60-second cut for TikTok."
 - "Check this post for problems on every platform before you schedule it."
 - "Which platforms failed on yesterday's post? Retry only those."
+- "Fix the typo in this morning's LinkedIn post: it should say Tuesday, not Thursday."
 - "Repeat our weekly tips post every Monday at 10am."
 - "Label this post Acme, then show me every scheduled post with the Acme label."
 - "Post this to r/SideProject on Reddit with the title 'We shipped dark mode' and the Showcase flair."
@@ -192,7 +193,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 ## Tools
 
-98 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
+99 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
 
 ### Workspaces and accounts
 
@@ -238,6 +239,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | `list_posting_queues` | List the workspace's posting queues with their weekly times and next free slots; pass an `id` as `queueId` | No |
 | `publish_draft` | Publish a draft post immediately or schedule it. Without a date, a draft with a future planned date is scheduled for it and any other draft publishes now; `publishNow: true` publishes now regardless, and `queueId` puts it in a posting queue | Yes |
 | `list_post_results` | Check per-platform posting results, success or failure with error details | No |
+| `update_published_post` | Change the text of a live post on the platform: caption or message, plus title and tags on YouTube and title on Pinterest. Works on YouTube, Facebook (text and link posts), LinkedIn, Google Business, Mastodon, Telegram and Pinterest | Yes |
 | `mark_manual_post_posted` | Mark an entry you posted by hand (a manual channel or a post-it-myself account) as published, with its link | Yes |
 | `retry_failed_platforms` | Retry publishing on platforms that failed | Yes |
 | `bulk_schedule_posts` | Schedule up to 100 posts at once, at set times or into a posting queue | Yes |
@@ -358,6 +360,7 @@ The inbox holds comments on the account's posts (Facebook, Instagram, Threads, Y
 - Read-only tools carry `readOnlyHint`, so clients that ask before a write (Claude, ChatGPT, Hermes) ask before creating, scheduling, publishing or deleting anything.
 - `generate_caption`, `refine_caption` and `generate_image` spend AdaptlyPost AI credits on every call: 2 credits per caption, 2 or 4 per image.
 - Creating and deleting workspaces, removing members and managing invitations need Admin, and creating or deleting a workspace or removing someone from the organization also needs an organization owner or admin. The agent confirms before it deletes a workspace, removes a member or revokes an invitation, and shows what will go.
+- Editing a live post needs Admin or Editor and changes what people already see. The agent shows the account, the current text and the new text, and edits only after you confirm.
 - Moving an account to another workspace needs Admin and an organization owner or admin. The agent previews the move with `preview_account_move`, names the account and the target workspace, and moves it only after you confirm.
 - Every role can read the inbox. Replying, messaging, hiding, liking, deleting and marking inbox items need Admin or Editor. Replies and messages reach real people, so the agent shows the text and what it answers before it sends.
 - Without an API-capable plan every call answers 403 with `code: subscription_required`. A 429 carries `Retry-After`.
@@ -398,6 +401,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 - Post a photo or video to a Snapchat Public Story that stays up from one day to a week, or a video to Spotlight
 - Plan posts the user publishes by hand, on a manual channel such as Substack or on a connected account, and mark them posted with their link
 - See per-platform results with error details, and retry only the platforms that failed
+- Change the text of a live post on YouTube, Facebook, LinkedIn, Google Business, Mastodon, Telegram or Pinterest, after the user confirms the new text
 - Save drafts and publish them later
 - Create workspace labels and put them on posts, for example one per brand, relabel any post, published ones included, and list posts by label
 - Repeat a post daily, weekly, monthly or yearly, then pause, resume or stop the series
@@ -476,6 +480,9 @@ Yes. Add a manual channel in the AdaptlyPost app and it shows up in `list_accoun
 
 **Can it use my posting queues?**
 Yes. `list_posting_queues` lists the queues you set up in the app with their next free times. Pass a queue's `id` as `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts` and the post takes the queue's next free slot, or the first one with `queuePosition: FIRST`. Queues are created and edited in the app.
+
+**Can it change a post that's already published?**
+Yes, the text. `update_published_post` changes the caption or message of a live post on YouTube, Facebook (text and link posts), LinkedIn, Google Business Profile, Mastodon, Telegram and Pinterest, plus the title on YouTube and Pinterest and the tags on YouTube. Media never changes, and the post keeps its link, analytics and comments. Instagram, X, Threads, TikTok, Bluesky, Reddit, Tumblr, WordPress and Snapchat don't allow it. `editableFields` on each platform entry of `get_post` and `list_post_results` says what can change. The agent shows you the new text and edits only after you confirm.
 
 **What's the difference between this repo and adaptlypost/claude-plugin or adaptlypost/hermes-plugin?**
 Those are the Claude Code and Hermes Agent plugins: OAuth only, each with a skill that drives these MCP tools. This repo has the server's source, the API-key skill for `npx skills add` and the Gemini extension.

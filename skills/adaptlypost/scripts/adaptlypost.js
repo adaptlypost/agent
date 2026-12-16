@@ -1177,6 +1177,34 @@ const COMMANDS = {
     output(data);
   },
 
+  "posts:edit-live": async (args) => {
+    const parsed = parseArgs(args);
+    const fields = ["text", "title", "tags"].filter((field) => parsed[field] !== undefined);
+    if (
+      !parsed.id ||
+      !parsed["platform-id"] ||
+      fields.length === 0 ||
+      [parsed.id, parsed["platform-id"], ...fields.map((field) => parsed[field])].includes(true)
+    ) {
+      error(
+        "Usage: ./scripts/adaptlypost.js posts:edit-live --id <post_id> --platform-id <platformId> [--text ...] [--title ...] [--tags a,b]",
+      );
+      process.exit(1);
+    }
+    const data = await request(
+      "PATCH",
+      `/api/v1/social-posts/${encodeURIComponent(parsed.id)}/platforms/${encodeURIComponent(parsed["platform-id"])}`,
+      {
+        ...(parsed.text !== undefined && { text: parsed.text }),
+        ...(parsed.title !== undefined && { title: parsed.title }),
+        ...(parsed.tags !== undefined && {
+          tags: parsed.tags.split(",").map((tag) => tag.trim()),
+        }),
+      },
+    );
+    output(data);
+  },
+
   "posts:retry": async (args) => {
     const parsed = parseArgs(args);
     if (!parsed.id) {

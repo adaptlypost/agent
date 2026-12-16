@@ -1,0 +1,39 @@
+README.md
+  s_609d18f27504f7::t_afc9e8c47d59a1 178,228,397,469
+gemini-extension.json
+  s_609d18f27504f7::t_d0a8a84da61628 3
+kiro-power/plugin.json
+  s_609d18f27504f7::t_9c65f300067078 4
+lhm.plugin.json
+  s_609d18f27504f7::t_dd19dbbc690ff6 4,68,168,1093,1625,2275-2282,2286,2314,2965,3615-3622,3626,3654,4481,5131-5138,5142,5170,5548,6544-6551,6555,6583,6745,7395-7402,7406,7434,8517-8524,8528,8556,8718,9368-9375,9379,9407
+mcp-server/package.json
+  s_609d18f27504f7::t_35ea0118c2abc1 3
+mcp-server/src/index.ts
+  s_609d18f27504f7::t_4655bb2b72b089 591-596,602,742,819,1118,1577,1667,2523,3058
+package.json
+  s_609d18f27504f7::t_6a414cad16d046 3
+rakazo/plugin.json
+  s_609d18f27504f7::t_0a436be456e016 4
+rakazo/skills/adaptlypost/SKILL.md
+  s_609d18f27504f7::t_b9d81223218dd3 25,199-206,208-210
+skills/adaptlypost/SKILL.md
+  s_609d18f27504f7::t_b9eaf97af64a6a 105,198,291,428,675,1112,1160-1161
+skills/adaptlypost/scripts/adaptlypost.js
+  s_609d18f27504f7::t_8dd0587f871d5f 523-524,526,532-536,538
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2a19a0ac981aca75006f646a28f58bf5260741d",
+  "prompts": {},
+  "sessions": {
+    "s_609d18f27504f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4a59d7a-e77e-486e-8654-245d576ee42f",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

@@ -520,14 +520,22 @@ function buildTumblrConfig(args, parsed) {
   });
 }
 
+const REDDIT_TARGETS = ["SUBREDDIT", "PROFILE"];
+
 function buildRedditConfig(parsed) {
-  for (const flag of ["reddit-subreddit", "reddit-title", "reddit-flair", "reddit-link"]) {
+  for (const flag of ["reddit-target", "reddit-subreddit", "reddit-title", "reddit-flair", "reddit-link"]) {
     if (parsed[flag] === true) {
       error(`--${flag} needs a value`);
       process.exit(1);
     }
   }
+  const target = parsed["reddit-target"] && String(parsed["reddit-target"]).toUpperCase();
+  if (target !== undefined && !REDDIT_TARGETS.includes(target)) {
+    error(`--reddit-target takes ${REDDIT_TARGETS.join(", ")}, got: ${parsed["reddit-target"]}`);
+    process.exit(1);
+  }
   return withoutEmpty({
+    target,
     subreddit: parsed["reddit-subreddit"] && String(parsed["reddit-subreddit"]).replace(/^\/?r\//i, ""),
     title: parsed["reddit-title"] && String(parsed["reddit-title"]),
     flairId: parsed["reddit-flair"] && String(parsed["reddit-flair"]),

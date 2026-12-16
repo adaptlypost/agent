@@ -22,7 +22,7 @@ reinstalling the plugin from GitHub in Rakazo's Integrations refreshes it.
 | Manage accounts | `check_account` (Facebook pages), `remove_account`, `preview_account_move`, `move_account`, `create_connect_link`, `revoke_connect_link` |
 | Reel music | `search_instagram_audio` |
 | Pinterest boards | `list_pinterest_boards`, or `boardName` when the user named the board |
-| Reddit subreddits | `list_reddit_subreddits` |
+| Reddit subreddits (not needed for a post on the user's own profile) | `list_reddit_subreddits` |
 | YouTube playlists | `list_youtube_playlists` |
 | WordPress categories | `list_wordpress_categories` |
 | Labels | `list_labels`, `create_label`, `set_post_labels` |
@@ -196,13 +196,18 @@ If the user already approved a new post word for word, you can call `create_post
   playlist belongs to one channel, so list the playlists of each channel you post to. A 400 from
   `list_youtube_playlists` usually means the user has to reconnect the YouTube account in the app.
 - **Reddit** accounts go in `redditConnectionIds`, and each one needs a `redditConfigs` entry
-  `{ connectionId, subreddit, title, flairId?, link?, nsfw? }`. Call `list_reddit_subreddits` with the Reddit
-  account's id, ask the user which subreddit to post in unless they named one, and pass its `name` (no
-  `r/`) with a `title` of up to 300 characters; the post text becomes the body. When the subreddit has
-  `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`, or Reddit refuses the post. Pick
+  `{ connectionId, target?, subreddit?, title, flairId?, link?, nsfw? }`. When the user wants the post on
+  their own profile, send `target: "PROFILE"` with a `title` and no `subreddit` or `flairId`; it goes to
+  `u/<username>` of that account. Never send `u_<username>` as a `subreddit`. Whether a profile takes images
+  or video depends on that profile. Any other post goes to a subreddit: call `list_reddit_subreddits` with
+  the Reddit account's id, ask the user which subreddit to post in unless they named one, and pass its
+  `name` (no `r/`) with a `title` of up to 300 characters; the post text becomes the body. `target` left out
+  means `SUBREDDIT` on a new post; in `update_post` without `platforms` it keeps the stored target. When the
+  subreddit has `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`, or Reddit refuses the post. Pick
   a subreddit whose `allowImages`, `allowVideos` or `allowGalleries` fits the media. A post that is not a
-  draft without a subreddit or title fails with 400 `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`,
-  and a `link` to a private address with 400 `REDDIT_LINK_NOT_PUBLIC`; fix the config and send it again.
+  draft fails with 400 `REDDIT_TITLE_REQUIRED` when it has no title, and with 400 `REDDIT_SUBREDDIT_REQUIRED`
+  when it has no subreddit and `target` is not `PROFILE`. A `link` to a private address fails with 400
+  `REDDIT_LINK_NOT_PUBLIC`. Fix the config and send it again.
   Text up to 30,000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or
   WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics.
 - **Snapchat** accounts go in `snapchatConnectionIds`, and a post can go to several of them. Each post is

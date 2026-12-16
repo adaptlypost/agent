@@ -175,6 +175,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 - "Repeat our weekly tips post every Monday at 10am."
 - "Label this post Acme, then show me every scheduled post with the Acme label."
 - "Post this to r/SideProject on Reddit with the title 'We shipped dark mode' and the Showcase flair."
+- "Post this on my own Reddit profile with the title 'We shipped dark mode'."
 - "Post this video to Snapchat Spotlight, and put the launch photo on our Snapchat story for a week."
 - "Add these three posts to my Weekday mornings queue, and put the launch post first."
 - "Plan this for our Substack on Friday; I'll post it myself. Here's the link now that it's live, mark it done."
@@ -224,7 +225,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
-| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits, titles and flairs, Snapchat stories and Spotlights, the YouTube audio language, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
+| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits or the account's own profile, titles and flairs, Snapchat stories and Spotlights, the YouTube audio language, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
 | `validate_post` | Dry-run `create_post` with the same input: every problem, per account, without creating anything | No |
 | `get_post` | Get full details of a single post by ID | No |
 | `list_posts` | List posts with filters by status, platform, label, date range | No |
@@ -393,7 +394,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 - Post to any of the 16 platforms in one call, with per-platform captions, first comments, threads of replies with images, thumbnails, image shapes and media
 - Check a post before creating it, and get every problem back at once
 - Schedule for any future time, put posts in a posting queue's next free slot, or bulk schedule up to 100 posts
-- Post to a subreddit with a title and flair, after listing the subreddits the Reddit account can post in
+- Post to a subreddit with a title and flair, after listing the subreddits the Reddit account can post in, or to the account's own Reddit profile
 - Post a photo or video to a Snapchat Public Story that stays up from one day to a week, or a video to Spotlight
 - Plan posts the user publishes by hand, on a manual channel such as Substack or on a connected account, and mark them posted with their link
 - See per-platform results with error details, and retry only the platforms that failed
@@ -465,7 +466,7 @@ Yes. `create_label` makes a label with a name and a color (you can also create t
 Give that platform its own media with `platformMedia`, such as a shorter cut for TikTok or four of the images for X. The other platforms keep the post's media. AdaptlyPost checks each override against its own platform's limits only.
 
 **How do I post to Reddit?**
-Connect the Reddit account in AdaptlyPost, then ask for the post. `list_reddit_subreddits` lists the subreddits the account can post in, the media each one allows and its flairs. Every Reddit post needs a subreddit and a title, and a subreddit that requires a flair needs one. Reddit has no first comments, threads or analytics.
+Connect the Reddit account in AdaptlyPost, then ask for the post. `list_reddit_subreddits` lists the subreddits the account can post in, the media each one allows and its flairs. Every Reddit post needs a title and either a subreddit or your own profile: ask for "my Reddit profile" and the agent sends `target: "PROFILE"`. A subreddit that requires a flair needs one. Whether a profile takes images or video depends on that profile. Reddit has no first comments, threads or analytics.
 
 **How do I post to Snapchat?**
 Connect the Snapchat account in AdaptlyPost. AdaptlyPost connects it through bundle.social, so Snapchat asks you to approve bundle.social when you sign in. Posts go to your Snapchat Public Profile, the only kind AdaptlyPost can post to. A post is one photo (JPEG or PNG) or one video (MP4, 5 seconds to 5 minutes). It goes up as a Public Story for one day unless you ask for two days, three days or a week, and a story carries no text. A video can go to Spotlight instead, with the post text, up to 160 characters, as its description; Snapchat reviews a Spotlight before it goes live. Snapchat has no first comments, threads or analytics.

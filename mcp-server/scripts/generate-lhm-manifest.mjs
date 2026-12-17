@@ -13,7 +13,7 @@ const { createMcpServer } = await import('../src/index.ts');
 const { withPortableToolSchemas } = await import('../src/portable-tool-schemas.ts');
 
 const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-const server = createMcpServer('http');
+const server = createMcpServer();
 await server.connect(withPortableToolSchemas(serverTransport));
 const client = new Client({ name: 'lhm-manifest', version: '1.0.0' });
 await client.connect(clientTransport);

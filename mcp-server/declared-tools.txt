@@ -5,6 +5,8 @@ search_instagram_audio
 list_pinterest_boards
 list_reddit_subreddits
 list_youtube_playlists
+resolve_linkedin_organization
+search_linkedin_followers
 list_wordpress_categories
 check_account
 remove_account

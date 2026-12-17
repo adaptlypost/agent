@@ -14,8 +14,7 @@ if (added.length || removed.length) {
   console.error('The tools this server exposes no longer match declared-tools.txt.');
   if (added.length) console.error(`  added:   ${added.join(', ')}`);
   if (removed.length) console.error(`  removed: ${removed.join(', ')}`);
-  console.error('\nAdd or remove the names in declared-tools.txt, or register the tool on the');
-  console.error('stdio transport only.');
+  console.error('\nAdd or remove the names in declared-tools.txt.');
   process.exit(1);
 }
 

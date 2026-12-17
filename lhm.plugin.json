@@ -1,7 +1,7 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.40.0",
+  "version": "1.41.0",
   "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
@@ -65,7 +65,7 @@
     {
       "name": "list_accounts",
       "title": "List Connected Accounts",
-      "description": "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all sixteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in (it can also post to its own profile with redditConfigs[].target PROFILE); for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
+      "description": "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all sixteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), supportsLinkedInFollowerSearch for LinkedIn (true for a company page, whose followers search_linkedin_followers searches), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in (it can also post to its own profile with redditConfigs[].target PROFILE); for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -211,6 +211,77 @@
         },
         "required": [
           "accountId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "resolve_linkedin_organization",
+      "title": "Look Up LinkedIn Company Page",
+      "description": "Look up a LinkedIn company page so a LinkedIn post can mention (tag) it. Takes the page URL (https://www.linkedin.com/company/acme/), its vanity name (acme, the part after linkedin.com/company/) or @acme. LinkedIn only matches the exact vanity name, so this is not a search: 'acm' or a company name with spaces finds nothing, and you should ask the user for the page URL when you do not know the vanity name. Returns { organization } with id, name, vanityName, urn and mention, or organization null when no page has that vanity name. Paste mention as it is into the LinkedIn text of create_post, update_post or bulk_schedule_posts; when the post also goes to other platforms, put it in platformTexts for LINKEDIN, because other platforms show the mention syntax as raw text. Fails with linkedin_organization_query_invalid (400) when the query is neither a page URL nor a vanity name, and linkedin_organization_lookup_unavailable (400) when no LinkedIn account of the workspace could run the lookup: tell the user to connect or reconnect a LinkedIn account in AdaptlyPost, ideally a company page they administer. Nothing is posted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The company page URL, its vanity name, or @vanity, e.g. \"https://www.linkedin.com/company/acme/\" or \"acme\""
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "search_linkedin_followers",
+      "title": "Search LinkedIn Followers",
+      "description": "Search the people who follow a LinkedIn company page, by name or profile URL, and get the mention to paste into a LinkedIn post. accountId is a LINKEDIN account from list_accounts with supportsLinkedInFollowerSearch: true, which only company pages have; a personal profile or another platform fails with 404. query is part of a follower's name (at least 3 characters, no digits, at most one space, and at least 6 characters when it contains a dot or a space) or a profile URL (https://www.linkedin.com/in/<handle>/). A name search finds only people who follow the page; a profile URL finds the person whether or not they follow it. Returns { followers } with id, urn, firstName, lastName, headline and mention, empty when nobody matches. Paste mention as it is into the LinkedIn text of create_post, update_post or bulk_schedule_posts; when the post also goes to other platforms, put it in platformTexts for LINKEDIN, because other platforms show the mention syntax as raw text. A profile URL lookup gives no name, so its mention is null: write @[Full Name](urn:li:person:<id>) with the full name exactly as the profile shows it, and ask the user for the name when you do not know it. Fails with linkedin_follower_query_invalid (400) when the query breaks the rules above: fix it rather than retry it as is; linkedin_follower_mentions_reconnect_required (403) when the page was connected before AdaptlyPost asked for follower access: tell the user to reconnect the page in AdaptlyPost once; linkedin_follower_search_forbidden (403) when LinkedIn refuses, usually because the member who connected the page is no longer its admin: tell the user to reconnect it as an admin; and linkedin_follower_search_unavailable (503) when LinkedIn failed or timed out: retry later. Nothing is posted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "A LinkedIn account id from list_accounts with supportsLinkedInFollowerSearch: true (a company page)"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Part of a follower's name, or a profile URL, e.g. \"Bry Bernabe\" or \"https://www.linkedin.com/in/bry-bernabe/\""
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Workspace to act in: an id from list_workspaces. Omit to act in the workspace list_workspaces marks current. Use the same workspaceId for every call about the same workspace, since ids from one workspace (accounts, posts, uploads) do not exist in another"
+          }
+        },
+        "required": [
+          "accountId",
+          "query"
         ],
         "additionalProperties": false
       },

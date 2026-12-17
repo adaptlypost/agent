@@ -25,6 +25,7 @@ reinstalling the plugin from GitHub in Rakazo's Integrations refreshes it.
 | Reddit subreddits (not needed for a post on the user's own profile) | `list_reddit_subreddits` |
 | YouTube playlists | `list_youtube_playlists` |
 | WordPress categories | `list_wordpress_categories` |
+| LinkedIn mentions | `resolve_linkedin_organization` (company pages), `search_linkedin_followers` (people who follow a company page) |
 | Labels | `list_labels`, `create_label`, `set_post_labels` |
 | Media | `upload_media`, `get_upload_urls`, `open_upload_widget` |
 | Check before posting | `validate_post`, `validate_bulk_posts` |
@@ -389,8 +390,9 @@ vanity name only, so ask the user for the page URL when you don't know it.
 
 A post from a LinkedIn company page can also mention a person as `@[Full Name](urn:li:person:<id>)`, with
 the full name exactly as their profile shows it, or LinkedIn posts it as plain text.
-`search_linkedin_followers` takes the page's account id and part of a follower's name or a profile URL, and
-returns that mention ready to paste. A name search finds only people who follow the page. A profile URL
+`search_linkedin_followers` takes the page's account id (an account with `supportsLinkedInFollowerSearch: true`
+in `list_accounts`) and part of a follower's name or a profile URL, and returns that mention ready to paste.
+A name search finds only people who follow the page. A profile URL
 finds anyone but returns no name, so write the mention yourself and ask the user for the full name. On
 `linkedin_follower_mentions_reconnect_required` or `linkedin_follower_search_forbidden`, tell the user to
 reconnect the page in AdaptlyPost as one of its admins.

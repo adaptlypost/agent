@@ -17,7 +17,7 @@ reinstalling the plugin from GitHub in Rakazo's Integrations refreshes it.
 | Job | Tools |
 |-----|-------|
 | Pick a workspace | `list_workspaces` |
-| What this sign-in may do | `get_me`, or `can` in `list_workspaces` |
+| What this sign-in may do | `get_me` (also says whether the workspace requires approval), or `can` in `list_workspaces` |
 | Find accounts | `list_accounts` (manual channels included) |
 | Manage accounts | `check_account` (Facebook pages), `remove_account`, `preview_account_move`, `move_account`, `create_connect_link`, `revoke_connect_link` |
 | Reel music | `search_instagram_audio` |
@@ -79,12 +79,12 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 |------|-----|--------|
 | Admin | Everything, including removing accounts, checking Facebook pages, connect links, workspaces, members and invitations | |
 | Editor | Create, schedule, publish, retry, bulk schedule, delete, edit any post, RSS feeds in any mode, trigger an analytics sync, manage webhooks, answer the inbox | Remove accounts, check pages, connect links, manage workspaces, members or invitations |
-| Contributor | Create and edit its own drafts, draft-mode RSS feeds, upload media, generate captions, read posts, analytics and the inbox | Schedule, publish, retry, bulk schedule, delete non-drafts, trigger an analytics sync, webhooks, touch other members' posts or feeds, reply to or change anything in the inbox |
+| Contributor | Create and edit its own drafts, draft-mode RSS feeds, upload media, generate captions, read posts, analytics and the inbox. Where `get_me` shows `workspace.requiresApproval: true`, send a scheduled or publish-now post with `create_post` or `publish_draft`, which waits for an Admin or Editor to approve it | Schedule or publish without approval, retry, bulk schedule, delete non-drafts, trigger an analytics sync, webhooks, touch other members' posts or feeds, reply to or change anything in the inbox |
 | Viewer | Read accounts, posts, RSS feeds, webhooks, analytics, members and the inbox | Any write, AI generation |
 
 | Response | Meaning | What to do |
 |----------|---------|------------|
-| 403 `permission_denied` | The role cannot do this. The body names `requiredPermission` and `role` | Final. Do not retry. For a refused schedule or publish, save with `saveAsDraft: true` (keep `scheduledAt` as the draft's planned date) and tell the user a member with publish rights has to publish it. Otherwise relay the body's `message` |
+| 403 `permission_denied` | The role cannot do this. The body names `requiredPermission` and `role` | Final. Do not retry. For a refused schedule or publish, save with `saveAsDraft: true` (keep `scheduledAt` as the draft's planned date) and tell the user a member with publish rights has to publish it. Where `get_me` shows `workspace.requiresApproval: true`, a Contributor's `create_post` and `publish_draft` go to approval instead of this 403; `bulk_schedule_posts` is still refused. Otherwise relay the body's `message` |
 | 401 `token_issuer_lost_access` | The account behind this access is no longer in the workspace | Stop. Tell the user; signing in again in Rakazo's Manage MCP servers with a current member fixes it |
 | 403 `subscription_required` | The organization's plan does not include API access or has lapsed, and every tool fails the same way. From `create_workspace` or `send_invitation` it can also mean the plan has no room for another workspace or no team seat left; the error names the limit | Tell the user to renew or upgrade the plan. Retrying will not help |
 | 401 `oauth_account_not_found` | The user signed in with an email that has no AdaptlyPost account | Relay the message, which names that email. Ask them to sign out of `adaptlypost` under Manage MCP servers in Rakazo and sign in with the email they use on AdaptlyPost |

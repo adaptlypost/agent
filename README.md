@@ -200,7 +200,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | Tool | What it does | Changes data |
 | --- | --- | --- |
 | `list_workspaces` | List the workspaces the sign-in can act in; pass an id as `workspaceId` to any other tool | No |
-| `get_me` | What this connection may do in a workspace: role, permission keys and `can { draft, schedule, publish }` | No |
+| `get_me` | What this connection may do in a workspace: role, permission keys, `can { draft, schedule, publish }` and whether the workspace requires approval | No |
 | `list_accounts` | List all connected social media accounts and manual channels (places you post to by hand, such as Substack) with IDs, platforms and `status` (`active` or `unauthorized`) | No |
 | `check_account` | Re-check a Facebook page with Facebook and get its fresh `status` | Yes |
 | `remove_account` | Disconnect an account from the workspace; it comes off pending and recurring posts | Yes |

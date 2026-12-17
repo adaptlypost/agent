@@ -26,7 +26,10 @@ configured by hand, and no API token is stored in this extension.
 - A sign-in can reach several workspaces. `list_workspaces` lists them, and every other tool
   takes an optional `workspaceId`. In each workspace a tool acts with the account's own role
   there: Admin, Editor, Contributor or Viewer. A Contributor can draft and
-  upload media but cannot schedule or publish; a Viewer only reads.
+  upload media but cannot schedule or publish; a Viewer only reads. Where `get_me` shows
+  `workspace.requiresApproval: true`, a Contributor's scheduled or publish-now post from
+  `create_post` or `publish_draft` goes to an Admin or Editor for approval instead of
+  being refused; `bulk_schedule_posts` is still refused.
 - A 403 with `code: permission_denied` is final. Do not retry it and do not look for
   another key. For scheduling or publishing, save the post as a draft
   (`saveAsDraft: true`, keeping `scheduledAt` as its planned date) and tell the user a

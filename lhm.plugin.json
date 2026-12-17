@@ -41,7 +41,7 @@
     {
       "name": "get_me",
       "title": "Get My Access",
-      "description": "Describe this connection in the workspace (the current one unless workspaceId names another): whether it is an API key or a sign-in, its role, the permission keys it holds, can { draft, schedule, publish } and a one-sentence summary of what it may do. An API key never holds more than the member who created it (issuerRole). Call this before an action the role may not allow, instead of trying and reading a 403. Takes only the optional workspaceId.",
+      "description": "Describe this connection in the workspace (the current one unless workspaceId names another): whether it is an API key or a sign-in, its role, the permission keys it holds, can { draft, schedule, publish }, a one-sentence summary of what it may do, and workspace.requiresApproval: when true, a scheduled or publish-now post waits for an Admin or Editor to approve it, and a Contributor may send one. An API key never holds more than the member who created it (issuerRole). Call this before an action the role may not allow, instead of trying and reading a 403. Takes only the optional workspaceId.",
       "inputSchema": {
         "type": "object",
         "properties": {

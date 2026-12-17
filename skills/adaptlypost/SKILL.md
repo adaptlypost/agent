@@ -81,16 +81,16 @@ Every API key carries a workspace role, chosen when it is created, and never doe
 |------|-----|--------|
 | Admin | Everything, including connecting and disconnecting accounts and managing workspaces, members and invitations | |
 | Editor | Create, schedule, publish, retry, bulk schedule, delete, edit any post, manage webhooks, answer the inbox | Connect or disconnect accounts, manage workspaces, members or invitations |
-| Contributor | Create and edit its own drafts, upload media, generate AI captions and images, read posts, analytics and the inbox | Schedule, publish, retry, bulk schedule, delete non-drafts, trigger an analytics sync, touch other members' posts, reply to or change anything in the inbox |
+| Contributor | Create and edit its own drafts, upload media, generate AI captions and images, read posts, analytics and the inbox. In a workspace that requires approval, send a scheduled or publish-now post, which waits for an Admin or Editor to approve it | Schedule or publish without approval, retry, bulk schedule, delete non-drafts, trigger an analytics sync, touch other members' posts, reply to or change anything in the inbox |
 | Viewer | Read posts, accounts, analytics, webhooks, members and the inbox | Any write |
 
-1. **A 403 with `code: permission_denied` is final for this key.** The body names `requiredPermission` and `role`. Do not retry, do not look for another key, do not search env files or keychains. For `posts.schedule` or `posts.publish`, save the post with `--draft` (`saveAsDraft: true`; a `--schedule` time is kept as the draft's planned date) and tell the user a workspace member has to publish it. For anything else, relay the body's `message` to the user.
+1. **A 403 with `code: permission_denied` is final for this key.** The body names `requiredPermission` and `role`. Do not retry, do not look for another key, do not search env files or keychains. For `posts.schedule` or `posts.publish`, save the post with `--draft` (`saveAsDraft: true`; a `--schedule` time is kept as the draft's planned date) and tell the user a workspace member has to publish it. When `workspace.requiresApproval` is true in `GET /api/v1/me`, a Contributor's create or publish-draft with a time or publish-now is not refused: it goes to approval (see **Approval** under [Create Post](#create-post)). Bulk scheduling still needs `posts.schedule`. For anything else, relay the body's `message` to the user.
 2. **A 401 with `code: token_issuer_lost_access`** means the key is dead. Stop and ask the user for a key created by a current member.
 3. **A 403 with `code: subscription_required`** means the organization's plan does not include API access or has lapsed. Every call fails the same way until it is renewed. Tell the user; retrying will not help. On `workspaces:create` and `invitations:send` it can also mean the plan has no room for another workspace or no team seat left; the body then carries `limitKey`, `limit` and `currentUsage`. Tell the user to upgrade the plan.
 4. **A 403 with `code: workspace_access_denied`** means the `X-Workspace-Id` header names a workspace this key or sign-in cannot reach. An API key only works in its own workspace; drop the header or use an id from `GET /api/v1/workspaces`.
 5. **A 401 with `code: oauth_account_not_found`** only comes back for an OAuth sign-in: the email used has no AdaptlyPost account. Relay the message, which names that email.
 
-Call `GET /api/v1/me` to read the key's role, its exact `permissions` and `can { draft, schedule, publish }` before planning a write.
+Call `GET /api/v1/me` to read the key's role, its exact `permissions`, `can { draft, schedule, publish }` and `workspace.requiresApproval` before planning a write. `can` follows the role only, so a Contributor sees `schedule: false` even where approval lets it send a scheduled post.
 
 > **Note for agents**: All script paths in this document (e.g., `./scripts/adaptlypost.js`) are relative to the skill directory where this SKILL.md file is located. Resolve them accordingly based on where the skill is installed.
 
@@ -464,7 +464,7 @@ Omit `scheduledAt` to publish now (a past value does the same); a future value s
 
 Returns: `{ postId, queuedPlatforms, skippedPlatforms, isScheduled, scheduledAt }`. `queuedPlatforms` confirms queueing, not delivery: publishing runs asynchronously per platform, so check `results` for the outcome.
 
-**Approval**: an Admin can make a workspace require approval in the app. There a post sent without `saveAsDraft` (now, scheduled or with `queueId`) is saved as a DRAFT for an Admin or Editor to approve, which needs only `posts.draft`, so a Contributor can submit one. The response carries `awaitingApproval: true`, `isScheduled: false`, `queuedPlatforms: []` and the `scheduledAt` it was sent with; the script prints a line saying so. Nothing was scheduled or published: tell the user the post waits for approval in AdaptlyPost, and do not retry or publish it again. Approving schedules it for its `scheduledAt`, publishes it at once when it has none, and keeps it a draft when that time has passed. Approval happens in the app or on a client review link; the API cannot approve. `awaitingApproval` is absent in other workspaces.
+**Approval**: an Admin can make a workspace require approval in the app. There a post sent without `saveAsDraft` (now, scheduled or with `queueId`) is saved as a DRAFT for an Admin or Editor to approve, which needs only `posts.draft`, so a Contributor can submit one. `GET /api/v1/me` shows the setting as `workspace.requiresApproval`. The response carries `awaitingApproval: true`, `isScheduled: false`, `queuedPlatforms: []` and the `scheduledAt` it was sent with; the script prints a line saying so. Nothing was scheduled or published: tell the user the post waits for approval in AdaptlyPost, and do not retry or publish it again. Approving schedules it for its `scheduledAt`, publishes it at once when it has none, and keeps it a draft when that time has passed. Approval happens in the app or on a client review link; the API cannot approve. `awaitingApproval` is absent in other workspaces.
 
 **Recurring posts**: add `recurrence` to repeat the post on a schedule. Create Post is the only endpoint that takes it; Update Post, Bulk Schedule and Publish Draft do not.
 
@@ -815,7 +815,7 @@ GET /api/v1/me
 GET /api/v1/workspaces
 ```
 
-`/me` returns `tokenType`, `tokenId`, `tokenName`, `workspace { id }`, `organizationId`, `role { key, name }`, `issuerRole`, `permissions`, `can { draft, schedule, publish }`, `summary` and `expiresAt`. `/workspaces` returns `{ workspaces: [{ id, name, organization { id, name }, role { key, name }, permissions, isDefault, current, can }] }`. Both work for every key, whatever its role.
+`/me` returns `tokenType`, `tokenId`, `tokenName`, `workspace { id, requiresApproval }`, `organizationId`, `role { key, name }`, `issuerRole`, `permissions`, `can { draft, schedule, publish }`, `summary` and `expiresAt`. `/workspaces` returns `{ workspaces: [{ id, name, organization { id, name }, role { key, name }, permissions, isDefault, current, can }] }`. Both work for every key, whatever its role.
 
 An API key belongs to one workspace, so `/workspaces` lists only that one. An OAuth access token reaches every workspace its member belongs to; pick one per request with the `X-Workspace-Id: <id>` header. Without the header the request runs in the workspace `/workspaces` marks `current`. A header naming a workspace the caller cannot reach returns 403 `workspace_access_denied`.
 
@@ -1017,7 +1017,7 @@ AdaptlyPost has a native MCP server at `https://mcp.adaptlypost.com/mcp`. OAuth-
 | Tool | Description |
 |------|-------------|
 | `list_workspaces` | Workspaces an OAuth sign-in can act in, with the role held in each. Every other tool takes an optional `workspaceId` from this list; without it tools act in the workspace marked `current` |
-| `get_me` | What this connection may do in a workspace: role, permission keys and `can { draft, schedule, publish }` |
+| `get_me` | What this connection may do in a workspace: role, permission keys, `can { draft, schedule, publish }` and whether the workspace requires approval |
 | `list_accounts` | List connected accounts and manual channels with ids, platforms and `status` (`active` or `unauthorized`). Call first; posts take these ids, never usernames |
 | `search_instagram_audio` | Search Instagram music or original sounds for a Reel; pass the `audioId` in `instagramConfigs[].audio` |
 | `list_pinterest_boards` | List the boards a Pinterest account can pin to; pass the chosen `id` as `pinterestConfigs[].boardId`, or its name as `boardName` (not both) |

@@ -162,7 +162,7 @@ const WORDPRESS_RULE =
   'WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text';
 
 const LINKEDIN_MENTION_RULE =
-  'On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it';
+  'On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it';
 
 const YOUTUBE_SCHEDULE_RULE =
   'When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for "Schedule on YouTube", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then';
@@ -1747,6 +1747,41 @@ export function createMcpServer(transport: ServerTransport, apiClient?: RestClie
     async ({ query }, client) => {
       try {
         const data = await client.get('/linkedin-organizations/lookup', { query });
+        return toolResult(data);
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  stdioOnlyTool(
+    'search_linkedin_followers',
+    {
+      title: 'Search LinkedIn Followers',
+      description:
+        "Search the people who follow a LinkedIn company page, by name or profile URL, and get the mention to paste into a LinkedIn post. accountId is a LinkedIn company page account from list_accounts; a personal profile or another platform fails with 404. query is part of a follower's name (at least 3 characters, no digits, at most one space, and at least 6 characters when it contains a dot or a space) or a profile URL (https://www.linkedin.com/in/<handle>/). A name search finds only people who follow the page; a profile URL finds the person whether or not they follow it. Returns { followers } with id, urn, firstName, lastName, headline and mention, empty when nobody matches. Paste mention as it is into the LinkedIn text of create_post, update_post or bulk_schedule_posts; when the post also goes to other platforms, put it in platformTexts for LINKEDIN, because other platforms show the mention syntax as raw text. A profile URL lookup gives no name, so its mention is null: write @[Full Name](urn:li:person:<id>) with the full name exactly as the profile shows it, and ask the user for the name when you do not know it. Fails with linkedin_follower_query_invalid (400) when the query breaks the rules above: fix it rather than retry it as is; linkedin_follower_mentions_reconnect_required (403) when the page was connected before AdaptlyPost asked for follower access: tell the user to reconnect the page in AdaptlyPost once; linkedin_follower_search_forbidden (403) when LinkedIn refuses, usually because the member who connected the page is no longer its admin: tell the user to reconnect it as an admin; and linkedin_follower_search_unavailable (503) when LinkedIn failed or timed out: retry later. Nothing is posted.",
+      inputSchema: {
+        accountId: z.string().describe('The LinkedIn company page account id from list_accounts'),
+        query: z
+          .string()
+          .min(1)
+          .max(300)
+          .describe('Part of a follower\'s name, or a profile URL, e.g. "Bry Bernabe" or "https://www.linkedin.com/in/bry-bernabe/"'),
+      },
+      outputSchema: resultSchema(
+        apiResponses.searchLinkedInFollowers,
+        'An object with followers: one { id, urn, firstName, lastName, headline, mention } per match. Paste mention into the LinkedIn post text.'
+      ),
+      annotations: {
+        readOnlyHint: true,
+        openWorldHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ accountId, query }, client) => {
+      try {
+        const data = await client.get(`/social-accounts/${encodeURIComponent(accountId)}/linkedin-followers`, { query });
         return toolResult(data);
       } catch (error) {
         return toolError(error);

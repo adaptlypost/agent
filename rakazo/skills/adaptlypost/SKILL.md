@@ -385,6 +385,14 @@ exactly as LinkedIn shows it. `resolve_linkedin_organization` takes the page URL
 part after `linkedin.com/company/`) and returns that mention ready to paste. LinkedIn matches the exact
 vanity name only, so ask the user for the page URL when you don't know it.
 
+A post from a LinkedIn company page can also mention a person as `@[Full Name](urn:li:person:<id>)`, with
+the full name exactly as their profile shows it, or LinkedIn posts it as plain text.
+`search_linkedin_followers` takes the page's account id and part of a follower's name or a profile URL, and
+returns that mention ready to paste. A name search finds only people who follow the page. A profile URL
+finds anyone but returns no name, so write the mention yourself and ask the user for the full name. On
+`linkedin_follower_mentions_reconnect_required` or `linkedin_follower_search_forbidden`, tell the user to
+reconnect the page in AdaptlyPost as one of its admins.
+
 Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `LINKEDIN`, `FACEBOOK`,
 `PINTEREST`, `THREADS`, `BLUESKY`, `MASTODON`, `GOOGLE_BUSINESS`, `TUMBLR`, `TELEGRAM`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`. Content types: `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`,
 `DOCUMENT`.

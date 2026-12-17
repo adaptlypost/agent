@@ -1,7 +1,7 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.38.0",
+  "version": "1.39.0",
   "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
@@ -1096,7 +1096,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "Default post text shared across platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+            "description": "Default post text shared across platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
           },
           "accountIds": {
             "type": "array",
@@ -1283,7 +1283,7 @@
                 },
                 "text": {
                   "type": "string",
-                  "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                  "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                 }
               },
               "required": [
@@ -2436,7 +2436,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "Default post text shared across platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+            "description": "Default post text shared across platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
           },
           "accountIds": {
             "type": "array",
@@ -2623,7 +2623,7 @@
                 },
                 "text": {
                   "type": "string",
-                  "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                  "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                 }
               },
               "required": [
@@ -4028,7 +4028,7 @@
           },
           "text": {
             "type": "string",
-            "description": "Updated text; omit to keep the current text. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+            "description": "Updated text; omit to keep the current text. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
           },
           "platforms": {
             "type": "array",
@@ -4139,7 +4139,7 @@
                 },
                 "text": {
                   "type": "string",
-                  "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                  "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                 }
               },
               "required": [
@@ -5479,7 +5479,7 @@
           },
           "text": {
             "type": "string",
-            "description": "The new caption, message or description, when editableFields lists TEXT. It replaces the whole text. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+            "description": "The new caption, message or description, when editableFields lists TEXT. It replaces the whole text. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
           },
           "title": {
             "type": "string",
@@ -5641,7 +5641,7 @@
               "properties": {
                 "text": {
                   "type": "string",
-                  "description": "Post text/caption. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                  "description": "Post text/caption. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                 },
                 "contentType": {
                   "type": "string",
@@ -5710,7 +5710,7 @@
                       },
                       "text": {
                         "type": "string",
-                        "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                        "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                       }
                     },
                     "required": [
@@ -7614,7 +7614,7 @@
               "properties": {
                 "text": {
                   "type": "string",
-                  "description": "Post text/caption. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                  "description": "Post text/caption. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                 },
                 "contentType": {
                   "type": "string",
@@ -7683,7 +7683,7 @@
                       },
                       "text": {
                         "type": "string",
-                        "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it"
+                        "description": "On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>) and a person with @[Full Name](urn:li:person:<id>), using the name exactly as LinkedIn shows it"
                       }
                     },
                     "required": [

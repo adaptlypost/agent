@@ -912,6 +912,22 @@ const COMMANDS = {
     output(data);
   },
 
+  "linkedin:followers": async (args) => {
+    const parsed = parseArgs(args);
+    if (!parsed.id || parsed.id === true || !parsed.query || parsed.query === true) {
+      error(
+        "Usage: ./scripts/adaptlypost.js linkedin:followers --id <linkedin_company_page_account_id> --query <name or profile URL>",
+      );
+      process.exit(1);
+    }
+    const params = new URLSearchParams({ query: parsed.query });
+    const data = await request(
+      "GET",
+      `/api/v1/social-accounts/${encodeURIComponent(parsed.id)}/linkedin-followers?${params}`,
+    );
+    output(data);
+  },
+
   post: async (args) => {
     const parsed = parseArgs(args);
     if (!parsed.caption && !parsed.text) {

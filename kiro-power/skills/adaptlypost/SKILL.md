@@ -351,7 +351,8 @@ the stored ones.
   `mediaOverrideAltTexts` on that platform.
 
 LinkedIn text can mention a company page as `@[Page Name](urn:li:organization:<id>)`, with the page name
-exactly as LinkedIn shows it.
+exactly as LinkedIn shows it, and a person as `@[Full Name](urn:li:person:<id>)`, with the full name exactly
+as their profile shows it.
 
 Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `LINKEDIN`, `FACEBOOK`,
 `PINTEREST`, `THREADS`, `BLUESKY`, `MASTODON`, `GOOGLE_BUSINESS`, `TUMBLR`, `TELEGRAM`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`. Content types: `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`,

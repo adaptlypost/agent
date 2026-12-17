@@ -263,6 +263,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | `list_youtube_playlists` | List the playlists of a YouTube channel, private and unlisted ones included; pass a playlist `id` as `youtubeConfigs[].playlistId` | No |
 | `list_wordpress_categories` | List the categories of a WordPress site; pass their `id`s as `wordpressConfigs[].categoryIds` | No |
 | `resolve_linkedin_organization` | Look up a LinkedIn company page by its URL or vanity name and get the `mention` to paste into a LinkedIn post. Only on a server you run yourself for now, see [Run the server yourself](#run-the-server-yourself) | No |
+| `search_linkedin_followers` | Search the people who follow a LinkedIn company page, by name or profile URL, and get the `mention` to paste into a LinkedIn post. Only on a server you run yourself for now, see [Run the server yourself](#run-the-server-yourself) | No |
 
 ### Recurring posts
 
@@ -407,6 +408,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 - Repeat a post daily, weekly, monthly or yearly, then pause, resume or stop the series
 - Read analytics: views, likes, comments, followers and engagement per window, per platform and per post
 - Look up a LinkedIn company page from its URL and mention it in a LinkedIn post
+- Find a person among your LinkedIn company page's followers by name, or anyone by profile URL, and mention them in a post from that page
 - Read and answer comments, mentions, direct messages and Google reviews from the inbox, and hide, like or delete comments
 - Manage webhooks, including which events each one receives, and client connect links
 - Create and delete workspaces, list and remove members, and send, list and revoke invitations
@@ -420,7 +422,7 @@ Agent: Done. Post scheduled for tomorrow at 9:00 AM on your LinkedIn account.
 
 ## Run the server yourself
 
-The hosted server is the easy path. A server you run yourself over stdio also has `resolve_linkedin_organization`, which the hosted server gets after its next directory review. To run it yourself with [Bun](https://bun.sh):
+The hosted server is the easy path. A server you run yourself over stdio also has `resolve_linkedin_organization` and `search_linkedin_followers`, which the hosted server gets after its next directory review. To run it yourself with [Bun](https://bun.sh):
 
 ```json
 {

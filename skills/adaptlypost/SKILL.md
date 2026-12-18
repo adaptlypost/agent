@@ -9,7 +9,7 @@ description: >
   reading and answering comments, mentions, direct messages and Google Business Profile reviews,
   plus workspace and team setup: workspaces, members and invitations, posting queues, posts the user publishes by hand,
   and moving accounts between workspaces.
-last-updated: 2026-12-17
+last-updated: 2026-12-18
 allowed-tools: Bash(./scripts/adaptlypost.js:*)
 ---
 

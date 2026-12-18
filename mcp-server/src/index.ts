@@ -238,7 +238,18 @@ const InvitationCreditAllowance = z.discriminatedUnion('mode', [
   }),
 ]);
 
-const AnalyticsSortMetric = z.enum(['VIEWS', 'LIKES', 'COMMENTS', 'SHARES', 'SAVES', 'CLICKS', 'IMPRESSIONS', 'ENGAGEMENT_RATE', 'PUBLISHED_AT']);
+const AnalyticsSortMetric = z.enum([
+  'VIEWS',
+  'LIKES',
+  'COMMENTS',
+  'SHARES',
+  'SAVES',
+  'CLICKS',
+  'OUTBOUND_CLICKS',
+  'IMPRESSIONS',
+  'ENGAGEMENT_RATE',
+  'PUBLISHED_AT',
+]);
 
 // ---------------------------------------------------------------------------
 // Platform config schemas
@@ -3791,7 +3802,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     {
       title: 'List Post Analytics',
       description:
-        'Per-post metrics for posts published inside the window, sorted by a metric or by publish date, paginated. Use it for "top posts", "which post got the most comments" and "how did post X do". Covers posts published through AdaptlyPost and posts discovered on the connected accounts; Google Business Profile posts are listed with null metrics, since that platform reports only location impressions; discovered posts have postId and postPlatformId set to null, while AdaptlyPost posts carry the postId used by get_post. Returns { posts, total, page, limit, hasMore }; each post has platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName and metrics { views, likes, comments, shares, saves, clicks, impressions, reach, engagementRate, plus engagedViews, averageViewDurationSeconds and averageViewPercentage on YouTube }, with null for metrics the platform does not report. Sort by a metric for a ranked list (list_top_posts returns the top few in one call); PUBLISHED_AT (default) for a chronological review. Not for publishing status: use list_post_results for that.' +
+        'Per-post metrics for posts published inside the window, sorted by a metric or by publish date, paginated. Use it for "top posts", "which post got the most comments" and "how did post X do". Covers posts published through AdaptlyPost and posts discovered on the connected accounts; Google Business Profile posts are listed with null metrics, since that platform reports only location impressions; discovered posts have postId and postPlatformId set to null, while AdaptlyPost posts carry the postId used by get_post. Returns { posts, total, page, limit, hasMore }; each post has platform, publishedAt, title, thumbnailUrl, permalink, connectionId, accountName and metrics { views, likes, comments, shares, saves, clicks, impressions, reach, engagementRate, plus outboundClicks on Pinterest, and engagedViews, averageViewDurationSeconds and averageViewPercentage on YouTube }, with null for metrics the platform does not report. On Pinterest clicks is pin clicks plus outbound clicks, and outboundClicks counts only the clicks to the pin link, so pin clicks are clicks minus outboundClicks. Sort by a metric for a ranked list (list_top_posts returns the top few in one call); PUBLISHED_AT (default) for a chronological review. Not for publishing status: use list_post_results for that.' +
         INCLUDE_IMAGES_HINT +
         ' For "learn my visual style", list a window by PUBLISHED_AT with includeImages and read the images next to their metrics.',
       inputSchema: {

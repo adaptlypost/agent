@@ -19,7 +19,7 @@ Every window tool takes `from` and `to` (ISO 8601, `to` not earlier than `from`)
 `get_analytics_overview`, `get_analytics_timeseries`, `list_post_analytics`, `list_top_posts` and
 `list_discovered_posts` also take a `platforms` filter, and every window tool takes `connectionIds` to
 narrow it to some accounts. `list_post_analytics` sorts by `VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`,
-`IMPRESSIONS`, `ENGAGEMENT_RATE` or `PUBLISHED_AT` (the default) and pages with `page` and `limit`.
+`OUTBOUND_CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE` or `PUBLISHED_AT` (the default) and pages with `page` and `limit`.
 
 ## Rules that change the answer
 
@@ -36,6 +36,9 @@ narrow it to some accounts. `list_post_analytics` sorts by `VIEWS`, `LIKES`, `CO
   Business Profile report analytics; Google Business Profile reports only how often each location was seen,
   with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat report nothing. A
   network missing from `get_platform_breakdown` has no data for the window.
+- **Pinterest clicks.** `clicks` is pin clicks plus outbound clicks. `outboundClicks` counts only the clicks
+  to the pin's link, so pin clicks are `clicks` minus `outboundClicks`. It is `null` on other networks and
+  when Pinterest did not report it; do not report that as zero.
 - **Partial metrics.** `partialMetrics` names metrics some selected network cannot report, and a metric no
   selected network reports is `null`. Compare networks only on metrics both list in `supportedMetrics`.
 - **Account-wide activity.** `accountActivityConnectionIds` in the overview and in each breakdown row lists

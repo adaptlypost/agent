@@ -1,8 +1,8 @@
 {
   "identifier": "adaptlypost-agent",
   "name": "AdaptlyPost",
-  "version": "1.44.0",
-  "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
+  "version": "1.45.0",
+  "description": "Draft, schedule, publish and measure social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit, Snapchat and Discord, with bulk and recurring posts, RSS feeds, webhooks, AI captions and images, post analytics, an inbox to answer comments, mentions, direct messages and Google reviews, and workspace and team setup. Sign in with OAuth or an API key.",
   "author": "AdaptlyPost",
   "authorUrl": "https://adaptlypost.com",
   "homepage": "https://adaptlypost.com/features/agents",
@@ -65,7 +65,7 @@
     {
       "name": "list_accounts",
       "title": "List Connected Accounts",
-      "description": "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all sixteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), supportsLinkedInFollowerSearch for LinkedIn (true for a company page, whose followers search_linkedin_followers searches), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in (it can also post to its own profile with redditConfigs[].target PROFILE); for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
+      "description": "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all seventeen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), supportsLinkedInFollowerSearch for LinkedIn (true for a company page, whose followers search_linkedin_followers searches), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in (it can also post to its own profile with redditConfigs[].target PROFILE); for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. A Discord account is one channel of a server, with the server name as username. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, discordConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -500,6 +500,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -1165,7 +1166,7 @@
     {
       "name": "create_post",
       "title": "Create Post",
-      "description": "Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. In a workspace that requires approval, the post is saved as a DRAFT for an Admin or Editor to approve in AdaptlyPost and the response carries awaitingApproval: true, with isScheduled false and queuedPlatforms empty: nothing was scheduled or published. Tell the user it waits for approval; do not retry or call publish_draft again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
+      "description": "Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. In a workspace that requires approval, the post is saved as a DRAFT for an Admin or Editor to approve in AdaptlyPost and the response carries awaitingApproval: true, with isScheduled false and queuedPlatforms empty: nothing was scheduled or published. Tell the user it waits for approval; do not retry or call publish_draft again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1179,7 +1180,7 @@
               "type": "string"
             },
             "minItems": 1,
-            "description": "Account ids (or Facebook pageIds) from list_accounts to post to. AdaptlyPost adds each account's platform to platforms and its id to the matching connection-id array, so you can send these instead of platforms and the per-platform arrays, or alongside them. An id not connected to the workspace fails with 400. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE"
+            "description": "Account ids (or Facebook pageIds) from list_accounts to post to. AdaptlyPost adds each account's platform to platforms and its id to the matching connection-id array, so you can send these instead of platforms and the per-platform arrays, or alongside them. An id not connected to the workspace fails with 400. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE"
           },
           "platforms": {
             "type": "array",
@@ -1201,6 +1202,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -1217,7 +1219,7 @@
               "CAROUSEL",
               "DOCUMENT"
             ],
-            "description": "What the post carries; it must match mediaUrls. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs"
+            "description": "What the post carries; it must match mediaUrls. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM, DISCORD and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM, THREADS, TELEGRAM and DISCORD accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs"
           },
           "scheduledAt": {
             "type": "string",
@@ -1298,7 +1300,7 @@
               "type": "string",
               "maxLength": 1000
             },
-            "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
+            "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
           },
           "labelIds": {
             "type": "array",
@@ -1351,6 +1353,7 @@
                     "WORDPRESS",
                     "REDDIT",
                     "SNAPCHAT",
+                    "DISCORD",
                     "TELEGRAM",
                     "MANUAL"
                   ],
@@ -1520,6 +1523,7 @@
                     "WORDPRESS",
                     "REDDIT",
                     "SNAPCHAT",
+                    "DISCORD",
                     "TELEGRAM",
                     "MANUAL"
                   ],
@@ -1705,6 +1709,13 @@
               "type": "string"
             },
             "description": "Snapchat Public Profiles to post to, by the account id from list_accounts. SNAPCHAT takes one IMAGE (JPEG or PNG, up to 100 MB) or one VIDEO (MP4, up to 400 MB and 5 seconds to 5 minutes long), and no TEXT or CAROUSEL post. A story carries no text, so Snapchat drops the caption. A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. An account without a snapchatConfigs entry posts a Public Story that stays up for one day. Snapchat has no first comments, threads or analytics"
+          },
+          "discordConnectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Discord channels to post to, by the account id from list_accounts. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. A post without media needs text. Discord Markdown works in the text (bold, headings, lists, code, masked links). A <@&ROLE_ID> or <@USER_ID> mention notifies people; @everyone and @here notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters), and a forum channel that requires a tag refuses the post. Discord has no config array, first comments, threads of replies or analytics"
           },
           "manualChannelIds": {
             "type": "array",
@@ -2539,7 +2550,7 @@
               "type": "string"
             },
             "minItems": 1,
-            "description": "Account ids (or Facebook pageIds) from list_accounts to post to. AdaptlyPost adds each account's platform to platforms and its id to the matching connection-id array, so you can send these instead of platforms and the per-platform arrays, or alongside them. An id not connected to the workspace fails with 400. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE"
+            "description": "Account ids (or Facebook pageIds) from list_accounts to post to. AdaptlyPost adds each account's platform to platforms and its id to the matching connection-id array, so you can send these instead of platforms and the per-platform arrays, or alongside them. An id not connected to the workspace fails with 400. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE"
           },
           "platforms": {
             "type": "array",
@@ -2561,6 +2572,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -2577,7 +2589,7 @@
               "CAROUSEL",
               "DOCUMENT"
             ],
-            "description": "What the post carries; it must match mediaUrls. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs"
+            "description": "What the post carries; it must match mediaUrls. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM, DISCORD and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM, THREADS, TELEGRAM and DISCORD accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs"
           },
           "scheduledAt": {
             "type": "string",
@@ -2658,7 +2670,7 @@
               "type": "string",
               "maxLength": 1000
             },
-            "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
+            "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
           },
           "labelIds": {
             "type": "array",
@@ -2711,6 +2723,7 @@
                     "WORDPRESS",
                     "REDDIT",
                     "SNAPCHAT",
+                    "DISCORD",
                     "TELEGRAM",
                     "MANUAL"
                   ],
@@ -2880,6 +2893,7 @@
                     "WORDPRESS",
                     "REDDIT",
                     "SNAPCHAT",
+                    "DISCORD",
                     "TELEGRAM",
                     "MANUAL"
                   ],
@@ -3065,6 +3079,13 @@
               "type": "string"
             },
             "description": "Snapchat Public Profiles to post to, by the account id from list_accounts. SNAPCHAT takes one IMAGE (JPEG or PNG, up to 100 MB) or one VIDEO (MP4, up to 400 MB and 5 seconds to 5 minutes long), and no TEXT or CAROUSEL post. A story carries no text, so Snapchat drops the caption. A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. An account without a snapchatConfigs entry posts a Public Story that stays up for one day. Snapchat has no first comments, threads or analytics"
+          },
+          "discordConnectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Discord channels to post to, by the account id from list_accounts. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. A post without media needs text. Discord Markdown works in the text (bold, headings, lists, code, masked links). A <@&ROLE_ID> or <@USER_ID> mention notifies people; @everyone and @here notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters), and a forum channel that requires a tag refuses the post. Discord has no config array, first comments, threads of replies or analytics"
           },
           "manualChannelIds": {
             "type": "array",
@@ -3962,6 +3983,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -4133,7 +4155,7 @@
     {
       "name": "update_post",
       "title": "Update Post",
-      "description": "Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with \"Cannot edit post in current state\", so update_post cannot change a published post; use update_published_post to change the live text of one published platform entry, and set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. To change one platform's settings, send only that platform config without platforms: any platform config sent alone (pinterestConfigs, tiktokConfigs, youtubeConfigs, redditConfigs and the rest, plus twitterKeepLinks) updates only that account of the post, changes only the fields it names and keeps every other field and every other platform. A connectionId (pageId for facebookConfigs) the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST, such as PINTEREST_CONFIG_NOT_ON_POST or X_CONFIG_NOT_ON_POST. Sending platforms is for adding or removing accounts: it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts and media untouched. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. In a workspace that requires approval, changing the content of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new version is approved. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
+      "description": "Update a DRAFT, SCHEDULED or FAILED post in place. A post that failed on every platform becomes a DRAFT again with its platforms back to pending; publish or schedule it afterwards with publish_draft. Any other status, including a post that published on some platforms and failed on others, fails with \"Cannot edit post in current state\", so update_post cannot change a published post; use update_published_post to change the live text of one published platform entry, and set_post_labels to change the labels of a post in any status. Updates are partial: text, contentType, scheduledAt, timezone, thumbnail fields, labelIds, firstComments, platformThumbnails and platformMedia you omit keep their values; sending labelIds, firstComments, platformThumbnails or platformMedia replaces every stored entry, labelIds [] removes every label and platformMedia [] clears every media override. To change one platform's settings, send only that platform config without platforms: any platform config sent alone (pinterestConfigs, tiktokConfigs, youtubeConfigs, redditConfigs and the rest, plus twitterKeepLinks) updates only that account of the post, changes only the fields it names and keeps every other field and every other platform. A connectionId (pageId for facebookConfigs) the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST, such as PINTEREST_CONFIG_NOT_ON_POST or X_CONFIG_NOT_ON_POST. Sending platforms is for adding or removing accounts: it rebuilds the post's target set from this request alone, so include every connection-id array and platform config you want to keep (TikTok with privacyLevel, Pinterest with its boardId or boardName); omitting platforms leaves accounts and media untouched. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. mediaUrls only take effect together with platforms, while platformMedia and labelIds take effect without it; use publicUrl values from upload_media. On SCHEDULED posts new media is verified in storage. A post with a YouTube video already waiting on YouTube (youtubeScheduledVideoId set and not yet published) fails with 409 SCHEDULED_ON_YOUTUBE; delete it and schedule it again to change it. In a workspace that requires approval, changing the content of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new version is approved. Returns the updated post record. Use publish_draft to change a draft's status, unschedule_post to take a scheduled post off the calendar, delete_post to cancel, and create_post for a new post. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4165,6 +4187,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -4180,7 +4203,7 @@
               "CAROUSEL",
               "DOCUMENT"
             ],
-            "description": "New content type; must match the media on the post. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs"
+            "description": "New content type; must match the media on the post. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM, DISCORD and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM, THREADS, TELEGRAM and DISCORD accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs"
           },
           "scheduledAt": {
             "type": [
@@ -4206,7 +4229,7 @@
               "type": "string",
               "maxLength": 1000
             },
-            "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms. Applied only when platforms is also sent"
+            "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms. Applied only when platforms is also sent"
           },
           "labelIds": {
             "type": "array",
@@ -4247,6 +4270,7 @@
                     "WORDPRESS",
                     "REDDIT",
                     "SNAPCHAT",
+                    "DISCORD",
                     "TELEGRAM",
                     "MANUAL"
                   ],
@@ -4416,6 +4440,7 @@
                     "WORDPRESS",
                     "REDDIT",
                     "SNAPCHAT",
+                    "DISCORD",
                     "TELEGRAM",
                     "MANUAL"
                   ],
@@ -4601,6 +4626,13 @@
               "type": "string"
             },
             "description": "Snapchat Public Profiles to post to, by the account id from list_accounts. SNAPCHAT takes one IMAGE (JPEG or PNG, up to 100 MB) or one VIDEO (MP4, up to 400 MB and 5 seconds to 5 minutes long), and no TEXT or CAROUSEL post. A story carries no text, so Snapchat drops the caption. A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. An account without a snapchatConfigs entry posts a Public Story that stays up for one day. Snapchat has no first comments, threads or analytics"
+          },
+          "discordConnectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Discord channels to post to, by the account id from list_accounts. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. A post without media needs text. Discord Markdown works in the text (bold, headings, lists, code, masked links). A <@&ROLE_ID> or <@USER_ID> mention notifies people; @everyone and @here notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters), and a forum channel that requires a tag refuses the post. Discord has no config array, first comments, threads of replies or analytics"
           },
           "manualChannelIds": {
             "type": "array",
@@ -5734,7 +5766,7 @@
     {
       "name": "bulk_schedule_posts",
       "title": "Bulk Schedule Posts",
-      "description": "Schedule a batch of posts in one call to the same platforms and accounts. Each item supplies its own text, contentType, scheduledAt, and optional media; platforms, connection-id arrays, timezone, and platform configs are shared by every item, though an item may carry its own tiktokConfigs, youtubeConfigs, instagramConfigs, facebookConfigs, threadsConfigs, pinterestConfigs, googleBusinessConfigs, tumblrConfigs, wordpressConfigs, twitterConfigs, redditConfigs or snapchatConfigs to replace the shared ones, plus its own firstComments, threadReplies, platformThumbnails, platformMedia and platformAspectRatios. twitterKeepLinks and linkedinConfigs are not available in bulk. Call validate_bulk_posts with the same input first to see the problems of every item without creating anything. Items are processed independently: each is validated and created like create_post, so one bad item fails alone while the rest are scheduled. Returns { totalScheduled, totalFailed, results[] } with a postId or errorMessage per item, in input order; read every row. An item with a past scheduledAt publishes immediately rather than being rejected. With queueId (from list_posting_queues) each item takes the next free time of that posting queue, in input order, and may leave out scheduledAt. Call list_accounts first; TikTok needs tiktokConfigs with privacyLevel, and Pinterest takes pinterestConfigs with a boardId from list_pinterest_boards or a boardName, not both; an item whose boardName matches no board or several fails alone. Reddit needs redditConfigs with a title and either a subreddit from list_reddit_subreddits or target PROFILE, which posts to the account's own profile. A Snapchat Spotlight needs a video item. Use create_post for a single post or a draft; this tool has no draft mode. These posts publish publicly to the user's social accounts: show the user every item's text, media and time plus the accounts, and get their confirmation before calling. Each call creates new posts, so calling again after an error or timeout can publish duplicates; check list_posts first. In a workspace that requires approval, every item is saved as a DRAFT for an Admin or Editor to approve in AdaptlyPost and its row shows success true and isScheduled false: nothing was scheduled or published. Tell the user they wait for approval; do not retry or call publish_draft. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
+      "description": "Schedule a batch of posts in one call to the same platforms and accounts. Each item supplies its own text, contentType, scheduledAt, and optional media; platforms, connection-id arrays, timezone, and platform configs are shared by every item, though an item may carry its own tiktokConfigs, youtubeConfigs, instagramConfigs, facebookConfigs, threadsConfigs, pinterestConfigs, googleBusinessConfigs, tumblrConfigs, wordpressConfigs, twitterConfigs, redditConfigs or snapchatConfigs to replace the shared ones, plus its own firstComments, threadReplies, platformThumbnails, platformMedia and platformAspectRatios. twitterKeepLinks and linkedinConfigs are not available in bulk. Call validate_bulk_posts with the same input first to see the problems of every item without creating anything. Items are processed independently: each is validated and created like create_post, so one bad item fails alone while the rest are scheduled. Returns { totalScheduled, totalFailed, results[] } with a postId or errorMessage per item, in input order; read every row. An item with a past scheduledAt publishes immediately rather than being rejected. With queueId (from list_posting_queues) each item takes the next free time of that posting queue, in input order, and may leave out scheduledAt. Call list_accounts first; TikTok needs tiktokConfigs with privacyLevel, and Pinterest takes pinterestConfigs with a boardId from list_pinterest_boards or a boardName, not both; an item whose boardName matches no board or several fails alone. Reddit needs redditConfigs with a title and either a subreddit from list_reddit_subreddits or target PROFILE, which posts to the account's own profile. A Snapchat Spotlight needs a video item. Use create_post for a single post or a draft; this tool has no draft mode. These posts publish publicly to the user's social accounts: show the user every item's text, media and time plus the accounts, and get their confirmation before calling. Each call creates new posts, so calling again after an error or timeout can publish duplicates; check list_posts first. In a workspace that requires approval, every item is saved as a DRAFT for an Admin or Editor to approve in AdaptlyPost and its row shows success true and isScheduled false: nothing was scheduled or published. Tell the user they wait for approval; do not retry or call publish_draft. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5758,6 +5790,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -5786,7 +5819,7 @@
                     "VIDEO",
                     "CAROUSEL"
                   ],
-                  "description": "What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text"
+                  "description": "What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM, DISCORD and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM, THREADS, TELEGRAM and DISCORD accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10"
                 },
                 "scheduledAt": {
                   "type": "string",
@@ -5805,7 +5838,7 @@
                     "type": "string",
                     "maxLength": 1000
                   },
-                  "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
+                  "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
                 },
                 "thumbnailUrl": {
                   "type": "string",
@@ -5838,6 +5871,7 @@
                           "WORDPRESS",
                           "REDDIT",
                           "SNAPCHAT",
+                          "DISCORD",
                           "TELEGRAM",
                           "MANUAL"
                         ],
@@ -6007,6 +6041,7 @@
                           "WORDPRESS",
                           "REDDIT",
                           "SNAPCHAT",
+                          "DISCORD",
                           "TELEGRAM",
                           "MANUAL"
                         ],
@@ -6959,6 +6994,13 @@
               "type": "string"
             },
             "description": "Snapchat Public Profiles to post to, by the account id from list_accounts. SNAPCHAT takes one IMAGE (JPEG or PNG, up to 100 MB) or one VIDEO (MP4, up to 400 MB and 5 seconds to 5 minutes long), and no TEXT or CAROUSEL post. A story carries no text, so Snapchat drops the caption. A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. An account without a snapchatConfigs entry posts a Public Story that stays up for one day. Snapchat has no first comments, threads or analytics"
+          },
+          "discordConnectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Discord channels to post to, by the account id from list_accounts. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. A post without media needs text. Discord Markdown works in the text (bold, headings, lists, code, masked links). A <@&ROLE_ID> or <@USER_ID> mention notifies people; @everyone and @here notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters), and a forum channel that requires a tag refuses the post. Discord has no config array, first comments, threads of replies or analytics"
           },
           "manualChannelIds": {
             "type": "array",
@@ -7771,6 +7813,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -7799,7 +7842,7 @@
                     "VIDEO",
                     "CAROUSEL"
                   ],
-                  "description": "What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text"
+                  "description": "What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM, DISCORD and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM, THREADS, TELEGRAM and DISCORD accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia. GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters. TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media. WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10"
                 },
                 "scheduledAt": {
                   "type": "string",
@@ -7818,7 +7861,7 @@
                     "type": "string",
                     "maxLength": 1000
                   },
-                  "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
+                  "description": "Alt text per image, in the same order as mediaUrls (use \"\" to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms"
                 },
                 "thumbnailUrl": {
                   "type": "string",
@@ -7851,6 +7894,7 @@
                           "WORDPRESS",
                           "REDDIT",
                           "SNAPCHAT",
+                          "DISCORD",
                           "TELEGRAM",
                           "MANUAL"
                         ],
@@ -8020,6 +8064,7 @@
                           "WORDPRESS",
                           "REDDIT",
                           "SNAPCHAT",
+                          "DISCORD",
                           "TELEGRAM",
                           "MANUAL"
                         ],
@@ -8972,6 +9017,13 @@
               "type": "string"
             },
             "description": "Snapchat Public Profiles to post to, by the account id from list_accounts. SNAPCHAT takes one IMAGE (JPEG or PNG, up to 100 MB) or one VIDEO (MP4, up to 400 MB and 5 seconds to 5 minutes long), and no TEXT or CAROUSEL post. A story carries no text, so Snapchat drops the caption. A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. An account without a snapchatConfigs entry posts a Public Story that stays up for one day. Snapchat has no first comments, threads or analytics"
+          },
+          "discordConnectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Discord channels to post to, by the account id from list_accounts. DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10. A post without media needs text. Discord Markdown works in the text (bold, headings, lists, code, masked links). A <@&ROLE_ID> or <@USER_ID> mention notifies people; @everyone and @here notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters), and a forum channel that requires a tag refuses the post. Discord has no config array, first comments, threads of replies or analytics"
           },
           "manualChannelIds": {
             "type": "array",
@@ -10059,6 +10111,7 @@
                     "LINKEDIN",
                     "MASTODON",
                     "TELEGRAM",
+                    "DISCORD",
                     "GOOGLE_BUSINESS"
                   ],
                   "description": "Platform of the account in connectionId"
@@ -10217,6 +10270,7 @@
                     "LINKEDIN",
                     "MASTODON",
                     "TELEGRAM",
+                    "DISCORD",
                     "GOOGLE_BUSINESS"
                   ],
                   "description": "Platform of the account in connectionId"
@@ -10504,7 +10558,7 @@
     {
       "name": "get_analytics_overview",
       "title": "Get Analytics Overview",
-      "description": "Workspace-wide performance for a date window: views, likes, comments, shares, followers, posts published, average views per post and engagement rate, each as { value, previousValue, deltaPercent } against the window of the same length just before it. Use this for \"how did we do this month\" questions and for follower counts. Metrics are summed over the selected platforms; partialMetrics names metrics some selected platform cannot report, and a metric no platform reports is null. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile (location impressions only, no per-post numbers); Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have none. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while the account stays connected, so any date range in that history can be queried. Analytics refresh every few hours (lastSyncedAt says when); if the user just published, call trigger_analytics_sync first. Use get_analytics_timeseries for a trend, get_platform_breakdown to compare platforms, and list_post_analytics for individual posts.",
+      "description": "Workspace-wide performance for a date window: views, likes, comments, shares, followers, posts published, average views per post and engagement rate, each as { value, previousValue, deltaPercent } against the window of the same length just before it. Use this for \"how did we do this month\" questions and for follower counts. Metrics are summed over the selected platforms; partialMetrics names metrics some selected platform cannot report, and a metric no platform reports is null. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile (location impressions only, no per-post numbers); Mastodon, Telegram, Tumblr, WordPress, Reddit, Snapchat and Discord have none. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while the account stays connected, so any date range in that history can be queried. Analytics refresh every few hours (lastSyncedAt says when); if the user just published, call trigger_analytics_sync first. Use get_analytics_timeseries for a trend, get_platform_breakdown to compare platforms, and list_post_analytics for individual posts.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -10536,11 +10590,12 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
             },
-            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT and SNAPCHAT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
+            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT, SNAPCHAT and DISCORD have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
           },
           "connectionIds": {
             "type": "array",
@@ -10605,11 +10660,12 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
             },
-            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT and SNAPCHAT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
+            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT, SNAPCHAT and DISCORD have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
           },
           "connectionIds": {
             "type": "array",
@@ -10726,11 +10782,12 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
             },
-            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT and SNAPCHAT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
+            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT, SNAPCHAT and DISCORD have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
           },
           "connectionIds": {
             "type": "array",
@@ -10829,11 +10886,12 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
             },
-            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT and SNAPCHAT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
+            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT, SNAPCHAT and DISCORD have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
           },
           "connectionIds": {
             "type": "array",
@@ -10925,11 +10983,12 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
             },
-            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT and SNAPCHAT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
+            "description": "Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT, SNAPCHAT and DISCORD have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers"
           },
           "connectionIds": {
             "type": "array",
@@ -11101,6 +11160,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -11479,6 +11539,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -11653,6 +11714,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -11859,6 +11921,7 @@
                 "WORDPRESS",
                 "REDDIT",
                 "SNAPCHAT",
+                "DISCORD",
                 "TELEGRAM",
                 "MANUAL"
               ]
@@ -12306,7 +12369,8 @@
               "TUMBLR",
               "WORDPRESS",
               "REDDIT",
-              "SNAPCHAT"
+              "SNAPCHAT",
+              "DISCORD"
             ],
             "description": "Platform the caption is for; generation targets that platform's character limit; check the returned text before posting. Omit for a general caption"
           },
@@ -12375,7 +12439,8 @@
               "TUMBLR",
               "WORDPRESS",
               "REDDIT",
-              "SNAPCHAT"
+              "SNAPCHAT",
+              "DISCORD"
             ],
             "description": "Platform the caption is for; generation targets that platform's character limit; check the returned text before posting"
           },

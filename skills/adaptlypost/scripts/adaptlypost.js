@@ -1597,6 +1597,7 @@ const CONNECTION_FIELDS = {
   WORDPRESS: "wordpressConnectionIds",
   REDDIT: "redditConnectionIds",
   SNAPCHAT: "snapchatConnectionIds",
+  DISCORD: "discordConnectionIds",
   MANUAL: "manualChannelIds",
   FACEBOOK: "pageIds",
 };

@@ -109,6 +109,7 @@ const CaptionPlatform = z.enum([
   'WORDPRESS',
   'REDDIT',
   'SNAPCHAT',
+  'DISCORD',
 ]);
 
 const PlatformType = z.enum([...CaptionPlatform.options, 'TELEGRAM', 'MANUAL']);
@@ -119,7 +120,18 @@ const ThreadReplyPlatform = z.enum(['TWITTER', 'THREADS', 'BLUESKY', 'MASTODON']
 
 const ThumbnailPlatform = z.enum(['YOUTUBE', 'FACEBOOK', 'LINKEDIN', 'TELEGRAM', 'INSTAGRAM', 'PINTEREST', 'TIKTOK']);
 
-const RssFeedPlatform = z.enum(['FACEBOOK', 'INSTAGRAM', 'THREADS', 'TWITTER', 'BLUESKY', 'LINKEDIN', 'MASTODON', 'TELEGRAM', 'GOOGLE_BUSINESS']);
+const RssFeedPlatform = z.enum([
+  'FACEBOOK',
+  'INSTAGRAM',
+  'THREADS',
+  'TWITTER',
+  'BLUESKY',
+  'LINKEDIN',
+  'MASTODON',
+  'TELEGRAM',
+  'DISCORD',
+  'GOOGLE_BUSINESS',
+]);
 
 const RssFeedPostMode = z.enum(['DRAFT', 'SCHEDULE', 'PUBLISH']);
 
@@ -173,12 +185,15 @@ const DOCUMENT_POST_RULE =
   'DOCUMENT publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post and is LinkedIn only: put exactly that one file in mediaUrls, target only LINKEDIN, and set the title with linkedinConfigs';
 
 const CAROUSEL_RULE =
-  'CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia';
+  'CAROUSEL takes 2 or more items in mediaUrls, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS, TELEGRAM, DISCORD and REDDIT, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK (JPEG or WebP photos only). INSTAGRAM, THREADS, TELEGRAM and DISCORD accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE and SNAPCHAT have no carousel. Give a platform with a lower limit its own items through platformMedia';
 
 const GOOGLE_BUSINESS_RULE = 'GOOGLE_BUSINESS takes TEXT or IMAGE with one JPEG or PNG image up to 5 MB, and text up to 1500 characters';
 
 const TELEGRAM_RULE =
   'TELEGRAM takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB); a caption over 1024 characters goes out as its own message after the media';
+
+const DISCORD_RULE =
+  'DISCORD takes text up to 2000 characters and up to 10 files of 20 MB each, JPEG, PNG, GIF or WebP images and MP4, MOV or WebM videos, which can mix in one CAROUSEL of 2 to 10';
 
 const WORDPRESS_RULE =
   'WORDPRESS publishes the text as the body of a blog post, up to 100,000 characters: blank lines start new paragraphs and bare links become clickable. It takes up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text';
@@ -190,10 +205,10 @@ const YOUTUBE_SCHEDULE_RULE =
   'When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for "Schedule on YouTube", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then';
 
 const ACCOUNTS_PER_PLATFORM_RULE =
-  'A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE';
+  'A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE';
 
 const ALT_TEXT_RULE =
-  'Alt text per image, in the same order as mediaUrls (use "" to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms';
+  'Alt text per image, in the same order as mediaUrls (use "" to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads; Pinterest uses the first one on image, carousel and video Pins (cut to 500). TikTok, YouTube and Google Business Profile ignore it, and so do videos on the other platforms';
 
 const LABEL_IDS_RULE =
   'Label IDs from list_labels to put on the post, for example one label per brand. Max 10. An ID that is not a label of the workspace returns 400. Labels organise posts inside AdaptlyPost and are never sent to a platform';
@@ -794,6 +809,12 @@ const connectionIdFields = {
     .describe(
       'Snapchat Public Profiles to post to, by the account id from list_accounts. SNAPCHAT takes one IMAGE (JPEG or PNG, up to 100 MB) or one VIDEO (MP4, up to 400 MB and 5 seconds to 5 minutes long), and no TEXT or CAROUSEL post. A story carries no text, so Snapchat drops the caption. A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. An account without a snapchatConfigs entry posts a Public Story that stays up for one day. Snapchat has no first comments, threads or analytics'
     ),
+  discordConnectionIds: z
+    .array(z.string())
+    .optional()
+    .describe(
+      `Discord channels to post to, by the account id from list_accounts. ${DISCORD_RULE}. A post without media needs text. Discord Markdown works in the text (bold, headings, lists, code, masked links). A <@&ROLE_ID> or <@USER_ID> mention notifies people; @everyone and @here notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters), and a forum channel that requires a tag refuses the post. Discord has no config array, first comments, threads of replies or analytics`
+    ),
   manualChannelIds: z
     .array(z.string())
     .optional()
@@ -1055,7 +1076,7 @@ const createPostShape = {
       'Target platforms (e.g. ["LINKEDIN", "TWITTER"]). Each one needs its matching connection-id array (pageIds for FACEBOOK, googleBusinessConnectionIds for GOOGLE_BUSINESS) filled with ids from list_accounts. Optional when accountIds is sent'
     ),
   contentType: ContentType.describe(
-    `What the post carries; it must match mediaUrls. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}. ${DOCUMENT_POST_RULE}`
+    `What the post carries; it must match mediaUrls. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}. ${DISCORD_RULE}. ${DOCUMENT_POST_RULE}`
   ),
   scheduledAt: z
     .string()
@@ -1107,7 +1128,7 @@ const bulkPostsShape = {
       z.object({
         text: z.string().optional().describe(`Post text/caption. ${LINKEDIN_MENTION_RULE}`),
         contentType: BulkContentType.describe(
-          `What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}`
+          `What the post carries; it must match mediaUrls. DOCUMENT posts cannot be bulk scheduled; use create_post. ${CAROUSEL_RULE}. ${GOOGLE_BUSINESS_RULE}. ${TELEGRAM_RULE}. ${WORDPRESS_RULE}. ${DISCORD_RULE}`
         ),
         scheduledAt: z
           .string()
@@ -1196,13 +1217,13 @@ const analyticsRangeFields = {
     .array(PlatformType)
     .optional()
     .describe(
-      'Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT and SNAPCHAT have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers'
+      'Restrict to these platforms; omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR, WORDPRESS, REDDIT, SNAPCHAT and DISCORD have no analytics and are ignored. GOOGLE_BUSINESS reports location impressions only, with no per-post numbers'
     ),
   connectionIds: z.array(z.string()).optional().describe('Restrict to these accounts, by the account id from list_accounts; omit for every account'),
 };
 
 const ANALYTICS_COVERAGE =
-  'Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile (location impressions only, no per-post numbers); Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have none. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while the account stays connected, so any date range in that history can be queried.';
+  'Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile (location impressions only, no per-post numbers); Mastodon, Telegram, Tumblr, WordPress, Reddit, Snapchat and Discord have none. Connecting an account imports its posts from the last 180 days, and analytics are kept from then on while the account stays connected, so any date range in that history can be queried.';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1440,7 +1461,7 @@ function requireInlineBudget(files: { data: string; fileName: string }[]): void 
 // ---------------------------------------------------------------------------
 
 const SERVER_DESCRIPTION =
-  "Schedule, publish and manage social media posts on Facebook, Instagram, Threads, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, WordPress, Reddit, Snapchat and Google Business Profile from the user's connected accounts, and plan posts the user publishes by hand. Upload media, draft, validate, schedule and bulk-schedule posts, fill posting queues, run recurring posts and RSS feeds, read and answer comments, mentions, direct messages and Google reviews, read post and account analytics, write captions and images with AI, manage webhooks, and set up workspaces, members and invitations.";
+  "Schedule, publish and manage social media posts on Facebook, Instagram, Threads, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, WordPress, Reddit, Snapchat, Discord and Google Business Profile from the user's connected accounts, and plan posts the user publishes by hand. Upload media, draft, validate, schedule and bulk-schedule posts, fill posting queues, run recurring posts and RSS feeds, read and answer comments, mentions, direct messages and Google reviews, read post and account analytics, write captions and images with AI, manage webhooks, and set up workspaces, members and invitations.";
 
 const SETUP_PAGE: SetupPageConfig = {
   key: 'adaptlypost',
@@ -1617,7 +1638,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     {
       title: 'List Connected Accounts',
       description:
-        "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all sixteen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), supportsLinkedInFollowerSearch for LinkedIn (true for a company page, whose followers search_linkedin_followers searches), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in (it can also post to its own profile with redditConfigs[].target PROFILE); for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
+        "List the social accounts connected to the workspace (the current one unless workspaceId names another) across all seventeen platforms, plus its manual channels. Returns { accounts } with id, platform, displayName, username, avatarUrl, status, pageId for Facebook pages, supportsInstagramAudio for Instagram (true when the account can add audio to Reels, see search_instagram_audio), supportsLinkedInFollowerSearch for LinkedIn (true for a company page, whose followers search_linkedin_followers searches), and postingUrl for a manual channel when it has one. A manual channel (platform MANUAL, such as a Substack) is a place the user posts to by hand: pass its id in manualChannelIds or accountIds to plan a post for it, and AdaptlyPost publishes nothing there. For a Pinterest account, list_pinterest_boards returns the boards it can pin to; for a Reddit account, list_reddit_subreddits returns the subreddits it can post in (it can also post to its own profile with redditConfigs[].target PROFILE); for a YouTube channel, list_youtube_playlists returns its playlists; for a WordPress site, list_wordpress_categories returns its categories. A Discord account is one channel of a server, with the server name as username. For a Google Business Profile location displayName is the location title and username is empty; its id goes in googleBusinessConnectionIds. status is active or unauthorized; an unauthorized account (unauthorizedReason carries the platform's message) is refused with 400 by create_post until the user reconnects it in AdaptlyPost, so leave it out and tell the user. Call this before create_post, update_post, or bulk_schedule_posts: they take these ids, never usernames. Pass the ids as accountIds, or put each id in the array for its platform (linkedinConnectionIds, tumblrConnectionIds, telegramConnectionIds, wordpressConnectionIds, redditConnectionIds, discordConnectionIds, and so on); Facebook page accounts go in pageIds. check_account re-checks a Facebook page with Facebook, remove_account disconnects an account, and move_account moves one to another workspace. Not for post history or publishing status: use list_posts or list_post_results for those. Takes only the optional workspaceId.",
       inputSchema: {},
       outputSchema: resultSchema(
         apiResponses.listSocialAccounts,

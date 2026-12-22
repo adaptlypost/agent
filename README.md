@@ -1,6 +1,6 @@
 # AdaptlyPost agent
 
-Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, all 16 platforms AdaptlyPost supports, and read how those posts performed. 101 MCP tools cover posting, scheduling, editing live posts, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
+Let your AI agent draft, schedule and publish posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit, Snapchat and Discord, all 17 platforms AdaptlyPost supports, and read how those posts performed. 101 MCP tools cover posting, scheduling, editing live posts, posting queues, bulk and recurring posts, posts you publish by hand, media uploads, RSS feeds, webhooks, AI captions and images, analytics, an inbox for answering comments, mentions, direct messages and Google reviews, and setting up workspaces, members and invitations.
 
 ## Connect in 30 seconds
 
@@ -178,6 +178,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 - "Post this to r/SideProject on Reddit with the title 'We shipped dark mode' and the Showcase flair."
 - "Post this on my own Reddit profile with the title 'We shipped dark mode'."
 - "Post this video to Snapchat Spotlight, and put the launch photo on our Snapchat story for a week."
+- "Post the release notes to our Discord announcements channel and mention the Beta testers role."
 - "Add these three posts to my Weekday mornings queue, and put the launch post first."
 - "Plan this for our Substack on Friday; I'll post it myself. Here's the link now that it's live, mark it done."
 - "Create a blue label called Spring launch and put it on my drafts for next week."
@@ -193,7 +194,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 ## Tools
 
-101 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
+101 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit, Snapchat and Discord have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
 
 ### Workspaces and accounts
 
@@ -239,7 +240,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 | `list_posting_queues` | List the workspace's posting queues with their weekly times and next free slots; pass an `id` as `queueId` | No |
 | `publish_draft` | Publish a draft post immediately or schedule it. Without a date, a draft with a future planned date is scheduled for it and any other draft publishes now; `publishNow: true` publishes now regardless, and `queueId` puts it in a posting queue | Yes |
 | `list_post_results` | Check per-platform posting results, success or failure with error details | No |
-| `update_published_post` | Change the text of a live post on the platform: caption or message, plus title and tags on YouTube and title on Pinterest. Works on YouTube, Facebook (text and link posts), LinkedIn, Google Business, Mastodon, Telegram and Pinterest | Yes |
+| `update_published_post` | Change the text of a live post on the platform: caption or message, plus title and tags on YouTube and title on Pinterest. Works on YouTube, Facebook (text and link posts), LinkedIn, Google Business, Mastodon, Telegram, Discord and Pinterest | Yes |
 | `mark_manual_post_posted` | Mark an entry you posted by hand (a manual channel or a post-it-myself account) as published, with its link | Yes |
 | `retry_failed_platforms` | Retry publishing on platforms that failed | Yes |
 | `bulk_schedule_posts` | Schedule up to 100 posts at once, at set times or into a posting queue | Yes |
@@ -395,14 +396,15 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 
 ### What the agent can do
 
-- Post to any of the 16 platforms in one call, with per-platform captions, first comments, threads of replies with images, thumbnails, image shapes and media
+- Post to any of the 17 platforms in one call, with per-platform captions, first comments, threads of replies with images, thumbnails, image shapes and media
 - Check a post before creating it, and get every problem back at once
 - Schedule for any future time, put posts in a posting queue's next free slot, or bulk schedule up to 100 posts
 - Post to a subreddit with a title and flair, after listing the subreddits the Reddit account can post in, or to the account's own Reddit profile
 - Post a photo or video to a Snapchat Public Story that stays up from one day to a week, or a video to Spotlight
+- Post to Discord text, announcement and forum channels, with up to 10 images and videos in one message
 - Plan posts the user publishes by hand, on a manual channel such as Substack or on a connected account, and mark them posted with their link
 - See per-platform results with error details, and retry only the platforms that failed
-- Change the text of a live post on YouTube, Facebook, LinkedIn, Google Business, Mastodon, Telegram or Pinterest, after the user confirms the new text
+- Change the text of a live post on YouTube, Facebook, LinkedIn, Google Business, Mastodon, Telegram, Discord or Pinterest, after the user confirms the new text
 - Save drafts and publish them later
 - Create workspace labels and put them on posts, for example one per brand, relabel any post, published ones included, and list posts by label
 - Repeat a post daily, weekly, monthly or yearly, then pause, resume or stop the series
@@ -454,7 +456,7 @@ No. Point your client at `https://mcp.adaptlypost.com/mcp` and sign in with the 
 Every tool that creates, schedules, publishes or deletes is marked as a write, so clients that confirm writes ask first. For a hard limit, use a Contributor role: it can only save drafts.
 
 **Which platforms can I post to?**
-Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat.
+Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit, Snapchat and Discord.
 
 **Can it answer comments and messages?**
 Yes. The inbox tools read and answer comments on Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon and LinkedIn, mentions on Facebook, Instagram, Threads, Bluesky and Mastodon, direct messages on Facebook, Instagram, Bluesky and Mastodon, and Google Business Profile reviews. They can also hide, like and delete comments where the platform allows it. Webhooks can send `comment.created`, `comment.replied`, `mention.created`, `message.received` and `review.created` when you list them in `events`.
@@ -477,6 +479,9 @@ Connect the Reddit account in AdaptlyPost, then ask for the post. `list_reddit_s
 **How do I post to Snapchat?**
 Connect the Snapchat account in AdaptlyPost. AdaptlyPost connects it through bundle.social, so Snapchat asks you to approve bundle.social when you sign in. Posts go to your Snapchat Public Profile, the only kind AdaptlyPost can post to. A post is one photo (JPEG or PNG) or one video (MP4, 5 seconds to 5 minutes). It goes up as a Public Story for one day unless you ask for two days, three days or a week, and a story carries no text. A video can go to Spotlight instead, with the post text, up to 160 characters, as its description; Snapchat reviews a Spotlight before it goes live. Snapchat has no first comments, threads or analytics.
 
+**How do I post to Discord?**
+Connect Discord in AdaptlyPost, which needs the Manage Server permission on your server, then tick the text, announcement or forum channels to post to. Each channel is one account in `list_accounts`, and one post can go to several of them. A message takes up to 2,000 characters and up to 10 files of 20 MB each, with images and videos in the same message if you like. Discord Markdown works. `<@&ROLE_ID>` and `<@USER_ID>` notify people, `@everyone` and `@here` don't. In a forum channel each post opens its own thread, titled with the first line of the text; turn off required tags in that channel's settings, or Discord refuses the post. Discord has no first comments, threads of replies or analytics.
+
 **Can it plan posts for places AdaptlyPost can't post to, such as Substack?**
 Yes. Add a manual channel in the AdaptlyPost app and it shows up in `list_accounts`. A post planned for it, or for a connected account you mark as "post it myself", waits as `AWAITING_MANUAL` at its time and AdaptlyPost reminds you. Once you post it, `mark_manual_post_posted` marks it published with its link.
 
@@ -484,7 +489,7 @@ Yes. Add a manual channel in the AdaptlyPost app and it shows up in `list_accoun
 Yes. `list_posting_queues` lists the queues you set up in the app with their next free times. Pass a queue's `id` as `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts` and the post takes the queue's next free slot, or the first one with `queuePosition: FIRST`. Queues are created and edited in the app.
 
 **Can it change a post that's already published?**
-Yes, the text. `update_published_post` changes the caption or message of a live post on YouTube, Facebook (text and link posts), LinkedIn, Google Business Profile, Mastodon, Telegram and Pinterest, plus the title on YouTube and Pinterest and the tags on YouTube. Media never changes, and the post keeps its link, analytics and comments. Instagram, X, Threads, TikTok, Bluesky, Reddit, Tumblr, WordPress and Snapchat don't allow it. `editableFields` on each platform entry of `get_post` and `list_post_results` says what can change. The agent shows you the new text and edits only after you confirm.
+Yes, the text. `update_published_post` changes the caption or message of a live post on YouTube, Facebook (text and link posts), LinkedIn, Google Business Profile, Mastodon, Telegram, Discord and Pinterest, plus the title on YouTube and Pinterest and the tags on YouTube. Media never changes, and the post keeps its link, analytics and comments. Instagram, X, Threads, TikTok, Bluesky, Reddit, Tumblr, WordPress and Snapchat don't allow it. `editableFields` on each platform entry of `get_post` and `list_post_results` says what can change. The agent shows you the new text and edits only after you confirm.
 
 **What's the difference between this repo and adaptlypost/claude-plugin or adaptlypost/hermes-plugin?**
 Those are the Claude Code and Hermes Agent plugins: OAuth only, each with a skill that drives these MCP tools. This repo has the server's source, the API-key skill for `npx skills add` and the Gemini extension.

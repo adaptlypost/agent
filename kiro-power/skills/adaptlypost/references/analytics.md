@@ -34,7 +34,7 @@ narrow it to some accounts. `list_post_analytics` sorts by `VIEWS`, `LIKES`, `CO
   `syncInProgress` is false, then read the metrics again.
 - **Networks.** Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, YouTube, X, LinkedIn and Google
   Business Profile report analytics; Google Business Profile reports only how often each location was seen,
-  with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat report nothing. A
+  with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit, Snapchat and Discord report nothing. A
   network missing from `get_platform_breakdown` has no data for the window.
 - **Pinterest clicks.** `clicks` is pin clicks plus outbound clicks. `outboundClicks` counts only the clicks
   to the pin's link, so pin clicks are `clicks` minus `outboundClicks`. It is `null` on other networks and

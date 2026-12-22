@@ -2,7 +2,7 @@
 name: adaptlypost
 description: >
   Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X,
-  LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat accounts
+  LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit, Snapchat and Discord accounts
   connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools.
   Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links,
   moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, publish now,
@@ -109,11 +109,11 @@ Every call acts as the signed-in member, with the role they hold in that workspa
    usernames. The simplest form is `accountIds`, which works out each account's platform. Otherwise
    Facebook pages go in `pageIds` and every other network has its own `<platform>ConnectionIds` array
    (`linkedinConnectionIds`, `tumblrConnectionIds`, `telegramConnectionIds`, `wordpressConnectionIds`,
-   `redditConnectionIds`, and so on). A `MANUAL` account is a manual channel, a place the user posts to by
+   `redditConnectionIds`, `discordConnectionIds`, and so on). A `MANUAL` account is a manual channel, a place the user posts to by
    hand such as a Substack; see Posted by hand below.
    Skip accounts whose `status` is `unauthorized` and tell the user to reconnect them in the app.
 2. **Draft.** Keep to each network's length in characters: Snapchat Spotlight 160, X 280, Bluesky 300, Threads 500, Mastodon 500,
-   Pinterest 500, Google Business Profile 1,500, Instagram 2,200, TikTok 2,200 (4,000 on a photo post), LinkedIn 3,000, Telegram 4,096,
+   Pinterest 500, Google Business Profile 1,500, Discord 2,000, Instagram 2,200, TikTok 2,200 (4,000 on a photo post), LinkedIn 3,000, Telegram 4,096,
    YouTube 5,000, Facebook 63,206, WordPress 100,000. On X an emoji or a Chinese, Japanese or Korean
    character counts as 2, and a link kept clickable with `twitterKeepLinks` as 23. Use
    `platformTexts` when one network needs a shorter or different version. For anything unusual (several
@@ -186,7 +186,7 @@ If the user already approved a new post word for word, you can call `create_post
 - **One account per post on X, Pinterest, TikTok, YouTube, Reddit and Google Business Profile.** Those
   networks forbid the same post on several accounts, so make a separate post with its own text for each
   account there. Facebook pages, Instagram, LinkedIn, Threads, Bluesky, Mastodon, Telegram, Tumblr,
-  WordPress and Snapchat take several accounts in one post. Do not flood the tools with repeated calls.
+  WordPress, Snapchat and Discord take several accounts in one post. Do not flood the tools with repeated calls.
 
 ## Network requirements that fail posts
 
@@ -337,6 +337,16 @@ If the user already approved a new post word for word, you can call `create_post
 - **Telegram** channels and groups go in `telegramConnectionIds`. Text up to 4,096 characters, up to 10
   images (10 MB each) or one MP4 or MOV video (50 MB); a caption over 1,024 characters goes out as its
   own message after the media.
+- **Discord** channels go in `discordConnectionIds`, and a post can go to several of them. Text up to 2,000
+  characters, required when there is no media, and up to 10 files of 20 MB each: JPEG, PNG, GIF or WebP
+  images and MP4, MOV or WebM videos, which can mix in one `CAROUSEL`. There is no Discord config. Discord
+  Markdown works in the text (bold, headings, lists, code, masked links). `<@&ROLE_ID>` and `<@USER_ID>`
+  notify people; `@everyone` and `@here` notify nobody, so ask the user for a role ID when they want to
+  notify members. In a forum channel each post opens its own thread, titled with the first line of the text
+  (up to 100 characters), so make that line work as a title. A forum channel that requires a tag refuses the
+  post, because AdaptlyPost cannot add tags; ask the user to turn off required tags in the channel's
+  settings. The user connects a server in the app or through a connect link and picks its channels, and each
+  channel is its own account. No first comments, threads of replies or analytics.
 - **Google Business Profile** posts go in `googleBusinessConnectionIds`. Text or one JPEG or PNG image up to
   5 MB, no video or carousel. `googleBusinessConfigs` sets `topicType`: `STANDARD` (the default),
   `EVENT` or `OFFER`; events and offers need `eventTitle`, `eventStart` and `eventEnd` as `YYYY-MM-DD` or
@@ -347,9 +357,9 @@ If the user already approved a new post word for word, you can call `create_post
   charges far more for posts with links. `twitterKeepLinks: true` keeps them clickable on any plan, and each
   X post or reply that keeps a link costs 20 credits. Don't set it unless asked.
 - **Carousels** use `contentType: CAROUSEL` with 2 or more media URLs: up to 4 on Bluesky and Mastodon,
-  5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
-  TikTok. Only Instagram
-  and Threads mix images and videos. Give a network with a lower limit its own items with
+  5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram, Discord and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
+  TikTok. Only Instagram,
+  Threads, Telegram and Discord mix images and videos. Give a network with a lower limit its own items with
   `platformMedia` (below).
 - **Alt text**: `mediaAltTexts` in the same order as `mediaUrls`, one per image. Write it for every image
   unless the user says not to.
@@ -416,7 +426,7 @@ finds anyone but returns no name, so write the mention yourself and ask the user
 reconnect the page in AdaptlyPost as one of its admins.
 
 Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `LINKEDIN`, `FACEBOOK`,
-`PINTEREST`, `THREADS`, `BLUESKY`, `MASTODON`, `GOOGLE_BUSINESS`, `TUMBLR`, `TELEGRAM`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`. Content types: `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`,
+`PINTEREST`, `THREADS`, `BLUESKY`, `MASTODON`, `GOOGLE_BUSINESS`, `TUMBLR`, `TELEGRAM`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `DISCORD`. Content types: `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`,
 `DOCUMENT`.
 
 ## Changing the plan
@@ -509,7 +519,7 @@ series.
 ## RSS feeds
 
 A feed turns each new item of an RSS or Atom feed into a post on its target accounts (Facebook,
-Instagram, Threads, X, Bluesky, LinkedIn, Mastodon, Telegram and Google Business Profile), as a draft, a
+Instagram, Threads, X, Bluesky, LinkedIn, Mastodon, Telegram, Discord and Google Business Profile), as a draft, a
 scheduled post or straight away (`postMode`). Text comes from a `template` with `{title}`, `{link}`,
 `{description}`, `{author}` and `{feed}`, or from AI (`contentMode: AI`, 1 credit per network per item).
 Items already in the feed when it is added are never posted unless `postLatestItem` is true. A workspace
@@ -611,7 +621,7 @@ Instagram, Bluesky, Mastodon) and Google Business Profile reviews. TikTok and X 
 Read [references/analytics.md](references/analytics.md) before answering performance questions. Analytics
 cover posts published inside the window and refresh every few hours. Facebook, Instagram, Threads, TikTok,
 Pinterest, Bluesky, YouTube, X, LinkedIn and Google Business Profile report numbers; Mastodon, Telegram,
-Tumblr, WordPress, Reddit and Snapchat report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
+Tumblr, WordPress, Reddit, Snapchat and Discord report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
 
 ## Output style
 

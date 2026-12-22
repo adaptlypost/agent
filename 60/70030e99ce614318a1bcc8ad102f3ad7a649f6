@@ -1,0 +1,55 @@
+GEMINI.md
+  s_62f9c7f82e1af2::t_89d71338b9b215 3,21
+README.md
+  s_62f9c7f82e1af2::t_e44201eeb7cfb1 3,181,197,243,399,404,407,459,482-484,492
+gemini-extension.json
+  s_62f9c7f82e1af2::t_b759278859e989 3
+kiro-power/plugin.json
+  s_62f9c7f82e1af2::t_d6d6e6b9e5d279 4-5
+kiro-power/skills/adaptlypost/SKILL.md
+  s_62f9c7f82e1af2::t_2bbb0c135a8e00 5,112,116,189,340-349,360-362,429,522,624
+kiro-power/skills/adaptlypost/references/analytics.md
+  s_62f9c7f82e1af2::t_9e2a6c93bb02ff 37
+kiro-power/skills/adaptlypost/references/media.md
+  s_62f9c7f82e1af2::t_9668a9fd4150c0 102
+lhm.plugin.json
+  s_62f9c7f82e1af2::t_b40a1e9f0fafa1 4-5,68,503,1169,1183,1205,1222,1303,1356,1526,1713-1719,2553,2575,2592,2673,2726,2896,3083-3089,3986,4158,4190,4206,4232,4273,4443,4630-4636,5769,5793,5822,5841,5874,6044,6998-7004,7816,7845,7864,7897,8067,9021-9027,10114,10273,10561,10593,10598,10663,10668,10785,10790,10889,10894,10986,10991,11163,11542,11717,11924,12372-12373,12442-12443
+mcp-server/README.md
+  s_62f9c7f82e1af2::t_4926c3b16953db 3,7
+mcp-server/package.json
+  s_62f9c7f82e1af2::t_56cfd02d5c0b15 3-4
+mcp-server/src/api-schemas.ts
+  s_62f9c7f82e1af2::t_5b04dbfb0b320c 6,8,10,16,18,102,112,166,201
+mcp-server/src/index.ts
+  s_62f9c7f82e1af2::t_8863dc7e91a783 112,123-134,188,195-197,208,211,812-817,1079,1131,1220,1226,1464,1641
+package.json
+  s_62f9c7f82e1af2::t_5d1a77ab541109 3-4
+rakazo/plugin.json
+  s_62f9c7f82e1af2::t_80adc7d6dbd920 4-5
+rakazo/skills/adaptlypost/SKILL.md
+  s_62f9c7f82e1af2::t_3d69b1367f5341 3,102,106,179,330-339,350-352,419,512,601
+rakazo/skills/adaptlypost/references/analytics.md
+  s_62f9c7f82e1af2::t_fbb2b46d0e1547 37
+rakazo/skills/adaptlypost/references/media.md
+  s_62f9c7f82e1af2::t_db3af9d2a0dc3c 102
+skills/adaptlypost/SKILL.md
+  s_62f9c7f82e1af2::t_5c8cde5ef96ee6 5,18,231,233,261,263,277,430,461-473,627,664,784,1158,1171,1210,1216
+skills/adaptlypost/scripts/adaptlypost.js
+  s_62f9c7f82e1af2::t_e52714a6a985a4 1600
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6070030e99ce614318a1bcc8ad102f3ad7a649f6",
+  "prompts": {},
+  "sessions": {
+    "s_62f9c7f82e1af2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc1540b1-81bd-4692-8da7-7daa1e50ecbf",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

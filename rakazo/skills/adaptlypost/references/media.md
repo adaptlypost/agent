@@ -74,6 +74,7 @@ published post, which may be the platform's own expiring link.
 | Image | JPEG, PNG, WebP | 50 MB |
 | Video | MP4, QuickTime | 1 GB by URL, attachment or upload box; 5 GB with `get_upload_urls` |
 | Document (LinkedIn only) | PDF, PPT, PPTX, DOC, DOCX | 100 MB, 300 pages |
+| YouTube captions (`youtubeConfigs.captionUrl` only) | SRT, VTT | 10 MB |
 
 Networks have their own limits on top of these (aspect ratios, video length, carousel counts). When a
 network rejects a file, `list_post_results` says why; read the message before changing anything.

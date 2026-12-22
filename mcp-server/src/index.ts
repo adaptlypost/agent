@@ -15,6 +15,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 import {
+  CAPTION_MIME_TYPES,
   DOCUMENT_MIME_TYPES,
   EXT_BY_MIME,
   fileNameFor,
@@ -134,7 +135,16 @@ const ContentType = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'CAROUSEL', 'DOCUMENT']);
 
 const BulkContentType = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'CAROUSEL']);
 
-const UploadMimeType = z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime', ...DOCUMENT_MIME_TYPES]);
+const UploadMimeType = z.enum([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'video/mp4',
+  'video/quicktime',
+  ...DOCUMENT_MIME_TYPES,
+  ...CAPTION_MIME_TYPES,
+]);
 
 const ImageAspectRatio = z.enum(['1:1', '16:9', '9:16', '3:2', '2:3', '4:5', '5:4', '21:9', '9:21']);
 
@@ -314,6 +324,20 @@ const YouTubeConfigSchema = z.object({
     .describe(
       "Language spoken in the video's original audio, as a BCP-47 tag such as en, pt-BR or es-419, so YouTube does not treat it as another language. null clears a saved value. It does not turn off YouTube's automatic dubbing"
     ),
+  captionUrl: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'Public URL of an SRT or VTT caption file (max 10 MB) that YouTube shows as the subtitles of the video, usually the publicUrl from upload_media, open_upload_widget or get_upload_urls. It goes here and never in mediaUrls. Send it together with captionLanguage; one without the other is refused with 400. The caption is added right after the video uploads, scheduleOnYouTube included. A caption YouTube refuses leaves the video published without it: read youtubeCaptionStatus (PENDING, ADDED or FAILED) and youtubeCaptionError on the platform in get_post. null clears the saved caption'
+    ),
+  captionLanguage: z
+    .string()
+    .max(35)
+    .regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/)
+    .nullable()
+    .optional()
+    .describe('Language of the caption file, such as en or pt-BR. Required with captionUrl'),
   aiGenerated: z
     .boolean()
     .optional()
@@ -793,7 +817,7 @@ const platformConfigFields = {
     .array(YouTubeConfigSchema)
     .optional()
     .describe(
-      'YouTube per-connection config: videoTitle, tags, privacyStatus, playlistId, notifySubscribers, categoryId, madeForKids, license, allowEmbedding, aiGenerated, defaultAudioLanguage, postType (VIDEO or SHORTS) and scheduleOnYouTube (upload the video ahead of scheduledAt as a private video that YouTube publishes itself at scheduledAt). Get playlistId from list_youtube_playlists for that connectionId; a playlist belongs to one channel. The video description is the post text, or the YOUTUBE entry of platformTexts'
+      'YouTube per-connection config: videoTitle, tags, privacyStatus, playlistId, notifySubscribers, categoryId, madeForKids, license, allowEmbedding, aiGenerated, defaultAudioLanguage, captionUrl with captionLanguage (an SRT or VTT subtitle file), postType (VIDEO or SHORTS) and scheduleOnYouTube (upload the video ahead of scheduledAt as a private video that YouTube publishes itself at scheduledAt). Get playlistId from list_youtube_playlists for that connectionId; a playlist belongs to one channel. The video description is the post text, or the YOUTUBE entry of platformTexts'
     ),
   instagramConfigs: z
     .array(InstagramConfigSchema)
@@ -912,7 +936,7 @@ const postExtrasFields = {
     )
     .optional()
     .describe(
-      'A comment posted from the same account shortly after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). A platform the post does not go to, an empty or too long comment, a second entry for one platform, a platform that also has threadReplies, a private or made for kids YouTube video and Facebook or Instagram stories are refused with 400. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of delayMinutes after it when the entry sets one, and is retried up to 3 times; on X it is not retried and is billed like any X post. A comment may carry images through mediaUrls. A Facebook Page or Instagram account connected before first comments came to them, or a Threads account connected before 2026-11-28, must be reconnected once; until then its comment fails and firstCommentError says to reconnect. A comment that fails never fails the post: read firstCommentStatus and firstCommentError on the platform in get_post. On an update, sending the array replaces every first comment and omitting it keeps the stored ones'
+      'A comment posted from the same account shortly after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply; an emoji or a Chinese, Japanese or Korean character counts as 2, and a link kept clickable with twitterKeepLinks as 23), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). A platform the post does not go to, an empty or too long comment, a second entry for one platform, a platform that also has threadReplies, a private or made for kids YouTube video and Facebook or Instagram stories are refused with 400. The comment goes out within about a minute of the platform publishing (about two minutes on YouTube), or within about a minute of delayMinutes after it when the entry sets one, and is retried up to 3 times; on X it is not retried and is billed like any X post. A comment may carry images through mediaUrls. A Facebook Page or Instagram account connected before first comments came to them, or a Threads account connected before 2026-11-28, must be reconnected once; until then its comment fails and firstCommentError says to reconnect. A comment that fails never fails the post: read firstCommentStatus and firstCommentError on the platform in get_post. On an update, sending the array replaces every first comment and omitting it keeps the stored ones'
     ),
   threadReplies: z
     .array(
@@ -931,7 +955,7 @@ const postExtrasFields = {
     )
     .optional()
     .describe(
-      "Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through mediaUrls, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. A platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are refused with 400. An entry with an empty texts array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A Threads account connected before 2026-11-28 must be reconnected once before its replies go out. A thread that fails never fails the post: read threadStatus, threadReplyIds and threadError on the platform in get_post. On an update, sending the array replaces every thread and omitting it keeps the stored ones"
+      "Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through mediaUrls, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium; an emoji or a Chinese, Japanese or Korean character counts as 2, and a link kept clickable with twitterKeepLinks as 23), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. A platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are refused with 400. An entry with an empty texts array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A Threads account connected before 2026-11-28 must be reconnected once before its replies go out. A thread that fails never fails the post: read threadStatus, threadReplyIds and threadError on the platform in get_post. On an update, sending the array replaces every thread and omitting it keeps the stored ones"
     ),
   platformThumbnails: z
     .array(
@@ -2321,7 +2345,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     {
       title: 'Upload Media',
       description:
-        'Upload images, videos or documents to AdaptlyPost storage and return public URLs for the mediaUrls of create_post, update_post, or bulk_schedule_posts. Three sources, combinable in one call: attachments (files the user attached in a ChatGPT conversation, which ChatGPT passes as file references; use this for every file attached in ChatGPT, whatever its size), urls (public https URLs the server streams straight into storage; private, internal and non-https addresses are refused) and files (base64 data, for small media attached in other apps; 30 MB decoded per call in total). Omitting all three returns an error. Accepts JPEG, PNG, WebP, GIF, MP4 and QuickTime, plus PDF, PPT, PPTX, DOC and DOCX for LinkedIn DOCUMENT posts, checked by file content (and, for Office files, the extension, so keep it in the name or URL); 50 MB per image, 100 MB per document and 1 GB per attachment or URL download, and base64 files up to 30 MB per call. Stored files are public immediately, post or no post, so only upload media the user supplied or asked for. For a file you hold that is over 30 MB, or any file over 1 GB, use get_upload_urls and PUT the bytes yourself; that path takes files up to 5 GB. Returns uploaded ({ publicUrl, key } per file) and mediaUrls; pass mediaUrls straight into the post. One publicUrl may be reused across any number of posts; the file is kept until the last post referencing it has published, so upload once and reuse rather than re-uploading per post.',
+        'Upload images, videos, documents or YouTube caption files to AdaptlyPost storage and return public URLs for the mediaUrls of create_post, update_post, or bulk_schedule_posts. Three sources, combinable in one call: attachments (files the user attached in a ChatGPT conversation, which ChatGPT passes as file references; use this for every file attached in ChatGPT, whatever its size), urls (public https URLs the server streams straight into storage; private, internal and non-https addresses are refused) and files (base64 data, for small media attached in other apps; 30 MB decoded per call in total). Omitting all three returns an error. Accepts JPEG, PNG, WebP, GIF, MP4 and QuickTime, plus PDF, PPT, PPTX, DOC and DOCX for LinkedIn DOCUMENT posts and SRT and VTT caption files for youtubeConfigs captionUrl, checked by file content (and, for Office and SRT files, the extension, so keep it in the name or URL); 50 MB per image, 100 MB per document, 10 MB per caption file and 1 GB per attachment or URL download, and base64 files up to 30 MB per call. Stored files are public immediately, post or no post, so only upload media the user supplied or asked for. For a file you hold that is over 30 MB, or any file over 1 GB, use get_upload_urls and PUT the bytes yourself; that path takes files up to 5 GB. Returns uploaded ({ publicUrl, key } per file) and mediaUrls; pass mediaUrls straight into the post, except the URL of a caption file, which goes in youtubeConfigs captionUrl. One publicUrl may be reused across any number of posts; the file is kept until the last post referencing it has published, so upload once and reuse rather than re-uploading per post.',
       inputSchema: {
         attachments: z
           .array(
@@ -2333,20 +2357,20 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
                   'MIME type ChatGPT reports for the file. Informational only: the stored type is detected from the file content'
                 ),
                 file_name: optionalAttachmentString().describe(
-                  'Name of the attached file, with its extension. The stored file is named after it; when omitted, the last segment of download_url is used instead, and a PPT, PPTX, DOC or DOCX file whose URL has no extension is then refused'
+                  'Name of the attached file, with its extension. The stored file is named after it; when omitted, the last segment of download_url is used instead, and a PPT, PPTX, DOC, DOCX or SRT file whose URL has no extension is then refused'
                 ),
               })
               .passthrough()
           )
           .optional()
           .describe(
-            'Files the user attached in the ChatGPT conversation: images, videos or documents, up to 1 GB each (50 MB per image, 100 MB per document). ChatGPT fills in each file reference; put every attached file the user wants to post here'
+            'Files the user attached in the ChatGPT conversation: images, videos, documents or caption files, up to 1 GB each (50 MB per image, 100 MB per document, 10 MB per caption file). ChatGPT fills in each file reference; put every attached file the user wants to post here'
           ),
         urls: z
           .array(z.string())
           .optional()
           .describe(
-            'Public https URLs of images, videos or documents to upload, up to 1 GB each (50 MB per image, 100 MB per document), e.g. ["https://example.com/photo.jpg", "https://example.com/deck.pdf"]'
+            'Public https URLs of images, videos, documents or caption files to upload, up to 1 GB each (50 MB per image, 100 MB per document, 10 MB per caption file), e.g. ["https://example.com/photo.jpg", "https://example.com/deck.pdf"]'
           ),
         files: z
           .array(
@@ -2404,7 +2428,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     {
       title: 'Get Media Upload URLs',
       description:
-        'Get presigned upload URLs for direct file uploads. Returns uploadUrl (PUT your file here) and publicUrl (use in create_post mediaUrls). This only mints a URL. You MUST PUT the file to uploadUrl and confirm a 2xx response before using publicUrl, otherwise create_post/bulk rejects it with "Media file(s) not found in storage". If the PUT cannot reach uploadUrl, for example a sandbox network proxy answers 403 or the storage host is not on its allowlist, do not retry it, do not stop, and never put the files in a public repo or file-sharing link: call open_upload_widget and have the user add the files through the upload box or upload link it returns. If the files are ones you made, hand them to the user as downloads first. Prefer upload_media for public URLs up to 1 GB and for inline files under 30 MB; use this for larger files you hold yourself. The PUT goes straight to storage without an AdaptlyPost size check, so it takes files up to 5 GB, the storage maximum. For each file, provide fileName and the mimeType that matches it. GIFs post only to Facebook, X, Bluesky, Mastodon, LinkedIn, Tumblr and WordPress, and the document types are for LinkedIn DOCUMENT posts. Keep the extension in fileName, since the post reads the file type from it. A publicUrl may be reused across any number of posts; the file is kept until the last post referencing it has published.',
+        'Get presigned upload URLs for direct file uploads. Returns uploadUrl (PUT your file here) and publicUrl (use in create_post mediaUrls). This only mints a URL. You MUST PUT the file to uploadUrl and confirm a 2xx response before using publicUrl, otherwise create_post/bulk rejects it with "Media file(s) not found in storage". If the PUT cannot reach uploadUrl, for example a sandbox network proxy answers 403 or the storage host is not on its allowlist, do not retry it, do not stop, and never put the files in a public repo or file-sharing link: call open_upload_widget and have the user add the files through the upload box or upload link it returns. If the files are ones you made, hand them to the user as downloads first. Prefer upload_media for public URLs up to 1 GB and for inline files under 30 MB; use this for larger files you hold yourself. The PUT goes straight to storage without an AdaptlyPost size check, so it takes files up to 5 GB, the storage maximum. For each file, provide fileName and the mimeType that matches it. GIFs post only to Facebook, X, Bluesky, Mastodon, LinkedIn, Tumblr and WordPress, the document types are for LinkedIn DOCUMENT posts, and the caption types (application/x-subrip, text/vtt) are for youtubeConfigs captionUrl. Keep the extension in fileName, since the post reads the file type from it. A publicUrl may be reused across any number of posts; the file is kept until the last post referencing it has published.',
       inputSchema: {
         files: z
           .array(
@@ -2475,7 +2499,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     {
       title: 'Upload From Device',
       description:
-        'Let the user add photos, videos or documents from their phone or computer. Use it when the user wants to post a file that has no public URL, such as a photo on their phone, a file attached in the chat that upload_media cannot read (in ChatGPT, pass attached files to upload_media as attachments instead), or a file you built in a sandbox whose network blocks the get_upload_urls uploadUrl. Never suggest putting the files in a public GitHub repo or a file-sharing link instead. In apps that show MCP Apps widgets, such as ChatGPT and Claude chat, it shows an upload box in the chat, and when the upload finishes the box sends a message listing the public media URLs. In apps that cannot show the box, such as Claude Cowork and Claude Code, it returns status upload_link with uploadUrl, a page the user opens in their browser to upload, and uploadId: give the user the link, wait until they say they finished, then call this tool again with that uploadId to get the media URLs. Pass the media URLs as mediaUrls to create_post, update_post or bulk_schedule_posts. Nothing is uploaded until the user picks files. Accepts JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC and DOCX, up to 1 GB per file, 50 MB per image and 100 MB per document; one upload link takes up to 50 files and 2 GB in total. Uploaded files are stored at public URLs.',
+        'Let the user add photos, videos, documents or YouTube caption files from their phone or computer. Use it when the user wants to post a file that has no public URL, such as a photo on their phone, a file attached in the chat that upload_media cannot read (in ChatGPT, pass attached files to upload_media as attachments instead), or a file you built in a sandbox whose network blocks the get_upload_urls uploadUrl. Never suggest putting the files in a public GitHub repo or a file-sharing link instead. In apps that show MCP Apps widgets, such as ChatGPT and Claude chat, it shows an upload box in the chat, and when the upload finishes the box sends a message listing the public media URLs. In apps that cannot show the box, such as Claude Cowork and Claude Code, it returns status upload_link with uploadUrl, a page the user opens in their browser to upload, and uploadId: give the user the link, wait until they say they finished, then call this tool again with that uploadId to get the media URLs. Pass the media URLs as mediaUrls to create_post, update_post or bulk_schedule_posts, and the URL of a caption file as youtubeConfigs captionUrl. Nothing is uploaded until the user picks files. Accepts JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC, DOCX, SRT and VTT, up to 1 GB per file, 50 MB per image, 100 MB per document and 10 MB per caption file; one upload link takes up to 50 files and 2 GB in total. Uploaded files are stored at public URLs.',
       inputSchema: {
         uploadId: z
           .string()
@@ -2574,7 +2598,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     'create_post',
     {
       title: 'Create Post',
-      description: `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. ${ACCOUNTS_PER_PLATFORM_RULE}. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. ${AWAITING_APPROVAL_RULE}. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
+      description: `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. ${ACCOUNTS_PER_PLATFORM_RULE}. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. ${AWAITING_APPROVAL_RULE}. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: createPostShape,
       outputSchema: resultSchema(
         apiResponses.createPost,

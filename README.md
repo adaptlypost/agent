@@ -226,7 +226,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
-| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits or the account's own profile, titles and flairs, Snapchat stories and Spotlights, the YouTube audio language, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
+| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits or the account's own profile, titles and flairs, Snapchat stories and Spotlights, the YouTube audio language and caption file, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
 | `validate_post` | Dry-run `create_post` with the same input: every problem, per account, without creating anything | No |
 | `get_post` | Get full details of a single post by ID | No |
 | `list_posts` | List posts with filters by status, platform, label, date range | No |
@@ -249,7 +249,7 @@ Create an API token on [Settings > API Tokens](https://adaptlypost.com/api-token
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
-| `upload_media` | Upload images, videos or documents from ChatGPT attachments, public URLs or base64 and get `mediaUrls` for a post | Yes |
+| `upload_media` | Upload images, videos, documents or YouTube caption files from ChatGPT attachments, public URLs or base64 and get `mediaUrls` for a post | Yes |
 | `get_upload_urls` | Mint presigned upload URLs for larger files; PUT the bytes, then use `publicUrl` | Yes |
 | `open_upload_widget` | Show an upload box in ChatGPT or Claude chat so the user can add files from their device; the box sends back the `mediaUrls`. Where the box can't show (Claude Cowork, Claude Code), it returns an upload link instead; call it again with `uploadId` to get the `mediaUrls` | Yes |
 

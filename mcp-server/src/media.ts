@@ -13,6 +13,7 @@ const MB = 1024 * 1024;
 const GB = 1024 * MB;
 export const MAX_IMAGE_BYTES = 50 * MB;
 export const MAX_DOCUMENT_BYTES = 100 * MB;
+export const MAX_CAPTION_BYTES = 10 * MB;
 export const MAX_DOWNLOAD_BYTES = 1 * GB;
 export const MAX_INLINE_UPLOAD_BYTES = 30 * MB;
 export const SNIFF_BYTES = 12;
@@ -32,6 +33,8 @@ export const EXT_BY_MIME: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
   'application/msword': '.doc',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/x-subrip': '.srt',
+  'text/vtt': '.vtt',
 };
 
 export const DOCUMENT_MIME_TYPES = [
@@ -41,6 +44,8 @@ export const DOCUMENT_MIME_TYPES = [
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ] as const;
+
+export const CAPTION_MIME_TYPES = ['application/x-subrip', 'text/vtt'] as const;
 
 const OLE2_BY_EXT: Record<string, string> = {
   doc: 'application/msword',
@@ -62,6 +67,16 @@ function ascii(bytes: Uint8Array, start: number, end: number): string {
   return String.fromCharCode(...bytes.subarray(start, end));
 }
 
+const UTF8_BOM = '\xef\xbb\xbf';
+const SRT_FIRST_CUE = /^\s*\d+\s/;
+
+function sniffCaptionType(bytes: Uint8Array, name: string): string | undefined {
+  const start = ascii(bytes, 0, SNIFF_BYTES);
+  const text = start.startsWith(UTF8_BOM) ? start.slice(UTF8_BOM.length) : start;
+  if (text.startsWith('WEBVTT')) return 'text/vtt';
+  return extensionOf(name) === 'srt' && SRT_FIRST_CUE.test(text) ? 'application/x-subrip' : undefined;
+}
+
 function sniffMimeType(bytes: Uint8Array, name: string): string | undefined {
   if (bytes.length < 12) return undefined;
   if (ascii(bytes, 0, 5) === '%PDF-') return 'application/pdf';
@@ -74,7 +89,7 @@ function sniffMimeType(bytes: Uint8Array, name: string): string | undefined {
   const box = ascii(bytes, 4, 8);
   if (box === 'ftyp') return ascii(bytes, 8, 12) === 'qt  ' ? 'video/quicktime' : 'video/mp4';
   if (QUICKTIME_ATOMS.has(box)) return 'video/quicktime';
-  return undefined;
+  return sniffCaptionType(bytes, name);
 }
 
 export function formatBytes(bytes: number): string {
@@ -85,13 +100,21 @@ function requireMediaType(head: Uint8Array, source: string, name: string): strin
   const mimeType = sniffMimeType(head, name);
   if (!mimeType) {
     throw new Error(
-      `${source} is not a JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC or DOCX file. Its content was checked, and for Office files its extension too.`
+      `${source} is not a JPEG, PNG, WebP, GIF, MP4, QuickTime, PDF, PPT, PPTX, DOC, DOCX, SRT or VTT file. Its content was checked, and for Office and SRT files its extension too.`
     );
   }
   return mimeType;
 }
 
+function isCaption(mimeType: string): boolean {
+  return CAPTION_MIME_TYPES.some((captionType) => captionType === mimeType);
+}
+
 function requireSizeLimit(mimeType: string, size: number, source: string): void {
+  if (isCaption(mimeType)) {
+    if (size > MAX_CAPTION_BYTES) throw new Error(`${source} is over the ${formatBytes(MAX_CAPTION_BYTES)} caption file limit.`);
+    return;
+  }
   if (mimeType.startsWith('image/') && size > MAX_IMAGE_BYTES) {
     throw new Error(`${source} is over the ${formatBytes(MAX_IMAGE_BYTES)} image limit.`);
   }
@@ -234,7 +257,7 @@ function httpsGet(url: URL, signal: AbortSignal): Promise<IncomingMessage> {
         lookup: publicOnlyLookup,
         signal,
         headers: {
-          Accept: `image/*,video/*,${DOCUMENT_MIME_TYPES.join(',')}`,
+          Accept: `image/*,video/*,${[...DOCUMENT_MIME_TYPES, ...CAPTION_MIME_TYPES].join(',')}`,
           'User-Agent': USER_AGENT,
         },
       },

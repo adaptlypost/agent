@@ -4,15 +4,15 @@ description: >
   Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X,
   LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat accounts
   connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools.
-  Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, connect links,
-  removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, publish now,
+  Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links,
+  moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, publish now,
   bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network,
   move or cancel a scheduled post, write a caption or generate an image with AI, asks how
   posts are doing, wants to see or answer comments, mentions, DMs or reviews, or wants to add a workspace,
   invite or remove a teammate. Trigger it for short asks too: "post this", "schedule it for Tuesday 9am",
   "reply to that review", "invite sam".
 metadata:
-  last-updated: "2026-12-17"
+  last-updated: "2026-12-22"
 ---
 
 # AdaptlyPost
@@ -28,19 +28,22 @@ that **Check for updates** in Kiro's Powers panel refreshes it.
 |-----|-------|
 | Pick a workspace | `list_workspaces` |
 | What this sign-in may do | `get_me` (also says whether the workspace requires approval), or `can` in `list_workspaces` |
-| Find accounts | `list_accounts` |
-| Manage accounts | `check_account` (Facebook pages), `remove_account`, `create_connect_link`, `revoke_connect_link` |
+| Find accounts | `list_accounts` (manual channels included) |
+| Manage accounts | `check_account` (Facebook pages), `remove_account`, `preview_account_move`, `move_account`, `create_connect_link`, `revoke_connect_link` |
 | Reel music | `search_instagram_audio` |
 | Pinterest boards | `list_pinterest_boards`, or `boardName` when the user named the board |
+| Reddit subreddits (not needed for a post on the user's own profile) | `list_reddit_subreddits` |
 | YouTube playlists | `list_youtube_playlists` |
 | WordPress categories | `list_wordpress_categories` |
 | LinkedIn mentions | `resolve_linkedin_organization` (company pages), `search_linkedin_followers` (people who follow a company page) |
-| Labels | `list_labels`, `set_post_labels` |
+| Labels | `list_labels`, `create_label`, `set_post_labels` |
 | Media | `upload_media`, `get_upload_urls`, `open_upload_widget` |
 | Check before posting | `validate_post`, `validate_bulk_posts` |
 | Write | `create_post`, `update_post`, `bulk_schedule_posts` |
+| Posting queues | `list_posting_queues`, then `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts` |
 | Go live | `publish_draft`, `retry_failed_platforms` |
 | Edit a live post | `update_published_post` |
+| Posted by hand | `mark_manual_post_posted` |
 | Take back | `unschedule_post`, `delete_post` |
 | Check | `get_post`, `list_posts`, `list_post_results` |
 | Recurring posts | `create_post` with `recurrence`, then `list_recurring_posts`, `get_recurring_post`, `pause_recurring_post`, `resume_recurring_post`, `delete_recurring_post` |
@@ -105,11 +108,14 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 1. **Accounts.** Call `list_accounts` once per workspace per session. Posts take account ids, never
    usernames. The simplest form is `accountIds`, which works out each account's platform. Otherwise
    Facebook pages go in `pageIds` and every other network has its own `<platform>ConnectionIds` array
-   (`linkedinConnectionIds`, `tumblrConnectionIds`, `telegramConnectionIds`, `wordpressConnectionIds`, and so on).
+   (`linkedinConnectionIds`, `tumblrConnectionIds`, `telegramConnectionIds`, `wordpressConnectionIds`,
+   `redditConnectionIds`, and so on). A `MANUAL` account is a manual channel, a place the user posts to by
+   hand such as a Substack; see Posted by hand below.
    Skip accounts whose `status` is `unauthorized` and tell the user to reconnect them in the app.
 2. **Draft.** Keep to each network's length in characters: Snapchat Spotlight 160, X 280, Bluesky 300, Threads 500, Mastodon 500,
    Pinterest 500, Google Business Profile 1,500, Instagram 2,200, TikTok 2,200 (4,000 on a photo post), LinkedIn 3,000, Telegram 4,096,
-   YouTube 5,000, Facebook 63,206, WordPress 100,000. Use
+   YouTube 5,000, Facebook 63,206, WordPress 100,000. On X an emoji or a Chinese, Japanese or Korean
+   character counts as 2, and a link kept clickable with `twitterKeepLinks` as 23. Use
    `platformTexts` when one network needs a shorter or different version. For anything unusual (several
    networks, media, stories, carousels), call `validate_post` with the same input first: it lists every
    problem per account and creates nothing. Save with `create_post` and `saveAsDraft: true`; a draft is
@@ -122,14 +128,15 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 4. **Go live.** `publish_draft` with a future `scheduledAt` schedules for that time. Without `scheduledAt`,
    a draft whose planned date is still in the future is scheduled for that date, and any other draft
    (undated, or its planned date already past) publishes now. `publishNow: true` publishes now even when
-   the draft has a planned date; sending it with `scheduledAt` fails with 400. Tell the user which one will
+   the draft has a planned date; sending it with `scheduledAt` or `queueId` fails with 400. `queueId` puts
+   the draft in a posting queue instead (see Posting queues below). Tell the user which one will
    happen before you call it. Content published now reaches the networks within moments and cannot be
    recalled. In a workspace that requires approval, `create_post` and `publish_draft` return
    `awaitingApproval: true` instead and nothing goes out until an Admin or Editor approves it.
 5. **Verify.** Publishing is asynchronous. Call `list_post_results` and report each network separately
    until no row is PENDING or PUBLISHING. One network can fail while the others succeed. A TikTok row with
    `tiktokDraftFallback: true` went to the TikTok inbox as a draft because of TikTok's daily cap; tell the
-   user to finish it in the TikTok app.
+   user to finish it in the TikTok app. An `AWAITING_MANUAL` row waits for the user to post it by hand.
 6. **Fix failures.** Read each `errorMessage` first. Call `retry_failed_platforms` only after the cause is
    fixed (a reconnected account, replaced media); a platform-side restriction fails again.
 
@@ -163,6 +170,11 @@ If the user already approved a new post word for word, you can call `create_post
   `revoke_invitation`, show what will go (the workspace and what it holds, the member and the workspaces
   they lose, the invited email) and wait for a yes. Confirm the email, workspaces and roles before
   `send_invitation`.
+- **Confirm account moves.** Call `preview_account_move` first, then show the account, the target workspace
+  (by name) and how many draft and scheduled posts move or split, and call `move_account` only after a yes.
+  Both need an organization owner or admin; a 403 `permission_denied` means an organization admin has to do it.
+- **Mark a manual post posted only when the user says it is live.** Never call `mark_manual_post_posted` on
+  your own; ask for the live link to pass as `postUrl`.
 - **Confirm `remove_account`** naming the account. It takes the account off every pending and recurring
   post, and bringing it back means connecting it again.
 - **RSS feeds post with nobody watching.** Confirm the feed, the accounts, `postMode` and the text before
@@ -189,7 +201,7 @@ If the user already approved a new post word for word, you can call `create_post
   Send `boardId` or `boardName`, never both in one config (400). A board belongs to one Pinterest account,
   so each config's board must be on its `connectionId`. With neither, the pin goes to a public board
   named "AdaptlyPost", created on the account the first time it is needed; leave both out only when the
-  user is happy with that board. A 400 from `list_pinterest_boards` usually means the user has to
+  user is happy with that board. The same config takes `aiGenerated` (see AI labels). A 400 from `list_pinterest_boards` usually means the user has to
   reconnect the Pinterest account in the app.
 - **Pinterest board sections**: to pin into a section of the chosen board, pass its name as
   `boardSectionName` (matched exact first, then case-insensitive) or its id as `boardSectionId`, never both.
@@ -200,6 +212,35 @@ If the user already approved a new post word for word, you can call `create_post
   the user which playlist to use unless they named it, and pass its `id` as `youtubeConfigs.playlistId`. A
   playlist belongs to one channel, so list the playlists of each channel you post to. A 400 from
   `list_youtube_playlists` usually means the user has to reconnect the YouTube account in the app.
+- **Reddit** accounts go in `redditConnectionIds`, and each one needs a `redditConfigs` entry
+  `{ connectionId, target?, subreddit?, title, flairId?, link?, nsfw? }`. When the user wants the post on
+  their own profile, send `target: "PROFILE"` with a `title` and no `subreddit` or `flairId`; it goes to
+  `u/<username>` of that account. Never send `u_<username>` as a `subreddit`. Whether a profile takes images
+  or video depends on that profile. Any other post goes to a subreddit: call `list_reddit_subreddits` with
+  the Reddit account's id, ask the user which subreddit to post in unless they named one, and pass its
+  `name` (no `r/`) with a `title` of up to 300 characters; the post text becomes the body. `target` left out
+  means `SUBREDDIT` on a new post; in `update_post` without `platforms` it keeps the stored target. When the
+  subreddit has `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`, or Reddit refuses the post. Pick
+  a subreddit whose `allowImages`, `allowVideos` or `allowGalleries` fits the media. A post that is not a
+  draft fails with 400 `REDDIT_TITLE_REQUIRED` when it has no title, and with 400 `REDDIT_SUBREDDIT_REQUIRED`
+  when it has no subreddit and `target` is not `PROFILE`. A `link` to a private address fails with 400
+  `REDDIT_LINK_NOT_PUBLIC`. Fix the config and send it again.
+  Text up to 30,000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or
+  WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics.
+- **Snapchat** accounts go in `snapchatConnectionIds`, and a post can go to several of them. Each post is
+  exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5
+  minutes); no text-only posts or carousels. `snapchatConfigs` entries are
+  `{ connectionId, postType?, storyDuration? }`. `postType` `STORY` (the default) posts a Public Story,
+  which carries no text, so Snapchat drops the caption. `storyDuration` keeps a story up for `ONE_DAY` (the
+  default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`. `SPOTLIGHT` posts the video to Spotlight with the post
+  text, up to 160 characters, as its description, and Snapchat reviews it before it goes live. An account
+  without a config posts a one-day story. A Spotlight on a post without a video fails with 400
+  `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, and sending it again fails the same way. Ask the user whether to
+  switch that account to `STORY` or attach a video. Posts go to the account's Snapchat Public Profile, the
+  only kind Snapchat lets AdaptlyPost post to. AdaptlyPost connects Snapchat through bundle.social, so when
+  the user connects an account in the app or through a connect link, Snapchat asks them to approve
+  bundle.social. `get_post` shows `snapchatPostType` and `snapchatStoryDuration`. No first comments,
+  threads or analytics.
 - **Instagram, TikTok and YouTube** need media. Instagram and Facebook take `postType` `FEED`, `REEL` or
   `STORY` in `instagramConfigs` and `facebookConfigs`; `REEL` needs a video and `STORY` an image, video or
   carousel (each item becomes its own story). `shareToStory: true` on a `FEED` or `REEL` post also posts
@@ -208,6 +249,12 @@ If the user already approved a new post word for word, you can call `create_post
   `youtubeConfigs`. When the video is not in English, set `youtubeConfigs.defaultAudioLanguage` to the
   spoken language as a tag such as `pt-BR` or `es-419`, so YouTube does not treat it as English; `null`
   clears a saved value. It does not turn off YouTube's automatic dubbing.
+- **YouTube captions**: to give a video subtitles, upload an `.srt` or `.vtt` file (max 10 MB) the way you
+  upload media, then send its `publicUrl` as `youtubeConfigs.captionUrl` with `youtubeConfigs.captionLanguage`
+  (a tag such as `en` or `pt-BR`), never in `mediaUrls`. One without the other is a 400, and
+  `captionUrl: null` removes a saved caption. The file goes up right after the video,
+  `scheduleOnYouTube` included. If YouTube refuses it, the video stays live without captions: `get_post`
+  shows `youtubeCaptionStatus` (`PENDING`, `ADDED` or `FAILED`) and `youtubeCaptionError`.
 - **YouTube scheduled on YouTube**: `youtubeConfigs.scheduleOnYouTube: true` uploads the video 48 hours
   before `scheduledAt` (at once when `scheduledAt` is closer), as a private video that YouTube itself makes public at `scheduledAt`. Offer it when
   the user wants to run a Test & Compare (thumbnail or title A/B test) in YouTube Studio before launch.
@@ -228,14 +275,22 @@ If the user already approved a new post word for word, you can call `create_post
   `youtubeConfigs.aiGenerated` shows YouTube's "Altered or synthetic content" label;
   `tiktokConfigs.aiGenerated` labels TikTok videos; `facebookConfigs.aiGenerated` shows Facebook's "AI info"
   label on every `VIDEO` post, whatever its `postType` (Facebook publishes every video as a reel, and a video
-  story carries the label too), and photos, carousels and text posts are refused with 400;
+  story carries the label too), and on `IMAGE` and `CAROUSEL` posts that are not stories; text posts and
+  photo stories are refused with 400.
   `twitterConfigs.aiGenerated` sets `made_with_ai` on the X post, and X labels it;
-  `threadsConfigs.aiGenerated` shows Threads' "AI info" label on text, image, video and carousel posts
-  (thread replies do not carry it); `pinterestConfigs.aiGenerated` sends Pinterest the `AI_MODIFIED`
-  disclosure, which shows an "AI modified" label on image, video and carousel Pins, and
-  `pinterestConfigs.aiGeneratedPerson` adds the `SYNTHETIC_PERFORMER` disclosure for a Pin that shows a
-  person generated with AI. `threadsConfigs`
-  entries take a `connectionId` from `threadsConnectionIds`. Set them when the user made the media with AI.
+  `pinterestConfigs.aiGenerated` sends Pinterest the `AI_MODIFIED` disclosure, which shows an "AI modified"
+  label on image, video and carousel Pins, and `pinterestConfigs.aiGeneratedPerson` adds the
+  `SYNTHETIC_PERFORMER` disclosure for a Pin that shows a person generated with AI; `threadsConfigs.aiGenerated` shows Threads' "AI info" label on
+  text, image, video and carousel posts (on a carousel the label covers the whole post; thread replies do
+  not carry it). `threadsConfigs` items are `{ connectionId, aiGenerated?, topicTag? }`, and `connectionId` must match
+  an entry in `threadsConnectionIds`. Set an `aiGenerated` flag only when the user says the content is
+  AI-generated; never infer it, not even from media made with `generate_image`. Omit it or send `false` for
+  no label. `get_post` and `list_posts` show `twitterAiGenerated`, `pinterestAiGenerated` and
+  `threadsAiGenerated` on a platform whose copy carries the label.
+- **Threads topic**: `threadsConfigs.topicTag` is the topic of the Threads post, sent to Threads as
+  `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no
+  periods (.) or ampersands (&). One topic per post; thread replies don't carry it. When the user gives a
+  Threads post a topic, use `topicTag` instead of adding a hashtag. `get_post` shows it as `threadsTopicTag`.
 - **Instagram trial reels**: `instagramConfigs.trialGraduation` (`MANUAL` or `SS_PERFORMANCE`) works only for
   a single video posted as a reel or feed video, on an account Instagram has enabled for trial reels.
 - **LinkedIn documents** (PDF, PPT, PPTX, DOC, DOCX): `contentType: DOCUMENT`, exactly one file in
@@ -244,18 +299,22 @@ If the user already approved a new post word for word, you can call `create_post
 - **LinkedIn reshares**: `linkedinConfigs.reshareOf` takes a `urn:li:share:` or `urn:li:ugcPost:` URN (the
   `platformPostId` of an earlier LinkedIn post) or a `linkedin.com/feed/update/<urn>` link, and posts the
   text as commentary on it. `urn:li:activity:` links fail. Not available in bulk.
-- **X quote posts**: `twitterConfigs.quoteOf` takes an `x.com/<handle>/status/<id>` link or the post's
+- **X quote posts**: `twitterConfigs` items are `{ connectionId, quoteOf?, aiGenerated? }`. `quoteOf` takes an `x.com/<handle>/status/<id>` link or the post's
   numeric id (the `platformPostId` of an earlier X post) and posts the text as a quote of it. X only lets an
   account quote its own posts or posts that mention it, so a link naming another handle fails. Needs text,
-  drops media on that account, and costs the same as any X post. Works in bulk too, per item or for the
-  whole batch.
+  drops media on that account, and costs the same as any X post.
 - **Facebook text backgrounds**: `facebookConfigs.textFormatPresetId` (for example `106018623298955`, solid
   purple) on a `TEXT` post with no media and at most 130 characters. If Facebook refuses it, the post goes
   out as plain text.
-- **Link cards**: `facebookConfigs.link` and `linkedinConfigs.link` take a destination URL (UTM parameters
-  kept) for a `TEXT` post with no media. The caption goes out as written and the platform builds a clickable
-  card from the page's Open Graph image, title and description. Without it, the first URL in the text becomes
-  the card. If the platform refuses the card, the post goes out as plain text with the URL after the caption.
+- **Facebook and LinkedIn link cards**: `facebookConfigs.link` and `linkedinConfigs.link` take the URL a
+  link card opens (http or https, max 2048, UTM parameters kept) on a `TEXT` post with no media. The caption
+  goes out as written, with no URL in it, and the network builds the card from the page's Open Graph image,
+  title and description. Without `link`, the first URL in the text becomes the card. On Facebook it wins
+  over `textFormatPresetId`; on LinkedIn it is ignored with `reshareOf`. A `link` on a post with media fails
+  with 400 `LINK_CARD_TEXT_ONLY` (drop the link or the media), a private or internal address with 400
+  `LINK_CARD_NOT_PUBLIC`. If the network refuses the card, or LinkedIn finds no preview, the post goes out
+  as plain text with the URL after the caption. `get_post` shows it as `facebookLink` or `linkedinLink`.
+  The LinkedIn one is not available in bulk.
 - **Facebook link carousels**: `facebookConfigs.imageLayout: CAROUSEL` with 2 to 5 images, `postType`
   `FEED` and one `carouselCards` entry (`link`, optional `title` and `description`) per image. Facebook
   shows the card text only for links to a website the Page owns. `GRID` is the plain photo grid.
@@ -278,20 +337,6 @@ If the user already approved a new post word for word, you can call `create_post
 - **Telegram** channels and groups go in `telegramConnectionIds`. Text up to 4,096 characters, up to 10
   images (10 MB each) or one MP4 or MOV video (50 MB); a caption over 1,024 characters goes out as its
   own message after the media.
-- **Snapchat** accounts go in `snapchatConnectionIds`, and a post can go to several of them. Each post is
-  exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5
-  minutes); no text-only posts or carousels. `snapchatConfigs` entries are
-  `{ connectionId, postType?, storyDuration? }`. `postType` `STORY` (the default) posts a Public Story,
-  which carries no text, so Snapchat drops the caption. `storyDuration` keeps a story up for `ONE_DAY` (the
-  default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`. `SPOTLIGHT` posts the video to Spotlight with the post
-  text, up to 160 characters, as its description, and Snapchat reviews it before it goes live. An account
-  without a config posts a one-day story. A Spotlight on a post without a video fails with 400
-  `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, and sending it again fails the same way. Ask the user whether to
-  switch that account to `STORY` or attach a video. Posts go to the account's Snapchat Public Profile, the
-  only kind Snapchat lets AdaptlyPost post to. AdaptlyPost connects Snapchat through bundle.social, so when
-  the user connects an account in the app or through a connect link, Snapchat asks them to approve
-  bundle.social. `get_post` shows `snapchatPostType` and `snapchatStoryDuration`. No first comments,
-  threads or analytics.
 - **Google Business Profile** posts go in `googleBusinessConnectionIds`. Text or one JPEG or PNG image up to
   5 MB, no video or carousel. `googleBusinessConfigs` sets `topicType`: `STANDARD` (the default),
   `EVENT` or `OFFER`; events and offers need `eventTitle`, `eventStart` and `eventEnd` as `YYYY-MM-DD` or
@@ -299,8 +344,8 @@ If the user already approved a new post word for word, you can call `create_post
   `ORDER`, `SHOP`, `LEARN_MORE`, `SIGN_UP`, `CALL`) with `callToActionUrl` for all but `CALL`. Offers can
   add `offerCouponCode`, `offerRedeemUrl` and `offerTerms`.
 - **X links**: links in X text are broken on purpose (`example.com` becomes `example. com`) because X
-  charges far more for posts with links. `twitterKeepLinks: true` keeps them clickable only on AppSumo
-  lifetime deals, for 20 credits instead of 2; any other plan gets a 400. Don't set it unless asked.
+  charges far more for posts with links. `twitterKeepLinks: true` keeps them clickable on any plan, and each
+  X post or reply that keeps a link costs 20 credits. Don't set it unless asked.
 - **Carousels** use `contentType: CAROUSEL` with 2 or more media URLs: up to 4 on Bluesky and Mastodon,
   5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
   TikTok. Only Instagram
@@ -315,14 +360,16 @@ Each of these is a list with one entry per platform, and works on `create_post`,
 `bulk_schedule_posts` item. On `update_post`, sending the list replaces every entry; leaving it out keeps
 the stored ones.
 
-- **First comments** (`firstComments: [{ platform, text, delayMinutes? }]`) go up under the post from the same account
-  within about a minute of it publishing (about two minutes on YouTube). LinkedIn (1,250 characters), X (280),
+- **First comments** (`firstComments: [{ platform, text, delayMinutes?, mediaUrls? }]`) go up under the post from the same account
+  within about a minute of it publishing (about two minutes on YouTube). LinkedIn (1,250 characters), X (280, counted as in step 2),
   Threads (500), Bluesky (300), Mastodon (500), YouTube (10,000), Facebook (8,000) and Instagram (2,200) only,
   not on stories or private or made-for-kids YouTube videos. `delayMinutes` (an integer from 0 to 10080, 7 days)
   is how many minutes after the platform publishes to post the comment, and the comment then goes out within
   about a minute of that time. Omitted or 0 means no delay. Once the post is published the delay cannot be
-  changed; deleting the post cancels a comment that has not gone out yet. A Facebook Page or Instagram account
-  connected before first comments came to them needs one reconnect. A failed comment never fails the post:
+  changed; deleting the post cancels a comment that has not gone out yet. `mediaUrls` attaches images from
+  `upload_media`: up to 4 on X, Threads, Bluesky and Mastodon, 1 on Facebook and LinkedIn; Instagram and
+  YouTube comments take text only. A Facebook Page or Instagram account connected before first comments came
+  to them, or a Threads account connected before 2026-11-28, needs one reconnect. A failed comment never fails the post:
   read `firstCommentStatus` and `firstCommentError` in `get_post`, where `firstCommentDelayMinutes` echoes the
   delay and `firstCommentDueAt`, set once the platform publishes, says when a `PENDING` comment is due. It goes
   out within about a minute of that time.
@@ -330,7 +377,8 @@ the stored ones.
   Threads, Bluesky and Mastodon, up to 25 replies, each within that network's post length. `mediaUrls` gives
   each reply up to 4 JPEG, PNG, GIF or WEBP images from `upload_media`, one list per reply in `texts` order
   (`[]` for a reply without images); a reply with images may leave its text empty. A network cannot have
-  both a thread and a first comment. A failed thread never fails the post: read `threadStatus` and
+  both a thread and a first comment. A Threads account connected before 2026-11-28 needs one reconnect
+  before its replies go out. A failed thread never fails the post: read `threadStatus` and
   `threadError` in `get_post`.
 - **Thumbnail per network** (`platformThumbnails: [{ platform, thumbnailUrl?, thumbnailTimestampMs? }]`)
   for video posts. YouTube, Facebook, Instagram, LinkedIn, Pinterest and Telegram take an image or a frame
@@ -384,14 +432,31 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   `platformMedia` and `labelIds` take effect without it. In a workspace that requires approval, changing the content
   of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new
   version is approved.
+- **Edit a live post** with `update_published_post`: the caption or message, plus the title on YouTube and
+  Pinterest and the tags on YouTube. Media never changes, and the post keeps its link, analytics and
+  comments. Read the post with `get_post` first and pass the entry's `id` as `platformId`. Each entry of
+  `platforms`, and each row of `list_post_results`, has `editableFields` (`TEXT`, `TITLE`, `TAGS`): send only
+  the fields it lists. It is empty until AdaptlyPost publishes the entry and always empty where the platform
+  cannot edit a published post (Instagram, X, Threads, TikTok, Bluesky, Reddit, Tumblr, WordPress, Snapchat,
+  and Facebook photo, video, reel and story posts) or the user posted it by hand; tell the user it can't be
+  changed. The current text is the entry's `text`, or the post's when the entry has none, and the current
+  title and tags are in `youtubeVideoTitle`, `youtubeTags` and `pinterestTitle`. `tags` replaces every tag.
+  Show the account, the platform, the current text and the new text, and call it only after the user says
+  yes, as for a delete. AdaptlyPost stores the new text only once the platform accepts it. After a 502
+  `published_post_edit_unavailable` or a timeout the platform may still have applied the edit, so check the
+  live post before trying again. `published_post_edit_reconnect_required` and
+  `published_post_account_disconnected` mean the user has to reconnect the account. A YouTube edit spends
+  51 units of the channel's daily API quota.
 - **Labels** organise posts inside AdaptlyPost, for example one label per brand or client, and never reach
   a network. Call `list_labels` and pass the ids of the labels the user named as `labelIds` (up to 10) on
   `create_post`, `validate_post` or `update_post`. On `update_post` the list replaces every label, `[]`
-  removes them all and leaving it out keeps them. `bulk_schedule_posts` takes none, so add labels to those
-  posts afterwards with `update_post`. To change the labels of a post `update_post` refuses, a published
-  one for example, call `set_post_labels` with the post id and the full list of label ids; it works in any
-  status and changes nothing on the network. Labels are created in the AdaptlyPost app; an id that is not a
-  label of the workspace fails with 400.
+  removes them all and leaving it out keeps them. To change the labels of a post `update_post` refuses, a
+  published one for example, call `set_post_labels` with the post id and the full list of label ids; it works
+  in any status and changes nothing on the network. An id that is not a label of the workspace fails with 400.
+  When the user names a label that `list_labels` doesn't have, create it with `create_label` (`name` 1-40
+  characters, `color` a hex `#RRGGBB`) and use the returned `id`. Names are unique per workspace: a 409 means
+  the label exists, so take its id from `list_labels`. Up to 100 labels; renaming and deleting them happen in
+  the AdaptlyPost app.
 - **Move** a scheduled post with `update_post` and a new `scheduledAt`. Moving it more than a minute into
   the past fails; use `publish_draft` with `publishNow: true` to publish now. On a draft, a new
   `scheduledAt` only changes its planned date; the post stays a draft until `publish_draft`.
@@ -407,14 +472,30 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   (have the user reconnect the channel first if it was disconnected).
 - **Bulk**: `bulk_schedule_posts` takes up to 100 posts that share the same platforms, accounts and
   configs; an item can carry its own `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`,
-  `threadsConfigs`, `youtubeConfigs`, `pinterestConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `twitterConfigs` or `snapchatConfigs` to replace the shared
+  `youtubeConfigs`, `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs` or `snapchatConfigs` to replace the shared
   ones, plus its own `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and
-  `platformAspectRatios`.
+  `platformAspectRatios`. `twitterKeepLinks`, `linkedinConfigs` and `labelIds` are not available in bulk; add labels to those
+  posts afterwards with `update_post`.
   Run `validate_bulk_posts` with the same input first and fix every item it flags. It has no draft mode,
   so show the whole batch as a table (time, network, text, media) and get one explicit "yes" first. Read
   every result row; one bad item fails alone. In a workspace that requires approval every item is saved as a draft
   for an Admin or Editor to approve: its row shows `success: true` and `isScheduled: false` with no `awaitingApproval`
   flag. Tell the user the batch waits for approval; do not retry.
+- **Posting queues** are sets of weekly posting times the user sets up in the app. When the user says to
+  add a post to their queue or the next free slot, call `list_posting_queues`, match the queue by name and
+  pass its `id` as `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts`, with no
+  `scheduledAt`; the post takes the queue's next free time for its accounts. `queuePosition: FIRST` puts it
+  at the front and moves the queued posts one time later; `NEXT_FREE` is the default. In bulk, items may
+  leave out `scheduledAt` when the batch has `queueId`. Errors: `posting_queue_not_found` (404, pick a queue
+  from the list), `posting_queue_has_no_slots` (400, the user adds times in the app), `posting_queue_full`
+  (400, free a time or use another queue), `posting_queue_busy` (409, retry).
+- **Posted by hand**: `manualChannelIds` plans a post for manual channels (`MANUAL` accounts from
+  `list_accounts`, also accepted in `accountIds`), and `publishManuallyAccountIds` marks connected accounts
+  of the post that the user posts to by hand. AdaptlyPost publishes nothing for them: at the post time the
+  row turns `AWAITING_MANUAL`, the user gets a reminder and webhooks subscribed to `post.manual_due` receive
+  the post. Once the user says it is live, call `mark_manual_post_posted` with the post id, the row's
+  `platformId` from `list_post_results` and the live link as `postUrl`. On `update_post` both lists are read
+  only when `platforms` is sent.
 - **Find posts** with `list_posts` (filter by `statuses`, `platforms`, `labelIds`, `startDate`, `endDate`; page with
   `offset` while `hasMore` is true). Use `get_post` for one full record.
 
@@ -474,6 +555,11 @@ signed-in member to be an organization owner or admin; otherwise they fail with 
   member who is not an organization admin can only invite `org-member`, to workspaces they manage, with a
   role no higher than their own. `list_invitations` and `revoke_invitation` cover the invitations that
   include the workspace the call acts in.
+
+- **Move an account** to another workspace of the organization with `move_account`, after
+  `preview_account_move` and a yes (see Safety rules). It takes its analytics, inbox, drafts and scheduled
+  posts along; a post shared with accounts that stay is split. Recurring posts and RSS feeds keep running
+  without it. A 409 `workspace_connection_limit_reached` means the target workspace has no free connection.
 
 ## Times
 

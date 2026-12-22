@@ -72,6 +72,8 @@ const ACCEPT = [
   '.pptx',
   '.doc',
   '.docx',
+  '.srt',
+  '.vtt',
 ].join(',');
 
 export function uploadWidgetHtml(serverOrigin: string, linkId?: string): string {
@@ -146,7 +148,7 @@ export function uploadWidgetHtml(serverOrigin: string, linkId?: string): string 
     <strong id="finished-title"></strong>
     <p>Go back to your chat and say you're done. The assistant picks up the files from here. You can still add more.</p>
   </div>
-  <p class="note">JPEG, PNG, WebP, GIF, MP4, MOV, PDF, PowerPoint or Word. Uploaded files are stored at public links so they can be posted.</p>
+  <p class="note">JPEG, PNG, WebP, GIF, MP4, MOV, PDF, PowerPoint or Word, and SRT or VTT captions for YouTube. Uploaded files are stored at public links so they can be posted.</p>
 <script>
 (() => {
   const ORIGIN = ${JSON.stringify(serverOrigin)};

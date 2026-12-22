@@ -486,6 +486,16 @@ function buildYouTubeConfig(parsed) {
     error("--youtube-audio-language needs a language tag such as en or pt-BR");
     process.exit(1);
   }
+  for (const flag of ["youtube-caption-url", "youtube-caption-language"]) {
+    if (parsed[flag] === true) {
+      error(`--${flag} needs a value`);
+      process.exit(1);
+    }
+  }
+  if (Boolean(parsed["youtube-caption-url"]) !== Boolean(parsed["youtube-caption-language"])) {
+    error("Pass --youtube-caption-url and --youtube-caption-language together");
+    process.exit(1);
+  }
   if (parsed["youtube-playlist"] === true) {
     error("--youtube-playlist needs a playlist id from youtube:playlists");
     process.exit(1);
@@ -493,6 +503,8 @@ function buildYouTubeConfig(parsed) {
   return withoutEmpty({
     aiGenerated: parsed["youtube-ai-generated"] ? true : undefined,
     defaultAudioLanguage: parsed["youtube-audio-language"] && String(parsed["youtube-audio-language"]),
+    captionUrl: parsed["youtube-caption-url"] && String(parsed["youtube-caption-url"]),
+    captionLanguage: parsed["youtube-caption-language"] && String(parsed["youtube-caption-language"]),
     scheduleOnYouTube: parsed["youtube-schedule-on-youtube"] ? true : undefined,
     playlistId: parsed["youtube-playlist"] && String(parsed["youtube-playlist"]),
   });

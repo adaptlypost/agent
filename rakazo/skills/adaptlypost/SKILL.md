@@ -2,7 +2,7 @@
 name: adaptlypost
 description: Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-17"
+  last-updated: "2026-12-22"
 ---
 
 # AdaptlyPost
@@ -104,7 +104,8 @@ Every call acts as the signed-in member, with the role they hold in that workspa
    Skip accounts whose `status` is `unauthorized` and tell the user to reconnect them in the app.
 2. **Draft.** Keep to each network's length in characters: Snapchat Spotlight 160, X 280, Bluesky 300, Threads 500, Mastodon 500,
    Pinterest 500, Google Business Profile 1,500, Instagram 2,200, TikTok 2,200 (4,000 on a photo post), LinkedIn 3,000, Telegram 4,096,
-   YouTube 5,000, Facebook 63,206, WordPress 100,000. Use
+   YouTube 5,000, Facebook 63,206, WordPress 100,000. On X an emoji or a Chinese, Japanese or Korean
+   character counts as 2, and a link kept clickable with `twitterKeepLinks` as 23. Use
    `platformTexts` when one network needs a shorter or different version. For anything unusual (several
    networks, media, stories, carousels), call `validate_post` with the same input first: it lists every
    problem per account and creates nothing. Save with `create_post` and `saveAsDraft: true`; a draft is
@@ -168,7 +169,8 @@ If the user already approved a new post word for word, you can call `create_post
   post, and bringing it back means connecting it again.
 - **RSS feeds post with nobody watching.** Confirm the feed, the accounts, `postMode` and the text before
   `create_rss_feed`, before switching a feed to `SCHEDULE` or `PUBLISH`, and before `resume_rss_feed`.
-  Show `preview_rss_feed` first. `DRAFT` mode is the safe default.
+  Show `preview_rss_feed` first. `DRAFT` mode is the safe default. A Pinterest target can send its pins
+  to one board with `boardId` from `list_pinterest_boards`; without it they go to the AdaptlyPost board.
 - **Webhook secrets** never reach you. `create_webhook` returns `secretRevealUrl`, a one-time link valid for
   30 minutes. Give it to the user to open in their browser; do not open or fetch it yourself.
 - **One account per post on X, Pinterest, TikTok, YouTube, Reddit and Google Business Profile.** Those
@@ -237,6 +239,12 @@ If the user already approved a new post word for word, you can call `create_post
   `youtubeConfigs`. When the video is not in English, set `youtubeConfigs.defaultAudioLanguage` to the
   spoken language as a tag such as `pt-BR` or `es-419`, so YouTube does not treat it as English; `null`
   clears a saved value. It does not turn off YouTube's automatic dubbing.
+- **YouTube captions**: to give a video subtitles, upload an `.srt` or `.vtt` file (max 10 MB) the way you
+  upload media, then send its `publicUrl` as `youtubeConfigs.captionUrl` with `youtubeConfigs.captionLanguage`
+  (a tag such as `en` or `pt-BR`), never in `mediaUrls`. One without the other is a 400, and
+  `captionUrl: null` removes a saved caption. The file goes up right after the video,
+  `scheduleOnYouTube` included. If YouTube refuses it, the video stays live without captions: `get_post`
+  shows `youtubeCaptionStatus` (`PENDING`, `ADDED` or `FAILED`) and `youtubeCaptionError`.
 - **YouTube scheduled on YouTube**: `youtubeConfigs.scheduleOnYouTube: true` uploads the video 48 hours
   before `scheduledAt` (at once when `scheduledAt` is closer), as a private video that YouTube itself makes public at `scheduledAt`. Offer it when
   the user wants to run a Test & Compare (thumbnail or title A/B test) in YouTube Studio before launch.
@@ -343,7 +351,7 @@ Each of these is a list with one entry per platform, and works on `create_post`,
 the stored ones.
 
 - **First comments** (`firstComments: [{ platform, text, delayMinutes?, mediaUrls? }]`) go up under the post from the same account
-  within about a minute of it publishing (about two minutes on YouTube). LinkedIn (1,250 characters), X (280),
+  within about a minute of it publishing (about two minutes on YouTube). LinkedIn (1,250 characters), X (280, counted as in step 2),
   Threads (500), Bluesky (300), Mastodon (500), YouTube (10,000), Facebook (8,000) and Instagram (2,200) only,
   not on stories or private or made-for-kids YouTube videos. `delayMinutes` (an integer from 0 to 10080, 7 days)
   is how many minutes after the platform publishes to post the comment, and the comment then goes out within
@@ -406,11 +414,29 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
 - **Edit** a DRAFT or SCHEDULED post with `update_post`. A post that failed on every platform can be edited
   too and becomes a draft again, ready for `publish_draft`. `update_post` cannot edit a post that published anywhere; use
   `update_published_post` for the text of its live copies, one platform entry at a time. Omitted fields
-  keep their values. Sending `platforms` replaces every target, so resend every connection array and
-  config you want to keep. `mediaUrls` and `mediaAltTexts` only take effect together with `platforms`;
+  keep their values. To change one platform's settings, send only that config (for example
+  `pinterestConfigs` with the new `boardId`) without `platforms`: only the fields you send change on that
+  account, and every other field and platform stays as stored. Sending `platforms` replaces every target,
+  so use it only to add or remove accounts, and resend every connection array and config you want to
+  keep. `mediaUrls` and `mediaAltTexts` only take effect together with `platforms`;
   `platformMedia` and `labelIds` take effect without it. In a workspace that requires approval, changing the content
   of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new
   version is approved.
+- **Edit a live post** with `update_published_post`: the caption or message, plus the title on YouTube and
+  Pinterest and the tags on YouTube. Media never changes, and the post keeps its link, analytics and
+  comments. Read the post with `get_post` first and pass the entry's `id` as `platformId`. Each entry of
+  `platforms`, and each row of `list_post_results`, has `editableFields` (`TEXT`, `TITLE`, `TAGS`): send only
+  the fields it lists. It is empty until AdaptlyPost publishes the entry and always empty where the platform
+  cannot edit a published post (Instagram, X, Threads, TikTok, Bluesky, Reddit, Tumblr, WordPress, Snapchat,
+  and Facebook photo, video, reel and story posts) or the user posted it by hand; tell the user it can't be
+  changed. The current text is the entry's `text`, or the post's when the entry has none, and the current
+  title and tags are in `youtubeVideoTitle`, `youtubeTags` and `pinterestTitle`. `tags` replaces every tag.
+  Show the account, the platform, the current text and the new text, and call it only after the user says
+  yes, as for a delete. AdaptlyPost stores the new text only once the platform accepts it. After a 502
+  `published_post_edit_unavailable` or a timeout the platform may still have applied the edit, so check the
+  live post before trying again. `published_post_edit_reconnect_required` and
+  `published_post_account_disconnected` mean the user has to reconnect the account. A YouTube edit spends
+  51 units of the channel's daily API quota.
 - **Labels** organise posts inside AdaptlyPost, for example one label per brand or client, and never reach
   a network. Call `list_labels` and pass the ids of the labels the user named as `labelIds` (up to 10) on
   `create_post`, `validate_post` or `update_post`. On `update_post` the list replaces every label, `[]`

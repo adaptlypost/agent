@@ -1,0 +1,73 @@
+README.md
+  s_02cc1abc9bb54d::t_618c43e6a73d7c 229,252
+gemini-extension.json
+  s_503a074ff52fa7::t_b3e0f0d5ec023c 3
+kiro-power/plugin.json
+  s_503a074ff52fa7::t_6e1f614d8ace4b 4
+kiro-power/skills/adaptlypost/SKILL.md
+  s_f760e2acd97525::t_db8afd207bb2aa 7-8,15,31-32,35,39,43,46,111-113,117-118,131-132,139,173-177,204,215-243,252-257,278-279,281-293,302,305,309-317,347-348,363-364,369-372,380-381,435-449,453-459,475,477-478,484-498,559-563
+kiro-power/skills/adaptlypost/references/media.md
+  s_02cc1abc9bb54d::t_e22960390f5f3c 77
+lhm.plugin.json
+  s_503a074ff52fa7::t_958447c4ab5f19 4,923,946,955,962,990-992,1031,1057-1059,1097,1168,1418,1463,1873-1892,1907,2778,2823,3233-3252,3267,4314,4359,4769-4788,4803,5905,5950,6230-6249,7127-7146,7161,7918,7963,8243-8262,9140-9159,9174
+mcp-server/package.json
+  s_503a074ff52fa7::t_ca35bd1130970d 3
+mcp-server/src/index.ts
+  s_02cc1abc9bb54d::t_90dbb7269cb687 18,138-147,327-340,820,939,958,2348,2360,2367,2373,2431,2502,2601
+mcp-server/src/media.ts
+  s_02cc1abc9bb54d::t_8db0db8013cf5c 16,36-37,48-49,70-79,92,103,109-112,114-117,260
+mcp-server/src/upload-widget.ts
+  s_02cc1abc9bb54d::t_4f01add5d2a33d 75-76,151
+package.json
+  s_503a074ff52fa7::t_bf0527dacf2823 3
+rakazo/plugin.json
+  s_503a074ff52fa7::t_490e14cdc0ce62 4
+rakazo/skills/adaptlypost/SKILL.md
+  s_f760e2acd97525::t_b69ec7bb25671a 5,107-108,172-173,242-247,354,417-421,425-439
+rakazo/skills/adaptlypost/references/media.md
+  s_02cc1abc9bb54d::t_053b23d30f3ffe 77
+skills/adaptlypost/SKILL.md
+  s_08385652aa5102::t_d4bc8625d4e4e0 12,204,287,309-310,401,767,1200
+skills/adaptlypost/scripts/adaptlypost.js
+  s_02cc1abc9bb54d::t_4ce3a4fd4b8e40 489-498,506-507
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aad2cc831b6bd629659d3d8e897f3a40f6c7bac1",
+  "prompts": {},
+  "sessions": {
+    "s_02cc1abc9bb54d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a3a5cbf-055b-4558-ad5c-1521f1cb240c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_08385652aa5102": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa465e24-f233-404a-bcdb-a9025564a9c4",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_503a074ff52fa7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccc558f7-ac40-497a-a316-9abb6e2d85f8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    },
+    "s_f760e2acd97525": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cdb84176-fa4a-4d0c-aadd-011c2073b4c5",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

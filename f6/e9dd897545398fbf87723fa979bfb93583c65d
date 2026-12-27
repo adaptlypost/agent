@@ -1,0 +1,16 @@
+lhm.plugin.json
+  h_733208c450be89 2047,2125,3417,3495,4964,5042,6428,7332,7410,8451,9355,9433
+mcp-server/src/index.ts
+  h_733208c450be89 445-449,857
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6e9dd897545398fbf87723fa979bfb93583c65d",
+  "prompts": {},
+  "humans": {
+    "h_733208c450be89": {
+      "author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

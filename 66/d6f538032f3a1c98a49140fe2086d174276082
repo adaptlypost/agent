@@ -1,0 +1,19 @@
+mcp-server/src/index.ts
+  s_d8b98d5ddc4d37::t_eae3dfba56e4b5 1058-1060,2629
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "66d6f538032f3a1c98a49140fe2086d174276082",
+  "prompts": {},
+  "sessions": {
+    "s_d8b98d5ddc4d37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bd8b0ff3-5dd7-4c84-956a-e8262b813675",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}

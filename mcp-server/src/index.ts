@@ -442,7 +442,11 @@ const InstagramConfigSchema = z.object({
 });
 
 const FacebookConfigSchema = z.object({
-  pageId: z.string().describe('Facebook page ID from list_accounts'),
+  pageId: z
+    .string()
+    .describe(
+      'The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST'
+    ),
   postType: z
     .enum(['FEED', 'REEL', 'STORY'])
     .optional()
@@ -850,7 +854,7 @@ const platformConfigFields = {
     .array(FacebookConfigSchema)
     .optional()
     .describe(
-      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds'
+      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to'
     ),
   threadsConfigs: z
     .array(ThreadsConfigSchema)
@@ -1050,6 +1054,9 @@ const linkedinConfigsField = {
       'LinkedIn per-connection config: documentTitle names a DOCUMENT post, reshareOf reshares another LinkedIn post with the text as commentary, link adds a link card to a text post. connectionId must match an entry in linkedinConnectionIds'
     ),
 };
+
+const POST_CONFIG_ACCOUNT_RULE =
+  'Platform configs must name accounts the post goes to: one for any other account fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST';
 
 const POST_UPDATE_CONFIG_RULE =
   'On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST';
@@ -2619,7 +2626,7 @@ export function createMcpServer(apiClient?: RestClient, profile: ToolProfile = '
     'create_post',
     {
       title: 'Create Post',
-      description: `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. ${ACCOUNTS_PER_PLATFORM_RULE}. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. ${AWAITING_APPROVAL_RULE}. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
+      description: `Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. ${ACCOUNTS_PER_PLATFORM_RULE}. ${POST_CONFIG_ACCOUNT_RULE}. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. ${AWAITING_APPROVAL_RULE}. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. ${YOUTUBE_SCHEDULE_RULE}.`,
       inputSchema: createPostShape,
       outputSchema: resultSchema(
         apiResponses.createPost,

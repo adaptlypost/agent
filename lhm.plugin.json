@@ -1166,7 +1166,7 @@
     {
       "name": "create_post",
       "title": "Create Post",
-      "description": "Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. In a workspace that requires approval, the post is saved as a DRAFT for an Admin or Editor to approve in AdaptlyPost and the response carries awaitingApproval: true, with isScheduled false and queuedPlatforms empty: nothing was scheduled or published. Tell the user it waits for approval; do not retry or call publish_draft again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
+      "description": "Create one post on the user's own connected social accounts. saveAsDraft saves a DRAFT and publishes nothing; a scheduledAt sent with it becomes the draft's planned date, which publish_draft later schedules. Without saveAsDraft, a future scheduledAt schedules the post, and queueId (from list_posting_queues) schedules it for the next free time of that posting queue instead; otherwise it publishes now. Before publishing or scheduling, show the user the final text, media, accounts and time (or repeat schedule) and get their confirmation; a draft needs no confirmation. Account ids come from list_accounts (pass them as accountIds, or as platforms plus the per-platform arrays) and mediaUrls from upload_media. A post can go to several accounts of one platform on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account per post, because those platforms forbid the same post on several accounts: a second one fails with 400 DUPLICATE_PLATFORM_ACCOUNT, so make one post per account there with its own text. The same account listed twice fails with 400 ACCOUNT_LISTED_TWICE. Platform configs must name accounts the post goes to: one for any other account fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST. Platform-specific options (TikTok privacy, Pinterest board, Reddit subreddit or the account's own profile, title and flair, Snapchat story or Spotlight and story duration, LinkedIn document or reshare, a Facebook or LinkedIn link card, Google Business event or offer, Tumblr tags, WordPress title, excerpt, categories, tags and whether the site gets a live post, a draft or a post pending review, YouTube audio language, caption file and scheduling on YouTube, Instagram user tags, Facebook link carousel, first comments, threads of replies, different media for one platform, recurrence) are described on each field. labelIds puts workspace labels from list_labels on the post. manualChannelIds plans the post for a manual channel the user posts to by hand, and publishManuallyAccountIds does the same for a connected account; at the post time those entries wait as AWAITING_MANUAL until mark_manual_post_posted. To find every problem before creating anything, call validate_post with the same input first. Publishing runs per platform in the background, so the response ({ postId, queuedPlatforms, isScheduled, scheduledAt }) is not the outcome; check list_post_results. Each call creates a separate post, so after an error or timeout check list_posts before trying again. In a workspace that requires approval, the post is saved as a DRAFT for an Admin or Editor to approve in AdaptlyPost and the response carries awaitingApproval: true, with isScheduled false and queuedPlatforms empty: nothing was scheduled or published. Tell the user it waits for approval; do not retry or call publish_draft again. Use update_post or publish_draft for an existing post and bulk_schedule_posts for many posts. When the user asks to schedule a video on YouTube, to have it waiting in YouTube Studio before it goes live, or for \"Schedule on YouTube\", send youtubeConfigs [{ connectionId, scheduleOnYouTube: true }] for that YouTube account. scheduledAt alone keeps the video in AdaptlyPost and uploads it only at scheduledAt, so YouTube Studio shows nothing until then.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2044,7 +2044,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -2122,7 +2122,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",
@@ -3414,7 +3414,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -3492,7 +3492,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",
@@ -4961,7 +4961,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -5039,7 +5039,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "threadsConfigs": {
             "type": "array",
@@ -6425,7 +6425,7 @@
                     "properties": {
                       "pageId": {
                         "type": "string",
-                        "description": "Facebook page ID from list_accounts"
+                        "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                       },
                       "postType": {
                         "type": "string",
@@ -7329,7 +7329,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -7407,7 +7407,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",
@@ -8448,7 +8448,7 @@
                     "properties": {
                       "pageId": {
                         "type": "string",
-                        "description": "Facebook page ID from list_accounts"
+                        "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                       },
                       "postType": {
                         "type": "string",
@@ -9352,7 +9352,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -9430,7 +9430,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",

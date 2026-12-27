@@ -442,7 +442,11 @@ const InstagramConfigSchema = z.object({
 });
 
 const FacebookConfigSchema = z.object({
-  pageId: z.string().describe('Facebook page ID from list_accounts'),
+  pageId: z
+    .string()
+    .describe(
+      'The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST'
+    ),
   postType: z
     .enum(['FEED', 'REEL', 'STORY'])
     .optional()
@@ -850,7 +854,7 @@ const platformConfigFields = {
     .array(FacebookConfigSchema)
     .optional()
     .describe(
-      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds'
+      'Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to'
     ),
   threadsConfigs: z
     .array(ThreadsConfigSchema)

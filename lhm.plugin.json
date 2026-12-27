@@ -2044,7 +2044,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -2122,7 +2122,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",
@@ -3414,7 +3414,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -3492,7 +3492,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",
@@ -4961,7 +4961,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -5039,7 +5039,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to. On update_post without platforms, the connectionId names an account the post already publishes to, and only the fields sent change while the rest keep their stored values; an account the post does not publish to fails with 400 <PLATFORM>_CONFIG_NOT_ON_POST"
           },
           "threadsConfigs": {
             "type": "array",
@@ -6425,7 +6425,7 @@
                     "properties": {
                       "pageId": {
                         "type": "string",
-                        "description": "Facebook page ID from list_accounts"
+                        "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                       },
                       "postType": {
                         "type": "string",
@@ -7329,7 +7329,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -7407,7 +7407,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",
@@ -8448,7 +8448,7 @@
                     "properties": {
                       "pageId": {
                         "type": "string",
-                        "description": "Facebook page ID from list_accounts"
+                        "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                       },
                       "postType": {
                         "type": "string",
@@ -9352,7 +9352,7 @@
               "properties": {
                 "pageId": {
                   "type": "string",
-                  "description": "Facebook page ID from list_accounts"
+                  "description": "The page these options are for: its account id or its pageId from list_accounts. A page the post does not go to is refused with 400 FACEBOOK_CONFIG_NOT_ON_POST"
                 },
                 "postType": {
                   "type": "string",
@@ -9430,7 +9430,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId must match an entry in pageIds"
+            "description": "Facebook per-page config: post type, shareToStory, video title, text background, a link card for a text post, a grid or link carousel for several images, and the AI info label. pageId names one of the pages the post goes to"
           },
           "threadsConfigs": {
             "type": "array",

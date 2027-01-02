@@ -398,6 +398,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 
 - Post to any of the 17 platforms in one call, with per-platform captions, first comments, threads of replies with images, thumbnails, image shapes and media
 - Check a post before creating it, and get every problem back at once
+- Send a post or a batch again after a timeout without it going out twice
 - Schedule for any future time, put posts in a posting queue's next free slot, or bulk schedule up to 100 posts
 - Post to a subreddit with a title and flair, after listing the subreddits the Reddit account can post in, or to the account's own Reddit profile
 - Post a photo or video to a Snapchat Public Story that stays up from one day to a week, or a video to Spotlight
@@ -454,6 +455,9 @@ No. Point your client at `https://mcp.adaptlypost.com/mcp` and sign in with the 
 
 **Will the agent post without asking me?**
 Every tool that creates, schedules, publishes or deletes is marked as a write, so clients that confirm writes ask first. For a hard limit, use a Contributor role: it can only save drafts.
+
+**If a call times out, can the post go out twice?**
+Not when the call carries an `idempotencyKey`. `create_post` and `bulk_schedule_posts` take one, and the skill sends one with every call. Resending the same input with the same key within 24 hours returns the first answer, with the same post, instead of creating another.
 
 **Which platforms can I post to?**
 Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit, Snapchat and Discord.

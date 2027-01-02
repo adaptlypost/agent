@@ -2,7 +2,7 @@
 name: adaptlypost
 description: Draft, schedule, publish and review social media posts on Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit, Snapchat and Discord accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-22"
+  last-updated: "2027-01-02"
 ---
 
 # AdaptlyPost
@@ -144,6 +144,14 @@ If the user already approved a new post word for word, you can call `create_post
 - **A file you cannot send yourself** (pasted in the chat, on the user's device, or blocked by a sandbox
   proxy) goes through `open_upload_widget`, never a public repo, gist or file-sharing link. See
   [references/media.md](references/media.md).
+- **Resend, never repost.** Give every `create_post` and `bulk_schedule_posts` call a new `idempotencyKey`, your
+  own unique value such as a UUID, up to 128 characters (one per batch, none per item). When a call times out or
+  its answer is lost, send it again with the same input and the same key within 24 hours: you get the first answer
+  back with the same `postId` (the same `results` for a batch) and nothing goes out twice. 409
+  `idempotency_key_in_progress` means the first call is still running: wait a few seconds and send the same call
+  again. 409 `idempotency_key_reused` means the key went with different input: stop, and use a new key only when
+  the user wants that post as well. A call that failed keeps nothing, so the key can be sent again once the cause
+  is fixed. `update_post` and the validate tools take no key.
 - **Confirm deletes, retries and edits of live posts** for each post id. A retry republishes immediately, and
   `update_published_post` changes what people already see: show the current text and the new text first.
 - **Confirm inbox hides and deletes.** Replies and messages go out without asking first. Confirm hiding or

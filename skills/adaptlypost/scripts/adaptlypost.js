@@ -119,7 +119,15 @@ function explainDenial(status, data) {
     return;
   }
   if (INBOX_ADVICE[data.code]) error(INBOX_ADVICE[data.code]);
+  if (IDEMPOTENCY_ADVICE[data.code]) error(IDEMPOTENCY_ADVICE[data.code]);
 }
+
+const IDEMPOTENCY_ADVICE = {
+  idempotency_key_reused:
+    "This --idempotency-key was already used with a different body. Stop; use a new key only when the user wants this post created as well.",
+  idempotency_key_in_progress:
+    "The first call with this --idempotency-key is still running. Wait a few seconds and run the same command again to get its answer.",
+};
 
 const INBOX_ADVICE = {
   inbox_reconnect_required:
@@ -599,6 +607,16 @@ function applyQueue(parsed, body) {
   if (parsed["queue-first"]) body.queuePosition = "FIRST";
 }
 
+function applyIdempotencyKey(parsed, body) {
+  const key = parsed["idempotency-key"];
+  if (key === undefined) return;
+  if (key === true || String(key).length > 128) {
+    error("--idempotency-key takes your own unique value, such as a UUID, 1 to 128 characters");
+    process.exit(1);
+  }
+  body.idempotencyKey = String(key);
+}
+
 const WORDPRESS_STATUSES = ["PUBLISH", "DRAFT", "PENDING"];
 
 function buildWordPressConfig(args, parsed) {
@@ -1004,6 +1022,7 @@ const COMMANDS = {
     }
 
     applyQueue(parsed, body);
+    applyIdempotencyKey(parsed, body);
 
     const manualIds = parseRepeatedRaw(args, "publish-manually").flatMap(splitList);
     if (manualIds.length > 0) {
@@ -1262,7 +1281,7 @@ const COMMANDS = {
   "posts:bulk": async (args) => {
     const parsed = parseArgs(args);
     if (!parsed.file) {
-      error("Usage: ./scripts/adaptlypost.js posts:bulk --file posts.json [--dry-run]");
+      error("Usage: ./scripts/adaptlypost.js posts:bulk --file posts.json [--idempotency-key <key>] [--dry-run]");
       error(
         "JSON format: { platforms, timezone, posts: [{ text, contentType, scheduledAt }], ...connectionIds }",
       );
@@ -1274,6 +1293,7 @@ const COMMANDS = {
       process.exit(1);
     }
     const body = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    applyIdempotencyKey(parsed, body);
     if (parsed["dry-run"]) {
       const report = await request("POST", "/api/v1/social-posts/bulk/validate", body);
       summarizeReport(report);
